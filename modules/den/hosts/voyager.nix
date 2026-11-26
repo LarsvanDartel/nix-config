@@ -21,6 +21,7 @@
       desktop.niri
       desktop.umbriel
       desktop.greetd.noctalia
+      desktop.luciole
       desktop.tablet
       services.containers
       services.genix-boot
@@ -71,8 +72,6 @@
           # RSA 2048: iDRAC's OpenSSH 6.6 can't parse ed25519, and iDRAC 7/8 rejects 4096-bit keys (Dell KB 000142481).
           cli.programs.ssh.identities = ["idrac"];
 
-          cli.programs.yazi.defaultApplication = true;
-
           desktops.wallpapers.pinned = "frieren-26167512.jpg";
 
           gaming.launchers.minecraft.mcsr.enable = true;
@@ -82,6 +81,7 @@
             xournalpp.defaultApplication = true;
             mpv.defaultApplication = true;
             thunderbird.defaultApplication = true;
+            luciole.defaultApplication = true;
             obs-studio = {
               plugins = with pkgs.obs-studio-plugins; [
                 advanced-scene-switcher

@@ -245,6 +245,18 @@
         };
       }
       {
+        match.app_id = "^dev.noctalia.luciole$";
+        default_scrolling_extent = 0.667;
+      }
+      {
+        match.app_id = "^dev.noctalia.luciole-chooser$";
+        default_floating = true;
+        default_floating_size = {
+          width = 0.6;
+          height = 0.7;
+        };
+      }
+      {
         match.app_id = "^calculator$";
         default_floating = true;
       }

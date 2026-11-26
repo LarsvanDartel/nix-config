@@ -1325,6 +1325,26 @@
         "type": "github"
       }
     },
+    "luciole": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795730673,
+        "narHash": "sha256-rHkhUxbHG/xwp+A5hZzmF1qEbh6zLTVo2Gy3eJHnhVw=",
+        "owner": "noctalia-dev",
+        "repo": "luciole",
+        "rev": "bdcadccb9cd4943932306d0bd63ee3ea4f3a982b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "noctalia-dev",
+        "repo": "luciole",
+        "type": "github"
+      }
+    },
     "make-shell": {
       "inputs": {
         "flake-compat": "flake-compat_2"
@@ -2105,6 +2125,7 @@
         "jellarr": "jellarr",
         "lanzaboote": "lanzaboote",
         "launchpad": "launchpad",
+        "luciole": "luciole",
         "make-shell": "make-shell",
         "modpacks": "modpacks",
         "nix-index-database": "nix-index-database",

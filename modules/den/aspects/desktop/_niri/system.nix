@@ -294,6 +294,16 @@
           matches = [{app-id = "^dev\\.noctalia\\.Noctalia$";}];
           open-floating = true;
         }
+        {
+          matches = [{app-id = "^dev\\.noctalia\\.luciole$";}];
+          default-column-width.proportion = 2.0 / 3.0;
+        }
+        {
+          matches = [{app-id = "^dev\\.noctalia\\.luciole-chooser$";}];
+          open-floating = true;
+          default-column-width.proportion = 0.6;
+          default-window-height.proportion = 0.7;
+        }
       ];
 
       # noctalia's popups aren't windows, so window rules don't see them.
