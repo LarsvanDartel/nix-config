@@ -2,7 +2,11 @@
 {...}: {
   den.aspects.services.waydroid = {
     nixos = {pkgs, ...}: {
-      virtualisation.waydroid.enable = true;
+      virtualisation.waydroid = {
+        enable = true;
+        # waydroid-net.sh prefers iptables-legacy, and the kernel lacks NETFILTER_XTABLES_LEGACY.
+        package = pkgs.waydroid-nftables;
+      };
 
       environment.systemPackages = [pkgs.waydroid-helper];
       # waydroid-helper's root mount service is D-Bus activated; the units come from the package.
