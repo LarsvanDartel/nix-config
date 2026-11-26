@@ -20,7 +20,8 @@
     # a pinned hash breaks at every nightly. The flake mirrors to immutable tags.
     imports = [inputs.zen-browser.homeModules.twilight];
 
-    cosmos.system.impermanence.persist.directories = [".config/zen"];
+    # .cache/zen holds the HTTP and startup caches; on the wiped root every boot loaded pages cold.
+    cosmos.system.impermanence.persist.directories = [".config/zen" ".cache/zen"];
 
     # Linked by hand into ~/.mozilla, where Zen looks: firefoxNativeMessagingHosts' ignorelinks
     # abort activation ("would be clobbered"). force clears leftover unmanaged files.
