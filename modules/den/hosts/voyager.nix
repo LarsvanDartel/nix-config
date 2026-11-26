@@ -23,6 +23,7 @@
       desktop.greetd.noctalia
       desktop.tablet
       services.containers
+      services.waydroid
       services.genix-boot
       services.netbird.client
       services.netbird-gewis
