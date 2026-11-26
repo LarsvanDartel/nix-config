@@ -3,6 +3,9 @@
   # The self-hosted judge (services.domjudge.sso on endeavour). Trailing slash: submit
   # concatenates "api/..." to it verbatim.
   djUrl = "https://judge.lvdar.nl/";
+  # gaia's public IPv4, the edge for the judge and its kanidm login. genix has no DNS,
+  # so a new gaia address must be updated here.
+  edgeAddress = "46.225.18.220";
 in {
   flake-file.inputs.genix.url = "github:GEHACK/genix";
 
@@ -95,6 +98,36 @@ in {
               });
             '';
 
+            # genix's ruleset allows output only to geproxy (10.0.0.1). Off the contest network the
+            # only way out is HTTPS to the judge and its login, named in /etc/hosts.
+            networking.hosts.${edgeAddress} = ["judge.lvdar.nl" "auth.lvdar.nl"];
+            networking.nftables.ruleset = lib.mkForce ''
+              flush ruleset
+              table inet filter {
+                chain input {
+                  type filter hook input priority filter; policy drop;
+                  iifname "lo" accept
+                  ct state established,related accept
+                  ct state invalid drop
+                  meta l4proto { icmp, ipv6-icmp } accept
+                  udp sport 67 udp dport 68 accept comment "dhcp"
+                }
+
+                chain forward {
+                  type filter hook forward priority filter; policy drop;
+                }
+
+                chain output {
+                  type filter hook output priority filter; policy drop;
+                  oifname "lo" accept
+                  ct state established,related accept
+                  meta l4proto { icmp, ipv6-icmp } accept
+                  udp sport 68 udp dport 67 accept comment "dhcp"
+                  ip daddr ${edgeAddress} tcp dport 443 accept comment "judge, auth"
+                }
+              }
+            '';
+
             # The host's primary user is its first normal user, uid 1000, so
             # files in the shared subvolume belong to the same uid on both sides.
             users.users.team.uid = lib.mkForce 1000;
@@ -132,6 +165,13 @@ in {
               inherit (hostNix) device;
               fsType = "btrfs";
               options = ["subvol=${subvol config.fileSystems."/persist"}/genix" "compress=zstd" "noatime" "nofail"];
+            };
+
+            # Wifi networks joined in genix; NetworkManager reads them only at start.
+            fileSystems."/etc/NetworkManager/system-connections" = {
+              inherit (hostNix) device;
+              fsType = "btrfs";
+              options = ["subvol=${subvol config.fileSystems."/persist"}/genix-nm" "noatime" "nofail" "x-systemd.before=NetworkManager.service"];
             };
 
             # Any write to a hibernated host's filesystem corrupts it on resume; systemd keeps the
@@ -209,9 +249,10 @@ in {
         # The live store is the host's: keep genix's closure in it.
         system.extraDependencies = [genix.system.build.toplevel registration];
 
-        # The subvolume genix mounts as ~/shared ('v' creates a btrfs subvolume).
+        # The subvolumes genix mounts as ~/shared and for its wifi networks ('v' creates a btrfs subvolume).
         systemd.tmpfiles.rules = [
           "v /persist/genix 0755 ${user} users -"
+          "v /persist/genix-nm 0700 root root -"
           "L+ /home/${user}/genix - - - - /persist/genix"
         ];
 
