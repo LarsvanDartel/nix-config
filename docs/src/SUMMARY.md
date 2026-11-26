@@ -20,3 +20,4 @@
   - [services.eduvpn](notes/services-eduvpn.md)
   - [services.netbird-gewis](notes/services-netbird-gewis.md)
   - [services.netbird](notes/services-netbird.md)
+  - [services.waydroid](notes/services-waydroid.md)
