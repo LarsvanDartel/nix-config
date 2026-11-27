@@ -23,6 +23,7 @@
       desktop.greetd.noctalia
       desktop.luciole
       desktop.tablet
+      desktop.wifi
       services.containers
       services.genix-boot
       services.netbird.client

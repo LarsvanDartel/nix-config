@@ -16,6 +16,10 @@ Keys are kebab-case paths nested under `keys`; each host's file is encrypted to 
 
 Values that aren't secret but should stay out of this public repo, such as the GEWIS send-as addresses (`gewis-aliases`) and global address books (`gewis-address-books`), both read by `home.thunderbird`,, are plain outputs of the nix-secrets flake. nix-config reads them at eval time as `inputs.nix-secrets.<name>`, so they end up in the world-readable store. Any new output must also be added to `.tangled/nix-secrets-stub/flake.nix` with an example value, or keyless builds fail to evaluate. Then pin it the same way as a sops secret.
 
+### Wi-Fi networks
+
+`desktop.wifi` (voyager) turns the `wifi-networks` output into declarative NetworkManager profiles. Each entry is named after its connection id and holds keyfile settings (`wifi.ssid`, `wifi-security.key-mgmt`, `802-1x.*`, ...). The secret is `keys/wifi/<name>` in `hosts/voyager/secrets.yaml`: the PSK for `wpa-psk`/`sae`, the password for `wpa-eap`; open networks have none. nm-file-secret-agent hands the secret to NetworkManager verbatim, so store it raw, without keyfile escaping. Add the secret before the entry, then pin as above. Networks joined by hand still live in the persisted `/etc/NetworkManager`.
+
 ## Where keys live
 
 |key|where|decrypted / used by|

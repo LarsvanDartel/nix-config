@@ -4,5 +4,9 @@
   outputs = _: {
     gewis-aliases = ["alias@example.org"];
     gewis-address-books.example = "https://dav.example.org/Contacts/example/";
+    wifi-networks.example = {
+      wifi.ssid = "example";
+      wifi-security.key-mgmt = "wpa-psk";
+    };
   };
 }
