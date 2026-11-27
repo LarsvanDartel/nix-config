@@ -18,7 +18,7 @@ Values that aren't secret but should stay out of this public repo, such as the G
 
 ### Wi-Fi networks
 
-`desktop.wifi` (voyager) turns the `wifi-networks` output into declarative NetworkManager profiles. Each entry is named after its connection id and holds keyfile settings (`wifi.ssid`, `wifi-security.key-mgmt`, `802-1x.*`, ...). The secret is `keys/wifi/<name>` in `hosts/voyager/secrets.yaml`: the PSK for `wpa-psk`/`sae`, the password for `wpa-eap`; open networks have none. nm-file-secret-agent hands the secret to NetworkManager verbatim, so store it raw, without keyfile escaping. Add the secret before the entry, then pin as above. Networks joined by hand still live in the persisted `/etc/NetworkManager`.
+`desktop.wifi` (voyager) turns the `wifi-networks` output into declarative NetworkManager profiles. Each entry's attr name is kebab-case: it names the sops key and the keyfile. The entry holds keyfile settings (`wifi.ssid`, `wifi-security.key-mgmt`, `802-1x.*`, ...), and `connection.id` defaults to the SSID. The secret is `keys/wifi/<name>` in `hosts/voyager/secrets.yaml`: the PSK for `wpa-psk`/`sae`, the password for `wpa-eap`; open networks have none. nm-file-secret-agent hands the secret to NetworkManager verbatim, so store it raw, without keyfile escaping. Add the secret before the entry, then pin as above. Networks joined by hand still live in the persisted `/etc/NetworkManager`; delete a hand-saved copy once its entry is deployed, or it shows up twice.
 
 ## Where keys live
 

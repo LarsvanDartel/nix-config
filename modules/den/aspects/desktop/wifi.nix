@@ -6,7 +6,9 @@
     ...
   }: let
     networks = inputs.nix-secrets.wifi-networks;
+    # The attr name is the sops key and keyfile name, so kebab-case; nmcli shows the SSID.
     sopsKey = name: "keys/wifi/${name}";
+    idOf = net: net.connection.id or net.wifi.ssid;
 
     # Where each key-mgmt takes its secret; open and OWE networks have none.
     secretSlots = {
@@ -26,12 +28,12 @@
     sops.secrets = lib.mapAttrs' (name: _: lib.nameValuePair (sopsKey name) {}) secured;
 
     networking.networkmanager.ensureProfiles = {
-      profiles = lib.mapAttrs (name: net: let
+      profiles = lib.mapAttrs (_: net: let
         slot = slotOf net;
       in
         lib.foldl' lib.recursiveUpdate {
           connection = {
-            id = name;
+            id = idOf net;
             type = "wifi";
           };
           wifi.mode = "infrastructure";
@@ -48,7 +50,7 @@
         lib.mapAttrsToList (name: net: let
           slot = slotOf net;
         in {
-          matchId = name;
+          matchId = idOf net;
           matchSetting = slot.setting;
           inherit (slot) key;
           file = config.sops.secrets.${sopsKey name}.path;

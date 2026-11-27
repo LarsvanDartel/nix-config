@@ -1473,10 +1473,10 @@
         "nixpkgs": "nixpkgs_12"
       },
       "locked": {
-        "lastModified": 1795816617,
-        "narHash": "sha256-IRVhjtW7fKcNET5hMMdBAT1MIVYuUFZEaqcHz32bCsA=",
+        "lastModified": 1795819535,
+        "narHash": "sha256-TpbKu5dTR2TmfIWTMXLTWFOYLJ3tjpO1DT0MboKgk0o=",
         "ref": "refs/heads/main",
-        "rev": "6cd195f39097ae78318ba6187f3bd28815598666",
+        "rev": "dd617238dbc167c2060296d61daa3a00c476fb4f",
         "shallow": true,
         "type": "git",
         "url": "ssh://git@github.com/LarsvanDartel/nix-secrets.git"
