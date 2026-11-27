@@ -11,13 +11,16 @@
     idOf = net: net.connection.id or net.wifi.ssid;
 
     # Where each key-mgmt takes its secret; open and OWE networks have none.
+    # `group` is the keyfile alias, `setting` the D-Bus name the agent is asked for.
     secretSlots = {
       wpa-psk = {
-        setting = "wifi-security";
+        group = "wifi-security";
+        setting = "802-11-wireless-security";
         key = "psk";
       };
       sae = secretSlots.wpa-psk;
       wpa-eap = {
+        group = "802-1x";
         setting = "802-1x";
         key = "password";
       };
@@ -42,7 +45,7 @@
         } [
           net
           # Agent-owned: nm-file-secret-agent passes the file verbatim, so no keyfile escaping.
-          (lib.optionalAttrs (slot != null) {${slot.setting}."${slot.key}-flags" = 1;})
+          (lib.optionalAttrs (slot != null) {${slot.group}."${slot.key}-flags" = 1;})
         ])
       networks;
 
