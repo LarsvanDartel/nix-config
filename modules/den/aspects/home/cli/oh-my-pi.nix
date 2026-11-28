@@ -1,8 +1,14 @@
 # home.oh-my-pi — the omp coding agent (https://omp.sh/)
 {inputs, ...}: {
-  # Pinned to a release tag: every new rev is a ~45 min uncached build. Bump by hand,
-  # then `nix run .#write-flake` and `nix flake update omp`.
-  flake-file.inputs.omp.url = "github:can1357/oh-my-pi/v18.19.0";
+  # Any change to omp or its inputs is a ~45 min uncached build: frozen on its own lock, so only
+  # `nix run .#write-tack -- omp` moves it, to the newest release tag.
+  tack.inputs.omp = {
+    url = "github:can1357/oh-my-pi";
+    tag = "v{version}";
+    frozen = true;
+    exclude_follow = ["*"];
+    group = "desktop";
+  };
 
   den.aspects.home.oh-my-pi.homeManager = {...}: {
     imports = [inputs.omp.homeManagerModules.default];

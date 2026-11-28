@@ -1,26 +1,24 @@
-# inputs — core infrastructure inputs; feature inputs are declared in their own modules.
-{...}: {
-  flake-file.inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-25.11";
-    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-
-    flake-parts.url = "github:hercules-ci/flake-parts";
-    import-tree.url = "github:vic/import-tree";
-
-    home-manager = {
-      url = "github:nix-community/home-manager";
-      inputs.nixpkgs.follows = "nixpkgs";
+# inputs — core infrastructure pins; feature pins are declared in their own modules.
+{lib, ...}: {
+  tack.inputs =
+    lib.mapAttrs (_: url: {
+      inherit url;
+      group = "system";
+    }) {
+      nixpkgs = "github:nixos/nixpkgs/nixos-unstable";
+      nixpkgs-stable = "github:NixOS/nixpkgs/nixos-25.11";
+      nixpkgs-unstable = "github:NixOS/nixpkgs/nixpkgs-unstable";
+      home-manager = "github:nix-community/home-manager";
+      nur = "github:nix-community/NUR";
+      disko = "github:nix-community/disko";
+      nixos-hardware = "github:nixos/nixos-hardware";
+      nixos-facter-modules = "github:nix-community/nixos-facter-modules";
+    }
+    // lib.mapAttrs (_: url: {
+      inherit url;
+      group = "infra";
+    }) {
+      flake-parts = "github:hercules-ci/flake-parts";
+      import-tree = "github:vic/import-tree";
     };
-    nur = {
-      url = "github:nix-community/NUR";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    disko = {
-      url = "github:nix-community/disko";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    nixos-hardware.url = "github:nixos/nixos-hardware";
-    nixos-facter-modules.url = "github:nix-community/nixos-facter-modules";
-  };
 }

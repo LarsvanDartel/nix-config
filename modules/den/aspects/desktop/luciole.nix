@@ -4,9 +4,9 @@
   inputs,
   ...
 }: {
-  flake-file.inputs.luciole = {
+  tack.inputs.luciole = {
     url = "github:noctalia-dev/luciole";
-    inputs.nixpkgs.follows = "nixpkgs";
+    group = "desktop";
   };
 
   den.aspects.desktop.luciole = {

@@ -30,7 +30,7 @@ The ISO is the NixOS minimal installer with the latest kernel and no ZFS, plus `
    - add the recipient to `.sops.yaml` as `&<host>` and put `*<host>` on the creation rules for `hosts/<host>/` and `hosts/common/`;
    - create `hosts/<host>/secrets.yaml` (`nix run nixpkgs#sops -- hosts/<host>/secrets.yaml`);
    - `nix run nixpkgs#sops -- updatekeys hosts/<host>/secrets.yaml hosts/common/secrets.yaml`;
-   - commit and push, then in nix-config: `nix flake lock --update-input nix-secrets`.
+   - commit and push, then in nix-config: `nix run .#write-tack -- nix-secrets`.
 4. Install:
    ```bash
    nix run .#install-host -- install <host> <target-ip> --host-key ~/dev/<host>-keys/ssh_host_ed25519_key

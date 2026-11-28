@@ -2,7 +2,12 @@
 {inputs, ...}: let
   defaultPort = 8096;
 in {
-  flake-file.inputs.jellarr.url = "github:venkyr77/jellarr";
+  # The tack patch adds the Authorization header: EnableLegacyAuthorization=false ignores X-Emby-Token alone (a silent 401).
+  tack.inputs.jellarr = {
+    url = "github:venkyr77/jellarr";
+    patches = ["patches/jellarr/authorization-header.patch"];
+    group = "services";
+  };
 
   # Pins jellarr's pnpmDeps hash, which shifts with pnpm's store format; warns once upstream changes it.
   # To regenerate: set the replacement hash to "", build jellarr, copy "got:".
@@ -75,29 +80,12 @@ in {
     inherit (lib.lists) optional;
     inherit (lib.types) bool path port;
     inherit (lib.modules) mkIf mkForce;
-    inherit (lib.strings) hasInfix;
 
     cfg = config.cosmos.services.jellyfin;
     proxy = config.cosmos.services.netbird.client.proxy;
 
-    # jellarr sends only X-Emby-Token, which EnableLegacyAuthorization=false ignores (a silent 401);
-    # the patch adds the Authorization header.
-    jellarrPkg = pkgs.callPackage "${inputs.jellarr}/nix/package.nix" {};
-    jellarrClient = "${inputs.jellarr}/src/api/client.ts";
-    jellarrPatched =
-      lib.warnIf (!builtins.pathExists jellarrClient || hasInfix ''"Authorization"'' (builtins.readFile jellarrClient)) ''
-        modules/den/aspects/services/jellyfin.nix: jellarr's API client moved or now sends an Authorization header.
-        Check whether it authenticates without EnableLegacyAuthorization; drop jellarrPatched.
-      '' (jellarrPkg.overrideAttrs (old: {
-        postInstall =
-          (old.postInstall or "")
-          + ''
-            substituteInPlace $out/share/bundle.cjs --replace-fail \
-              "headers.set(\"X-Emby-Token\", apiKey);" \
-              "headers.set(\"X-Emby-Token\", apiKey);
-                  headers.set(\"Authorization\", 'MediaBrowser Client=\"jellarr\", Device=\"cli\", DeviceId=\"jellarr\", Version=\"0.1.0\", Token=\"' + apiKey + '\"');"
-          '';
-      }));
+    # Host pkgs, for the fetchPnpmDeps override above.
+    jellarr = pkgs.callPackage "${inputs.jellarr}/nix/package.nix" {};
   in {
     imports = [inputs.jellarr.nixosModules.default];
 
@@ -288,7 +276,7 @@ in {
       };
 
       # jellarr's module has no package option.
-      systemd.services.jellarr.serviceConfig.ExecStart = mkForce (lib.getExe jellarrPatched);
+      systemd.services.jellarr.serviceConfig.ExecStart = mkForce (lib.getExe jellarr);
 
       services.nginx.virtualHosts = mkIf (cfg.expose && !config.cosmos.networking.edgeTerminated) {
         "jellyfin.lvdar.nl" = {

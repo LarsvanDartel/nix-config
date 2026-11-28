@@ -240,7 +240,7 @@ in {
                         summary = "{{ $value }} host(s) on nixpkgs older than a week";
                         description = ''
                           {{ range query "time() - nixos_nixpkgs_last_modified_seconds > ${toString (7 * 86400)}" }}{{ .Labels.instance }}: {{ humanizeDuration .Value }}
-                          {{ end }}On voyager: `nix flake update`, commit, `deploy`, push.
+                          {{ end }}On voyager: `nix run .#write-tack`, commit, `deploy`, push.
                         '';
                       };
                     }

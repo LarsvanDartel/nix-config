@@ -2,7 +2,7 @@
 
 ## Evaluation flow
 
-Generated `flake.nix` → `mkFlake` + `import-tree ./modules` → every module auto-loads → den assembles `nixosConfigurations` from aspects → each host builds its own `pkgs` in `core.nixpkgs` (stable + unstable + NUR + `inputs.self.overlays.default`). `modules/meta/nixpkgs.nix` is perSystem's pkgs only (packages, devshell).
+`flake.nix` → `default.nix`: tack pins (`.tack/`, [Pins](pins.md)) → `mkFlake` + `import-tree ./modules` → every module auto-loads → den assembles `nixosConfigurations` from aspects → each host builds its own `pkgs` in `core.nixpkgs` (stable + unstable + NUR + `inputs.self.overlays.default`). `modules/meta/nixpkgs.nix` is perSystem's pkgs only (packages, devshell).
 
 ## Composition model
 
@@ -20,7 +20,7 @@ Lives in `modules/den/`.
 
 |Path|Purpose|
 |---|---|
-|`modules/meta/`|Flake-level infra: perSystem nixpkgs, treefmt, pre-commit, devshell, deploy-rs nodes (from `den.hosts`), flake-file, `cosmosLib` helpers, the docs build|
+|`modules/meta/`|Flake-level infra: perSystem nixpkgs, treefmt, pre-commit, devshell, deploy-rs nodes (from `den.hosts`), the tack pins renderer, `cosmosLib` helpers, the docs build|
 |`modules/pkgs/`|Local packages, each self-registering into the overlays aggregator|
 |`modules/den/aspects/`|The configuration itself (~200 files): `core/ desktop/ hardware/ home/ roles/ services/`|
 |`modules/den/hosts/`|One aspect-bearing file per host + `_hw/` (disko) + `_facter/` (hardware reports)|

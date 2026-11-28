@@ -33,11 +33,10 @@
       ];
     }).config.build.package;
 in {
-  flake-file.inputs.launchpad = {
-    # Public HTTPS, not git@knot: keyless builds (spindle CI) have no SSH
-    # credential. Run `nix run .#write-flake` after editing.
-    url = "git+https://knot.lvdar.nl/did:plc:3l35i5iht5tqeoeqlfxzgkls?shallow=1";
-    inputs.nixpkgs.follows = "nixpkgs";
+  # Public HTTPS (the knot: shorturl), not git@knot: keyless builds (spindle CI) have no SSH credential.
+  tack.inputs.launchpad = {
+    url = "knot:did:plc:3l35i5iht5tqeoeqlfxzgkls";
+    group = "own";
   };
 
   den.aspects.home.nvim.homeManager = {

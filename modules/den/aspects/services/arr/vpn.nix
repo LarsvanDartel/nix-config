@@ -4,7 +4,10 @@
   inputs,
   ...
 }: {
-  flake-file.inputs.vpn-confinement.url = "github:Maroka-chan/VPN-Confinement";
+  tack.inputs.vpn-confinement = {
+    url = "github:Maroka-chan/VPN-Confinement";
+    group = "services";
+  };
 
   den.aspects.services.arr.vpn = {
     includes = [den.aspects.services.arr];

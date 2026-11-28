@@ -11,6 +11,7 @@ The handbook is the mdBook in `docs/` (`nix build .#docs`). Read the relevant pa
 |[`introduction.md`](docs/src/introduction.md)|what the repo is, where to start|
 |[`hosts.md`](docs/src/hosts.md)|the four hosts and their roles, host facts, facter/disko/impermanence|
 |[`architecture.md`](docs/src/architecture.md)|evaluation flow, den composition model, key directories, `_`-prefixed files, cross-host data (facts, quirks, literals)|
+|[`pins.md`](docs/src/pins.md)|tack pins instead of flake inputs, `tack.inputs`, `write-tack`, groups, all_follow, tags, patches, keyless builds|
 |[`deployment.md`](docs/src/deployment.md)|manual deploy-rs from voyager, DeployBehind/NixpkgsStale alerts, knot, the blog bypass|
 |[`networking.md`](docs/src/networking.md)|NetBird mesh, publishing and gating services, `localVhosts`, `edgeTerminated`, SSH|
 |[`secrets.md`](docs/src/secrets.md)|sops-nix, adding a secret, the nix-secrets stub|
@@ -31,10 +32,10 @@ The handbook is the mdBook in `docs/` (`nix build .#docs`). Read the relevant pa
 
 ## Hard rules
 
-- Never edit `flake.nix`; run `nix run .#write-flake` after changing `flake-file.inputs` ([conventions](docs/src/conventions.md#code)).
+- Inputs are tack pins: declare `tack.inputs.<name>` in the module that uses it, run `nix run .#write-tack -- <name>`, `git add .tack`; never edit `.tack/pins.toml` by hand ([pins](docs/src/pins.md)).
 - `git add` new files before building ([conventions](docs/src/conventions.md#tooling)).
 - `abort-on-warn`: any eval warning fails the build ([conventions](docs/src/conventions.md#tooling)).
-- Keyless builds use `--override-input nix-secrets ./.tangled/nix-secrets-stub` ([secrets](docs/src/secrets.md)).
+- Keyless builds use `nix build -f .tangled/ci.nix --option abort-on-warn true <attr>` ([pins](docs/src/pins.md#keyless-builds)).
 - `# deadnix: skip` on the line above den-dispatched lambda args such as `{host, ...}:` ([conventions](docs/src/conventions.md#tooling)).
 - Never `mkForce` at the top level of an aspect body with facter; wrap it in an inner `imports` ([conventions](docs/src/conventions.md#code)).
 - Never read config in a host aspect's top level ([conventions](docs/src/conventions.md#code)).

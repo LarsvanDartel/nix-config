@@ -1,0 +1,441 @@
+{
+  "$declared": {
+    "den": "github:denful/den",
+    "deploy-rs": "github:serokell/deploy-rs",
+    "disko": "github:nix-community/disko",
+    "flake-parts": "github:hercules-ci/flake-parts",
+    "genix": "github:GEHACK/genix",
+    "gewis-aoc": "git+https://knot.lvdar.nl/did:plc:aomkxcjtprbtc6rzsho5rexe",
+    "home-manager": "github:nix-community/home-manager",
+    "impermanence": "github:nix-community/impermanence",
+    "import-tree": "github:vic/import-tree",
+    "jellarr": "github:venkyr77/jellarr",
+    "lanzaboote": "github:nix-community/lanzaboote",
+    "launchpad": "git+https://knot.lvdar.nl/did:plc:3l35i5iht5tqeoeqlfxzgkls",
+    "luciole": "github:noctalia-dev/luciole",
+    "make-shell": "github:nicknovitski/make-shell",
+    "modpacks": "git+https://knot.lvdar.nl/did:plc:lz6wnhglzbatsbxadexhf3bx",
+    "nix-index-database": "github:nix-community/nix-index-database",
+    "nix-minecraft": "github:Infinidoge/nix-minecraft",
+    "nix-secrets": "git+ssh://git@github.com/LarsvanDartel/nix-secrets.git",
+    "nix-wrapper-modules": "github:nix-community/nix-wrapper-modules",
+    "nixos-facter-modules": "github:nix-community/nixos-facter-modules",
+    "nixos-hardware": "github:nixos/nixos-hardware",
+    "nixpkgs": "github:nixos/nixpkgs/nixos-unstable",
+    "nixpkgs-stable": "github:NixOS/nixpkgs/nixos-25.11",
+    "nixpkgs-unstable": "github:NixOS/nixpkgs/nixpkgs-unstable",
+    "nixpkgs-zotero-pin": "github:nixos/nixpkgs?rev=4533d9293756b63904b7238acb84ac8fe4c8c2c4",
+    "noctalia-netbird": "git+https://knot.lvdar.nl/did:plc:cqv2kfof3l53jrrzj553e6fb",
+    "nur": "github:nix-community/NUR",
+    "omp": "github:can1357/oh-my-pi/v18.19.0",
+    "pre-commit-hooks": "github:cachix/git-hooks.nix",
+    "site": "git+https://tangled.org/lvdar.nl/site",
+    "sops-nix": "github:mic92/sops-nix",
+    "stylix": "github:nix-community/stylix",
+    "tack": "github:manic-systems/tack",
+    "tangled": "git+https://tangled.org/tangled.org/core",
+    "treefmt-nix": "github:numtide/treefmt-nix",
+    "typstnique": "github:LarsvanDartel/typstnique",
+    "vpn-confinement": "github:Maroka-chan/VPN-Confinement",
+    "wallpapers": "git+https://knot.lvdar.nl/did:plc:nmkqw2d6qov4smqqvovwmwof",
+    "zen-browser": "github:0xc000022070/zen-browser-flake"
+  },
+  "crane": {
+    "type": "github",
+    "owner": "ipetkov",
+    "repo": "crane",
+    "rev": "e675a36b7377bebe41d548388a2501cbb16d380d",
+    "narHash": "sha256-292lvpvxTGKryKxh3/3tcIVi85CwYGdl4oOi113Sob8=",
+    "lastModified": 1792350552
+  },
+  "default": {
+    "type": "github",
+    "owner": "nix-systems",
+    "repo": "default",
+    "rev": "c29398b59d2048c4ab79345812849c9bd15e9150",
+    "narHash": "sha256-brhZ8DmuGtzkCYHJg4HEd602amKm89Y9ytsFZ5uWD1w=",
+    "lastModified": 1774449309
+  },
+  "den": {
+    "type": "github",
+    "owner": "denful",
+    "repo": "den",
+    "rev": "fa26ee39207d7d1eb2a29ad4e51c4765ce716338",
+    "narHash": "sha256-K68i9of66DiHhK/peMKuIHREx6ypVx2CzGzLLNXmGfc=",
+    "lastModified": 1795520479,
+    "public": true
+  },
+  "deploy-rs": {
+    "type": "github",
+    "owner": "serokell",
+    "repo": "deploy-rs",
+    "rev": "1cec0527bd09074bbee6d4461900ce5d58267217",
+    "narHash": "sha256-eINUtQW48bf9G3EYprthHMll8VDKxaXQP52TZFuwMmE=",
+    "lastModified": 1792446739,
+    "public": true
+  },
+  "disko": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "disko",
+    "rev": "44761d4f745b95e037458a0e57133c5700c8e320",
+    "narHash": "sha256-D35n2Q2v1KrlF9LS/pFl8Z3EBMJW6qvPw5q4HMbXXLg=",
+    "lastModified": 1795168368,
+    "public": true
+  },
+  "flake-compat": {
+    "type": "github",
+    "owner": "edolstra",
+    "repo": "flake-compat",
+    "rev": "9100a0f413b0c601e0533d1d94ffd501ce2e7885",
+    "narHash": "sha256-CIVLLkVgvHYbgI2UpXvIIBJ12HWgX+fjA8Xf8PUmqCY=",
+    "lastModified": 1747046372
+  },
+  "flake-parts": {
+    "type": "github",
+    "owner": "hercules-ci",
+    "repo": "flake-parts",
+    "rev": "ea2630b7470978622c7689a1ff75d2b389175399",
+    "narHash": "sha256-V1h85lUaJBQoHFrB2vpXZOE0Ju1MYSnIpsehoVZYlDo=",
+    "lastModified": 1793576659,
+    "public": true
+  },
+  "genix": {
+    "type": "github",
+    "owner": "GEHACK",
+    "repo": "genix",
+    "rev": "16a5d097873d13970377346b5a0d0295e752e828",
+    "narHash": "sha256-nj08HFxlomgpWxw1RRpjPOPe4ZBiY5ScHa3qtsQdAmg=",
+    "lastModified": 1794859084,
+    "public": true
+  },
+  "gewis-aoc": {
+    "type": "git",
+    "url": "https://knot.lvdar.nl/did:plc:aomkxcjtprbtc6rzsho5rexe",
+    "ref": "HEAD",
+    "rev": "998e7251664c95c69762c7e95f211c9ddcab462f",
+    "narHash": "sha256-qbi22qL0FHBP30ciLScHC/av6TwMddQPQR/eVDerQFM=",
+    "lastModified": 1795169282
+  },
+  "home-manager": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "home-manager",
+    "rev": "b56bcd042b5e69ad188eca20d9bec1bfbf3dd453",
+    "narHash": "sha256-xkRZ+PcPWaAyf9YrEBszYD5w2S6/Ac2tIfsufzd4dEQ=",
+    "lastModified": 1795534022,
+    "public": true
+  },
+  "impermanence": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "impermanence",
+    "rev": "fa627f4c8b8e92f58f58a73d99ee4e1304e64eb2",
+    "narHash": "sha256-s0TeXWG5Ci75Y/Hzon0Z7NrN/fG773Rc54/z6oPFszQ=",
+    "lastModified": 1792739756,
+    "public": true
+  },
+  "import-tree": {
+    "type": "github",
+    "owner": "vic",
+    "repo": "import-tree",
+    "rev": "eb1b52eaecc57f7c136d07ae8a93e724dfecac46",
+    "narHash": "sha256-ljEMTXP/rH0tOvDzc9gzwww6KcHRPRnEHzd9lK48V7s=",
+    "lastModified": 1788467110,
+    "public": true
+  },
+  "jellarr": {
+    "type": "github",
+    "owner": "venkyr77",
+    "repo": "jellarr",
+    "rev": "de530bc0117eb4018598a67245e748623a6ce6dc",
+    "narHash": "sha256-hSwb4Jg0JGkrQeEck7spTPBtvIfiIPMkIgBPO0dgqJs=",
+    "lastModified": 1786759225,
+    "public": true,
+    "patched": {
+      "path": "/nix/store/i288nr9k3rmg5yc99drq2a8fky5zr54g-source",
+      "narHash": "sha256-1MYdfvPVS2vcry2LSy8bzeHdrD+VEqz18ASyAxkmvlM=",
+      "lastModified": 1786759225,
+      "patches": [
+        {
+          "source": "patches/jellarr/authorization-header.patch",
+          "file": "patches/jellarr/authorization-header.patch",
+          "sha256": "5192cdd5f839f16b4b658a89a870915cacfb3ed9eab5edbeb917f5e5e8d5d5c7"
+        }
+      ],
+      "diff": "c7286f499b9b5918413d4144ac6b7effd12a7a1edc9ad80efb461b0976c196c9"
+    }
+  },
+  "lanzaboote": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "lanzaboote",
+    "rev": "c1c5edd31802d181c8aa2c71588995d93425d650",
+    "narHash": "sha256-sr4Kfp6yaXUeyKL6n0Y8/ElcR3momIRC20HFc+LF22s=",
+    "lastModified": 1790423250,
+    "public": true,
+    "tag": "v1.2.0",
+    "version": "1.2.0"
+  },
+  "launchpad": {
+    "type": "git",
+    "url": "https://knot.lvdar.nl/did:plc:3l35i5iht5tqeoeqlfxzgkls",
+    "ref": "HEAD",
+    "rev": "9c4cd4b67d83380d1de72558ff61bad2429bddbe",
+    "narHash": "sha256-7LLYFKJv04ABFOboE37ic+wJbnR+IjUaC/vMmB8jjhg=",
+    "lastModified": 1793644771
+  },
+  "luciole": {
+    "type": "github",
+    "owner": "noctalia-dev",
+    "repo": "luciole",
+    "rev": "bdcadccb9cd4943932306d0bd63ee3ea4f3a982b",
+    "narHash": "sha256-rHkhUxbHG/xwp+A5hZzmF1qEbh6zLTVo2Gy3eJHnhVw=",
+    "lastModified": 1795730673,
+    "public": true
+  },
+  "make-shell": {
+    "type": "github",
+    "owner": "nicknovitski",
+    "repo": "make-shell",
+    "rev": "ffeceae9956df03571ea8e96ef77c2924f13a63c",
+    "narHash": "sha256-9JjM7eT66W4NJAXpGUsdyAFXhBxFWR2Z9LZwUa7Hli0=",
+    "lastModified": 1733933815,
+    "public": true
+  },
+  "modpacks": {
+    "type": "git",
+    "url": "https://knot.lvdar.nl/did:plc:lz6wnhglzbatsbxadexhf3bx",
+    "ref": "HEAD",
+    "rev": "2fb74295c27b63fd8245eaf1d68ede781ba402d0",
+    "narHash": "sha256-9tYdFYXAMBNeB4zYq+Sc6Y/zhESIyHlJXmO6Ra98i7Q=",
+    "lastModified": 1792591008
+  },
+  "nix-index-database": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "nix-index-database",
+    "rev": "905f3e6f1e78165e79457c0bbe7ec4b885a5fce1",
+    "narHash": "sha256-p1dA8lUFQTLJfDI2gaTZQ+CcMKw3nxvyHNbwpVMy2rY=",
+    "lastModified": 1795345257,
+    "public": true
+  },
+  "nix-minecraft": {
+    "type": "github",
+    "owner": "Infinidoge",
+    "repo": "nix-minecraft",
+    "rev": "9e619fc7f32fa62708331610f6e981c5ee655057",
+    "narHash": "sha256-F2Zvg78BXRi0/QHooTBwpPr2Ga5pMYeT1tfqDCwmZpo=",
+    "lastModified": 1795593812,
+    "public": true
+  },
+  "nix-secrets": {
+    "type": "git",
+    "url": "ssh://git@github.com/LarsvanDartel/nix-secrets.git",
+    "ref": "HEAD",
+    "rev": "dd617238dbc167c2060296d61daa3a00c476fb4f",
+    "narHash": "sha256-TpbKu5dTR2TmfIWTMXLTWFOYLJ3tjpO1DT0MboKgk0o=",
+    "lastModified": 1795819535
+  },
+  "nix-wrapper-modules": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "nix-wrapper-modules",
+    "rev": "dd4d2130b3e1df56837b11a9be025fcd2774030c",
+    "narHash": "sha256-F6ZSjFLSS6F3vv71/fIr7PLxQQZHuEcCIVBYDfIis2I=",
+    "lastModified": 1795484136,
+    "public": true
+  },
+  "nixos-facter-modules": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "nixos-facter-modules",
+    "rev": "139dcef4dfc97009629c445806f197883351ab4a",
+    "narHash": "sha256-oW0/lC0oRG5H5LaK6Rmh9L1wmkn9TbenM4bXwnIEDKA=",
+    "lastModified": 1773858690,
+    "public": true
+  },
+  "nixos-hardware": {
+    "type": "github",
+    "owner": "nixos",
+    "repo": "nixos-hardware",
+    "rev": "97a30ee0974b815496bec7b136af6b945bd65aef",
+    "narHash": "sha256-0mlYwyAv7lUDD6HBgPMqBXjMcIfIZBsLryNnkspeIGs=",
+    "lastModified": 1795549782,
+    "public": true
+  },
+  "nixpkgs": {
+    "type": "github",
+    "owner": "nixos",
+    "repo": "nixpkgs",
+    "rev": "2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
+    "narHash": "sha256-f/VVvxf5RsQgWVhUtefoca5ktVg0DA2bnkMOcmSnozo=",
+    "lastModified": 1795234589,
+    "public": true
+  },
+  "nixpkgs-lib": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "nixpkgs.lib",
+    "rev": "7851ba61fd862b277cb6a9cef37394bc18bb94e4",
+    "narHash": "sha256-ThkfL3D/FhCiZFc9+3BtxwuMmpuK+/bGtXCSo1+yVew=",
+    "lastModified": 1793504054
+  },
+  "nixpkgs-stable": {
+    "type": "github",
+    "owner": "NixOS",
+    "repo": "nixpkgs",
+    "rev": "b6018f87da91d19d0ab4cf979885689b469cdd41",
+    "narHash": "sha256-twXPFqFsrrY5r28Zh7Homgcp2gUMBgQ6WDS98Q/3xFI=",
+    "lastModified": 1782847189,
+    "public": true
+  },
+  "nixpkgs-unstable": {
+    "type": "github",
+    "owner": "NixOS",
+    "repo": "nixpkgs",
+    "rev": "619c39f6eac5d1ed6b8f073a9414baf7034b2356",
+    "narHash": "sha256-oa2P5WZer1A4wuhatl92JyHHEjrrOdIyuvTuI5LUi9Q=",
+    "lastModified": 1795371335,
+    "public": true
+  },
+  "nixpkgs-zotero-pin": {
+    "type": "github",
+    "owner": "nixos",
+    "repo": "nixpkgs",
+    "rev": "4533d9293756b63904b7238acb84ac8fe4c8c2c4",
+    "narHash": "sha256-tbS0Ebx2PiA1FRW8mt8oejR0qMXmziJmPaU1d4kYY9g=",
+    "lastModified": 1770107345,
+    "public": true
+  },
+  "noctalia-netbird": {
+    "type": "git",
+    "url": "https://knot.lvdar.nl/did:plc:cqv2kfof3l53jrrzj553e6fb",
+    "ref": "HEAD",
+    "rev": "a5f8ce3a8948e7f4de45919c1e4f0cdcfcdd4661",
+    "narHash": "sha256-GQawj4XtjL5rh39DC/G1wJE8LOn7HfITRBe2aWNBi6Q=",
+    "lastModified": 1792844497
+  },
+  "nur": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "NUR",
+    "rev": "eed177ebb176f7d9a32f1e954635ffec20ec3624",
+    "narHash": "sha256-JxoK3XtzGe3M1UtdkDJX2KsDGrDbsJDih63cWYGPOuk=",
+    "lastModified": 1795615756,
+    "public": true
+  },
+  "omp": {
+    "type": "github",
+    "owner": "can1357",
+    "repo": "oh-my-pi",
+    "rev": "04cd1a7549a02d62ad1d24826198d52507595683",
+    "narHash": "sha256-EzVH8sVS4IElS+z1xbR2DF+IGP6Fghkx9YIm+MukPVc=",
+    "lastModified": 1794452419,
+    "public": true
+  },
+  "pre-commit-hooks": {
+    "type": "github",
+    "owner": "cachix",
+    "repo": "git-hooks.nix",
+    "rev": "5c6bf7c418b4abf003e6d00d231e87f5e6ad5230",
+    "narHash": "sha256-CwC7f1DripMBQjB7BozobprSYiA8Cn9rz8vsBthWJwk=",
+    "lastModified": 1795608474,
+    "public": true
+  },
+  "rust-overlay": {
+    "type": "github",
+    "owner": "oxalica",
+    "repo": "rust-overlay",
+    "rev": "51c6dc40d18552701f7c5c62e3f7a5fc899f7132",
+    "narHash": "sha256-QhZ104DwHvvMxWxmI13zdppISE27UmdqhRI2VwBg/yU=",
+    "lastModified": 1794127728
+  },
+  "site": {
+    "type": "git",
+    "url": "https://tangled.org/lvdar.nl/site",
+    "ref": "HEAD",
+    "rev": "9094efcc932c71aff760c61ca698c8f7d8bfe83e",
+    "narHash": "sha256-GxaJVhIHKYRfthhCXtsC4L6HkrvxLUrQywIv1vTL4HM=",
+    "lastModified": 1787921729
+  },
+  "sops-nix": {
+    "type": "github",
+    "owner": "mic92",
+    "repo": "sops-nix",
+    "rev": "d5abe5e53200ad48254e8e6bd95e6cef94e66577",
+    "narHash": "sha256-2p8/wnENYHU2Z79Ir/rpq+V1sMI9mSD6xGAlvlbVBUY=",
+    "lastModified": 1795471345,
+    "public": true
+  },
+  "stylix": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "stylix",
+    "rev": "926063673683f3ed4810ae3edac4d69df7adf42a",
+    "narHash": "sha256-bzTDA4xxj8+KNo/qWDgDGOKqfWWlH5GCkVw+e70HWu0=",
+    "lastModified": 1795479262,
+    "public": true
+  },
+  "tack": {
+    "type": "github",
+    "owner": "manic-systems",
+    "repo": "tack",
+    "rev": "673997981720feebb3870645932b6cfe6657db9f",
+    "narHash": "sha256-iRVnAKvQh5vC76QppovlxTklJf98EA+GYEY91loasy4=",
+    "lastModified": 1795748364,
+    "public": true
+  },
+  "tangled": {
+    "type": "git",
+    "url": "https://tangled.org/tangled.org/core",
+    "ref": "HEAD",
+    "rev": "8eda4ba6fa755a37c01a782187ffd162f5f82d4b",
+    "narHash": "sha256-DdreG8dY31o3z2WCB8jMFfOxaXaTVzFxycXOppFiQ9E=",
+    "lastModified": 1795613238
+  },
+  "treefmt-nix": {
+    "type": "github",
+    "owner": "numtide",
+    "repo": "treefmt-nix",
+    "rev": "b7b56d3c8833016c650ca542b1230e6130299741",
+    "narHash": "sha256-/C0FK2Fwq0aWE/GADYyYbAIdQeGfYBbWMin3tfks1NA=",
+    "lastModified": 1795615686,
+    "public": true
+  },
+  "typstnique": {
+    "type": "github",
+    "owner": "LarsvanDartel",
+    "repo": "typstnique",
+    "rev": "f11fed059b3753c1ef5b8a6dd6d125730d71ebc0",
+    "narHash": "sha256-OjyQHlFF4BXh7UlQKyYJPebibujY1TT2zl81Mtm4xI4=",
+    "lastModified": 1783972400,
+    "public": true
+  },
+  "vpn-confinement": {
+    "type": "github",
+    "owner": "Maroka-chan",
+    "repo": "VPN-Confinement",
+    "rev": "eeab5446fdbba273905da915805db665524abda6",
+    "narHash": "sha256-AwEm7+NWkEgyZsKLlR3a0qU/V0uIirwCuxSLpmAiufA=",
+    "lastModified": 1794523109,
+    "public": true
+  },
+  "wallpapers": {
+    "type": "git",
+    "url": "https://knot.lvdar.nl/did:plc:nmkqw2d6qov4smqqvovwmwof",
+    "ref": "HEAD",
+    "rev": "38f7384d4a812096f6ca848b2cf8c7607b55d216",
+    "narHash": "sha256-mg3QGyRuXtnVYcJ1/q81IeDrujIaizgr+Po94LUwrT8=",
+    "lastModified": 1787769199
+  },
+  "zen-browser": {
+    "type": "github",
+    "owner": "0xc000022070",
+    "repo": "zen-browser-flake",
+    "rev": "6c4d107744ba0760c5176a3993115b9842c19249",
+    "narHash": "sha256-kbm3rhM5/EX5AJEPV9Svkcdk9f1RTqfX+YWQvROKX8w=",
+    "lastModified": 1795577370,
+    "public": true
+  }
+}

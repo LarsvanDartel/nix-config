@@ -1,6 +1,9 @@
 # zotero — pinned to the last nixpkgs it built on: newer ones fail its Gecko build or need the insecure firefox-esr-140-bin.
 {inputs, ...}: {
-  flake-file.inputs.nixpkgs-zotero-pin.url = "github:nixos/nixpkgs/4533d9293756b63904b7238acb84ac8fe4c8c2c4";
+  tack.inputs.nixpkgs-zotero-pin = {
+    url = "github:nixos/nixpkgs?rev=4533d9293756b63904b7238acb84ac8fe4c8c2c4";
+    group = "system";
+  };
 
   nixpkgs.overlays = [
     (_final: prev: {

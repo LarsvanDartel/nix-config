@@ -1,0 +1,14 @@
+diff --git a/src/api/client.ts b/src/api/client.ts
+--- a/src/api/client.ts
++++ b/src/api/client.ts
+@@ -11,6 +11,10 @@
+       const headers: Headers = new Headers(request.headers);
+       headers.set("X-Emby-Token", apiKey);
+       headers.set(
++        "Authorization",
++        `MediaBrowser Client="jellarr", Device="cli", DeviceId="jellarr", Version="0.1.0", Token="${apiKey}"`,
++      );
++      headers.set(
+         "X-Emby-Authorization",
+         'MediaBrowser Client="jellarr", Device="cli", Version="0.1.0"',
+       );

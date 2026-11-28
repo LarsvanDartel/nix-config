@@ -7,7 +7,10 @@
     };
   };
 in {
-  flake-file.inputs.impermanence.url = "github:nix-community/impermanence";
+  tack.inputs.impermanence = {
+    url = "github:nix-community/impermanence";
+    group = "system";
+  };
 
   den.aspects.core.impermanence.nixos = {
     config,

@@ -23,7 +23,7 @@ next steps (docs/src/install.md, "New host"), in ~/nix-secrets:
      for hosts/$1/ and hosts/common/
   2. create hosts/$1/secrets.yaml: nix run nixpkgs#sops -- hosts/$1/secrets.yaml
   3. nix run nixpkgs#sops -- updatekeys hosts/$1/secrets.yaml hosts/common/secrets.yaml
-  4. commit and push nix-secrets, then in nix-config: nix flake lock --update-input nix-secrets
+  4. commit and push nix-secrets, then in nix-config: nix run .#write-tack -- nix-secrets
 EOF
 }
 
@@ -124,8 +124,7 @@ install_host() {
 
   # The installed host must be able to decrypt its secrets on first boot.
   local secrets age recipient f
-  secrets=$(nix flake archive --json "$root" | jq -r '.inputs."nix-secrets".path // empty')
-  [ -n "$secrets" ] || secrets=$(nix eval --raw --impure --expr "(builtins.getFlake \"git+file://$root\").inputs.nix-secrets.outPath")
+  secrets=$(nix eval --raw --impure --expr "(import $root/.tack).nix-secrets.outPath") || die "fetching the nix-secrets pin failed"
   age=$(ssh-to-age -private-key -i "$hostKey") || die "ssh-to-age failed on $hostKey"
   recipient=$(ssh-keygen -y -f "$hostKey" | ssh-to-age)
   for f in "$secrets/hosts/$host/secrets.yaml" "$secrets/hosts/common/secrets.yaml"; do

@@ -2,9 +2,10 @@
 {...}: {
   # Public HTTPS: keyless builds (spindle CI) have no SSH credential. `did:plc:` survives a repo rename.
   # Its ranking.txt drives order, default and rotation: re-rank, push, bump the input.
-  flake-file.inputs.wallpapers = {
-    url = "git+https://knot.lvdar.nl/did:plc:nmkqw2d6qov4smqqvovwmwof?shallow=1";
-    flake = false;
+  tack.inputs.wallpapers = {
+    url = "knot:did:plc:nmkqw2d6qov4smqqvovwmwof";
+    type = "fetch";
+    group = "own";
   };
 
   den.aspects.home.wallpapers.homeManager = {

@@ -8,9 +8,9 @@
   servers = lib.filterAttrs (_: host: host.server) (lib.mergeAttrsList (lib.attrValues config.den.hosts));
   defaultTargets = lib.concatMapStringsSep " " (name: ".#${name}") (lib.attrNames (lib.filterAttrs (_: host: host.deployByDefault) servers));
 in {
-  flake-file.inputs.deploy-rs = {
+  tack.inputs.deploy-rs = {
     url = "github:serokell/deploy-rs";
-    inputs.nixpkgs.follows = "nixpkgs";
+    group = "infra";
   };
 
   flake.deploy.nodes =

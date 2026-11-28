@@ -1,11 +1,14 @@
 # core.sops — sops-nix + per-host secrets, user password, age key ownership.
 {inputs, ...}: {
-  flake-file.inputs = {
+  tack.inputs = {
     sops-nix = {
       url = "github:mic92/sops-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
+      group = "system";
     };
-    nix-secrets.url = "git+ssh://git@github.com/LarsvanDartel/nix-secrets.git?shallow=1";
+    nix-secrets = {
+      url = "git+ssh://git@github.com/LarsvanDartel/nix-secrets.git";
+      group = "own";
+    };
   };
 
   den.aspects.core.sops.nixos = {

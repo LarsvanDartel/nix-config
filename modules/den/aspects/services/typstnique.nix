@@ -3,7 +3,12 @@
   # services.typstnique.port and the netbird-service target.
   port = 3030;
 in {
-  flake-file.inputs.typstnique.url = "github:LarsvanDartel/typstnique";
+  # Off all_follow: its wasm-bindgen-cli must match its Cargo.lock, so it builds on its own pins.
+  tack.inputs.typstnique = {
+    url = "github:LarsvanDartel/typstnique";
+    exclude_follow = ["*"];
+    group = "own";
+  };
 
   den.aspects.services.typstnique.netbird-service = {host, ...}: {
     typstnique = {

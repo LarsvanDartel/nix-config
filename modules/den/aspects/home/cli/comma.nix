@@ -4,9 +4,9 @@
   lib,
   ...
 }: {
-  flake-file.inputs.nix-index-database = {
+  tack.inputs.nix-index-database = {
     url = "github:nix-community/nix-index-database";
-    inputs.nixpkgs.follows = "nixpkgs";
+    group = "desktop";
   };
 
   # Not pioneer: no room for the ~100 MiB index on its SD card.

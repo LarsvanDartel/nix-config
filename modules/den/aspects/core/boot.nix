@@ -1,11 +1,9 @@
 # core.boot — grub bootloader (or lanzaboote with Secure Boot) + the cosmos.system.boot options. Opt-in per host.
 {inputs, ...}: {
-  flake-file.inputs.lanzaboote = {
-    url = "github:nix-community/lanzaboote/v1.2.0";
-    inputs = {
-      nixpkgs.follows = "nixpkgs";
-      pre-commit.follows = "pre-commit-hooks";
-    };
+  tack.inputs.lanzaboote = {
+    url = "github:nix-community/lanzaboote";
+    tag = "v{version}";
+    group = "system";
   };
 
   den.aspects.core.boot.nixos = {

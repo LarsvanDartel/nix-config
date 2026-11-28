@@ -1,13 +1,11 @@
 # home.zen — the Zen browser (Firefox fork on home-manager's mkFirefoxModule)
 {...}: {
-  flake-file.inputs.zen-browser = {
+  tack.inputs.zen-browser = {
     url = "github:0xc000022070/zen-browser-flake";
-    inputs = {
-      nixpkgs.follows = "nixpkgs";
-      # Load-bearing: homeModules imports mkFirefoxModule from this input's
-      # home-manager; unpinned, two module schemas would mix.
-      home-manager.follows = "home-manager";
-    };
+    group = "desktop";
+    # Load-bearing even beside all_follow: homeModules imports mkFirefoxModule from this
+    # input's home-manager; unpinned, two module schemas would mix.
+    follows.home-manager = "home-manager";
   };
 
   den.aspects.home.zen.homeManager = {

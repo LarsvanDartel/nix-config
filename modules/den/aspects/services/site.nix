@@ -4,7 +4,12 @@
   # lvdar.nl localVhost also points here, as an address it must spell out.
   port = 3031;
 in {
-  flake-file.inputs.site.url = "git+https://tangled.org/lvdar.nl/site";
+  # Off all_follow: its wasm-bindgen-cli must match its Cargo.lock, so it builds on its own pins.
+  tack.inputs.site = {
+    url = "git+https://tangled.org/lvdar.nl/site";
+    exclude_follow = ["*"];
+    group = "own";
+  };
 
   # www only: management rejects the apex as a proxy service, so gaia serves it via
   # netbird.localVhosts. The app 301s www to the apex.

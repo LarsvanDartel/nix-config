@@ -11,7 +11,12 @@
   defaultSshPort = 2223;
   defaultSpindlePort = 6555;
 in {
-  flake-file.inputs.tangled.url = "git+https://tangled.org/tangled.org/core";
+  # Off all_follow nixpkgs: the spindle's microVM image sets options our nixpkgs has removed.
+  tack.inputs.tangled = {
+    url = "git+https://tangled.org/tangled.org/core";
+    exclude_follow = ["nixpkgs"];
+    group = "services";
+  };
 
   den.aspects.services.tangled = {
     includes = [den.aspects.services.netbird.client];

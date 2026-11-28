@@ -1,8 +1,8 @@
 # pre-commit — git-hooks flakeModule providing checks.<sys>.pre-commit and the devshell hook installer.
 {inputs, ...}: {
-  flake-file.inputs.pre-commit-hooks = {
+  tack.inputs.pre-commit-hooks = {
     url = "github:cachix/git-hooks.nix";
-    inputs.nixpkgs.follows = "nixpkgs";
+    group = "infra";
   };
 
   imports = [inputs.pre-commit-hooks.flakeModule];
@@ -58,7 +58,7 @@
         description = "one-line headers, comment blocks of at most two lines, no dates, live docs pointers";
         entry = "${pkgs.python3.interpreter} ${./_comment-policy.py}";
         types_or = ["nix" "python" "shell" "yaml"];
-        excludes = ["^flake\\.nix$"];
+        excludes = ["^\\.tack/"];
       };
 
       shellcheck = {

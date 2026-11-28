@@ -1,8 +1,8 @@
 # formatter — treefmt-nix: `nix fmt` and `checks.<system>.treefmt`.
 {inputs, ...}: {
-  flake-file.inputs.treefmt-nix = {
+  tack.inputs.treefmt-nix = {
     url = "github:numtide/treefmt-nix";
-    inputs.nixpkgs.follows = "nixpkgs";
+    group = "infra";
   };
 
   imports = [inputs.treefmt-nix.flakeModule];
@@ -25,8 +25,8 @@
     };
 
     settings.global.excludes = [
-      # flake-file (write-flake) formats flake.nix; treefmt stays off it so the two don't fight.
-      "flake.nix"
+      # tack owns its resolver and rewrites it on upgrade.
+      ".tack/default.nix"
       "*.facter.json"
       "*.png"
       "*.jpg"

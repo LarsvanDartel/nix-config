@@ -365,7 +365,7 @@ in {
       (table {
         title = "nixpkgs age";
         unit = "s";
-        description = "NixpkgsStale fires past a week: `nix flake update`, commit, `deploy`, push.";
+        description = "NixpkgsStale fires past a week: `nix run .#write-tack`, commit, `deploy`, push.";
         expr = "time() - nixos_nixpkgs_last_modified_seconds";
       })
 

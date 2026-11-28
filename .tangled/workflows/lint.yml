@@ -10,17 +10,16 @@ image: nixos
 # adds a guest activation step (~60 s); check nix/microvm/base.nix first.
 
 steps:
-  # --accept-flake-config makes abort-on-warn apply. No deploy-* checks or `nix flake check`:
-  # they build every host's closure, aarch64 pioneer included.
+  # ci.nix swaps in the nix-secrets stub; -f skips flake.nix's nixConfig, hence the explicit abort-on-warn.
+  # No deploy-* checks or `nix flake check`: they build every host's closure, aarch64 pioneer included.
   - name: lint and format
     command: |
       nix build \
-        --accept-flake-config \
-        --no-write-lock-file \
-        --override-input nix-secrets ./.tangled/nix-secrets-stub \
+        --file .tangled/ci.nix \
+        --option abort-on-warn true \
         --print-build-logs \
-        .#checks.x86_64-linux.treefmt \
-        .#checks.x86_64-linux.pre-commit \
-        .#checks.x86_64-linux.check-flake-file \
-        .#checks.x86_64-linux.default-shell \
-        .#checks.x86_64-linux.docs
+        checks.x86_64-linux.treefmt \
+        checks.x86_64-linux.pre-commit \
+        checks.x86_64-linux.check-pins \
+        checks.x86_64-linux.default-shell \
+        checks.x86_64-linux.docs

@@ -4,9 +4,10 @@
   # Who solved first. Mesh-only on purpose: opened on the netbird interface, never a netbird-service.
   adminPort = 3033;
 in {
-  flake-file.inputs.gewis-aoc = {
-    url = "git+https://knot.lvdar.nl/did:plc:aomkxcjtprbtc6rzsho5rexe?shallow=1";
-    inputs.launchpad.follows = "launchpad";
+  tack.inputs.gewis-aoc = {
+    url = "knot:did:plc:aomkxcjtprbtc6rzsho5rexe";
+    group = "own";
+    follows.launchpad = "launchpad";
   };
 
   den.aspects.services.gewisAoc.netbird-service = {host, ...}: {

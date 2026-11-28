@@ -1,6 +1,6 @@
 # Secrets
 
-Secrets are sops-nix, sourced from the private `nix-secrets` flake input over SSH (`git+ssh`). **The flake cannot be evaluated without access to that repo.** Machines without a key (CI) build with `--override-input nix-secrets ./.tangled/nix-secrets-stub` (sound because `validateSopsFiles = false`).
+Secrets are sops-nix, sourced from the private `nix-secrets` pin over SSH (`git+ssh`). **The flake cannot be evaluated without access to that repo.** Machines without a key (CI) build through `.tangled/ci.nix`, which overrides the pin with `.tangled/nix-secrets-stub` ([Pins](pins.md#keyless-builds); sound because `validateSopsFiles = false`).
 
 ## Adding a secret
 
@@ -10,7 +10,7 @@ From the `~/nix-secrets` clone, which has the age key:
 nix run nixpkgs#sops -- set hosts/<host>/secrets.yaml '["keys"]["<service>"]["<name>"]' '"value"'
 ```
 
-Keys are kebab-case paths nested under `keys`; each host's file is encrypted to that host's age key + the user key (`hosts/common` to all hosts). There is no `delete` subcommand; use `sops unset <file> '<path>'`. Then commit, push, and **update the pin** in nix-config (`nix flake lock --update-input nix-secrets`): hosts read secrets through the flake input, so an un-pushed or un-pinned change is invisible. The consuming aspect must declare the key in `sops.secrets`; a missing key fails `sops-install-secrets` at activation for *every* secret on that host, so land the secret before the config that references it.
+Keys are kebab-case paths nested under `keys`; each host's file is encrypted to that host's age key + the user key (`hosts/common` to all hosts). There is no `delete` subcommand; use `sops unset <file> '<path>'`. Then commit, push, and **update the pin** in nix-config (`nix run .#write-tack -- nix-secrets`): hosts read secrets through the pin, so an un-pushed or un-pinned change is invisible. The consuming aspect must declare the key in `sops.secrets`; a missing key fails `sops-install-secrets` at activation for *every* secret on that host, so land the secret before the config that references it.
 
 ## Plaintext values
 
@@ -42,7 +42,7 @@ For a device key (`id_<host>`) or the iDRAC key.
 
 1. Generate it outside the repo: `ssh-keygen -t ed25519 -N "" -C lars@lvdar.nl -f /tmp/rot/id_<name>` (the iDRAC key is `-t rsa -b 2048`: its OpenSSH 6.6 cannot parse ed25519 and rejects 4096-bit keys).
 2. In `~/nix-secrets`: `nix run nixpkgs#sops -- set hosts/<host>/secrets.yaml '["keys"]["ssh"]["<name>"]' "$(jq -Rs . < /tmp/rot/id_<name>)"`; commit and push.
-3. In nix-config: copy the `.pub` to `modules/den/aspects/core/_ssh-keys/id_<name>.pub`, run `nix flake lock --update-input nix-secrets`, and for the device key add the old public key to `allowed_signers` in `home/cli/git.nix` so old commits stay verifiable. Commit, push.
+3. In nix-config: copy the `.pub` to `modules/den/aspects/core/_ssh-keys/id_<name>.pub`, run `nix run .#write-tack -- nix-secrets`, and for the device key add the old public key to `allowed_signers` in `home/cli/git.nix` so old commits stay verifiable. Commit, push.
 4. Register the new public key where the old one is authorized (GitHub and tangled for the device key, the iDRAC user's SSH keys); keep the old one until the switch is done.
 5. Roll out so the workstation never loses access: `deploy .` (every server, pioneer included) while voyager still holds the old key (servers now authorize the new one), then `nh os switch` on voyager. If anything locks out, use the YubiKey break-glass.
 6. Remove the old public key everywhere, then `shred -u /tmp/rot/*`.

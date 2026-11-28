@@ -5,13 +5,16 @@
   ...
 }: {
   # No control panel: Pelican/Pterodactyl/Crafty keep state in a database outside Nix.
-  flake-file.inputs.nix-minecraft.url = "github:Infinidoge/nix-minecraft";
+  tack.inputs.nix-minecraft = {
+    url = "github:Infinidoge/nix-minecraft";
+    group = "services";
+  };
 
-  # The packwiz packs (pkgs.modpacks.<pack>), released apart from the fleet. HTTPS, not git@knot: keyless
-  # builds (spindle CI) have no SSH credential. Run `nix run .#write-flake` after editing.
-  flake-file.inputs.modpacks = {
-    url = "git+https://knot.lvdar.nl/did:plc:lz6wnhglzbatsbxadexhf3bx?shallow=1";
-    inputs.nixpkgs.follows = "nixpkgs";
+  # The packwiz packs (pkgs.modpacks.<pack>), released apart from the fleet. HTTPS (the knot: shorturl),
+  # not git@knot: keyless builds (spindle CI) have no SSH credential.
+  tack.inputs.modpacks = {
+    url = "knot:did:plc:lz6wnhglzbatsbxadexhf3bx";
+    group = "own";
   };
 
   nixpkgs.overlays = [

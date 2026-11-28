@@ -38,9 +38,9 @@
   # Relative to $HOME: `current` links to `dark` or `light`, each that mode's file farm (home.theme).
   stateDir = ".local/state/cosmos/theme";
 in {
-  flake-file.inputs.stylix = {
+  tack.inputs.stylix = {
     url = "github:nix-community/stylix";
-    inputs.nixpkgs.follows = "nixpkgs";
+    group = "desktop";
   };
 
   # Plain data, not read from the home user's stylix (a home→nixos cross-eval).

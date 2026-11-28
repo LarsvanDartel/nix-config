@@ -5,6 +5,7 @@
 - [Hosts](hosts.md)
 - [Architecture](architecture.md)
 - [Deployment](deployment.md)
+- [Pins](pins.md)
 - [Networking & SSH](networking.md)
 - [Secrets](secrets.md)
 - [AppArmor](apparmor.md)

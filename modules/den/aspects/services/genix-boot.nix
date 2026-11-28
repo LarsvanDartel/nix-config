@@ -7,7 +7,12 @@
   # so a new gaia address must be updated here.
   edgeAddress = "46.225.18.220";
 in {
-  flake-file.inputs.genix.url = "github:GEHACK/genix";
+  # Off all_follow: the contest system boots on genix's own nixpkgs, as upstream tests it.
+  tack.inputs.genix = {
+    url = "github:GEHACK/genix";
+    exclude_follow = ["*"];
+    group = "services";
+  };
 
   den.aspects.services.genix-boot.nixos = {
     config,

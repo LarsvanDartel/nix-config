@@ -1,0 +1,191 @@
+# Generated from the modules' tack.* options by `nix run .#write-tack`; do not edit.
+[all_follow]
+crane = "crane"
+disko = "disko"
+flake-compat = "flake-compat"
+flake-parts = "flake-parts"
+home-manager = "home-manager"
+nixpkgs = "nixpkgs"
+nixpkgs-lib = "nixpkgs-lib"
+nur = "nur"
+pre-commit-hooks = ["git-hooks", "pre-commit"]
+rust-overlay = "rust-overlay"
+sops-nix = "sops-nix"
+systems = "default"
+treefmt-nix = "treefmt-nix"
+
+[inputs.den]
+group = "infra"
+url = "github:denful/den"
+
+[inputs.deploy-rs]
+group = "infra"
+url = "github:serokell/deploy-rs"
+
+[inputs.disko]
+group = "system"
+url = "github:nix-community/disko"
+
+[inputs.flake-parts]
+group = "infra"
+url = "github:hercules-ci/flake-parts"
+
+[inputs.genix]
+exclude_follow = ["*"]
+group = "services"
+url = "github:GEHACK/genix"
+
+[inputs.gewis-aoc]
+group = "own"
+url = "knot:did:plc:aomkxcjtprbtc6rzsho5rexe"
+
+[inputs.gewis-aoc.follows]
+launchpad = "launchpad"
+
+[inputs.home-manager]
+group = "system"
+url = "github:nix-community/home-manager"
+
+[inputs.impermanence]
+group = "system"
+url = "github:nix-community/impermanence"
+
+[inputs.import-tree]
+group = "infra"
+url = "github:vic/import-tree"
+
+[inputs.jellarr]
+group = "services"
+patches = ["patches/jellarr/authorization-header.patch"]
+url = "github:venkyr77/jellarr"
+
+[inputs.lanzaboote]
+group = "system"
+tag = "v{version}"
+url = "github:nix-community/lanzaboote"
+
+[inputs.launchpad]
+group = "own"
+url = "knot:did:plc:3l35i5iht5tqeoeqlfxzgkls"
+
+[inputs.luciole]
+group = "desktop"
+url = "github:noctalia-dev/luciole"
+
+[inputs.make-shell]
+group = "infra"
+url = "github:nicknovitski/make-shell"
+
+[inputs.modpacks]
+group = "own"
+url = "knot:did:plc:lz6wnhglzbatsbxadexhf3bx"
+
+[inputs.nix-index-database]
+group = "desktop"
+url = "github:nix-community/nix-index-database"
+
+[inputs.nix-minecraft]
+group = "services"
+url = "github:Infinidoge/nix-minecraft"
+
+[inputs.nix-secrets]
+group = "own"
+url = "git+ssh://git@github.com/LarsvanDartel/nix-secrets.git"
+
+[inputs.nix-wrapper-modules]
+group = "infra"
+url = "github:nix-community/nix-wrapper-modules"
+
+[inputs.nixos-facter-modules]
+group = "system"
+url = "github:nix-community/nixos-facter-modules"
+
+[inputs.nixos-hardware]
+group = "system"
+url = "github:nixos/nixos-hardware"
+
+[inputs.nixpkgs]
+group = "system"
+url = "github:nixos/nixpkgs/nixos-unstable"
+
+[inputs.nixpkgs-stable]
+group = "system"
+url = "github:NixOS/nixpkgs/nixos-25.11"
+
+[inputs.nixpkgs-unstable]
+group = "system"
+url = "github:NixOS/nixpkgs/nixpkgs-unstable"
+
+[inputs.nixpkgs-zotero-pin]
+group = "system"
+url = "github:nixos/nixpkgs?rev=4533d9293756b63904b7238acb84ac8fe4c8c2c4"
+
+[inputs.noctalia-netbird]
+group = "own"
+type = "fetch"
+url = "knot:did:plc:cqv2kfof3l53jrrzj553e6fb"
+
+[inputs.nur]
+group = "system"
+url = "github:nix-community/NUR"
+
+[inputs.omp]
+exclude_follow = ["*"]
+frozen = true
+group = "desktop"
+tag = "v{version}"
+url = "github:can1357/oh-my-pi"
+
+[inputs.pre-commit-hooks]
+group = "infra"
+url = "github:cachix/git-hooks.nix"
+
+[inputs.site]
+exclude_follow = ["*"]
+group = "own"
+url = "git+https://tangled.org/lvdar.nl/site"
+
+[inputs.sops-nix]
+group = "system"
+url = "github:mic92/sops-nix"
+
+[inputs.stylix]
+group = "desktop"
+url = "github:nix-community/stylix"
+
+[inputs.tack]
+group = "infra"
+url = "github:manic-systems/tack"
+
+[inputs.tangled]
+exclude_follow = ["nixpkgs"]
+group = "services"
+url = "git+https://tangled.org/tangled.org/core"
+
+[inputs.treefmt-nix]
+group = "infra"
+url = "github:numtide/treefmt-nix"
+
+[inputs.typstnique]
+exclude_follow = ["*"]
+group = "own"
+url = "github:LarsvanDartel/typstnique"
+
+[inputs.vpn-confinement]
+group = "services"
+url = "github:Maroka-chan/VPN-Confinement"
+
+[inputs.wallpapers]
+group = "own"
+type = "fetch"
+url = "knot:did:plc:nmkqw2d6qov4smqqvovwmwof"
+
+[inputs.zen-browser]
+group = "desktop"
+url = "github:0xc000022070/zen-browser-flake"
+
+[inputs.zen-browser.follows]
+home-manager = "home-manager"
+
+[shorturls]
+knot = "git+https://knot.lvdar.nl/{path}"
