@@ -32,6 +32,7 @@
       # Not node-exporter: a sleeping laptop would sit permanently "target down".
       services.alloy
       services.remote-builder.client
+      hardware.displaylink
       hardware.v4l2loopback
     ];
 
