@@ -152,6 +152,16 @@
         (import ./_hw/voyager/framework-12.nix {inherit inputs;})
         inputs.disko.nixosModules.disko
         (import ./_hw/voyager/disko.nix {device = "/dev/nvme0n1";})
+        # GitHub API token for nix and tack: unauthenticated, 60 requests/h is less than one pin update.
+        # `!include` skips a missing file, so nix still works before sops renders it.
+        ({config, ...}: {
+          sops.secrets."keys/github/token" = {};
+          sops.templates."nix-access-tokens.conf" = {
+            content = "access-tokens = github.com=${config.sops.placeholder."keys/github/token"}\n";
+            owner = "lvdar";
+          };
+          nix.extraOptions = "!include ${config.sops.templates."nix-access-tokens.conf".path}";
+        })
       ];
 
       cosmos = {

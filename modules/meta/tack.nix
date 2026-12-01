@@ -65,14 +65,17 @@ in {
     in {
       packages.write-tack = pkgs.writeShellApplication {
         name = "write-tack";
-        meta.description = "Render .tack/pins.toml from the tack.* options, then `tack update` with the given arguments.";
+        meta.description = "Render .tack/pins.toml from the tack.* options, sync the resolver, then `tack update` with the given arguments.";
         runtimeInputs = [inputs'.tack.packages.tack pkgs.git];
         text = ''
           cd "$(git rev-parse --show-toplevel)"
+          export TACK_NIX_CONF_TOKENS=1
           {
             echo "# Generated from the modules' tack.* options by \`nix run .#write-tack\`; do not edit."
             cat ${generated}
           } >.tack/pins.toml
+          # The resolver must match the tack that writes the lock; a no-op when it already does.
+          tack init --resolver
           exec tack update "$@"
         '';
       };

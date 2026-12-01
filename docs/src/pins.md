@@ -28,17 +28,45 @@ A pin that a flake-level `imports` uses (like `inputs.den.flakeModule`) is force
 
 ## Updating
 
+`write-tack` renders `pins.toml` from the `tack.*` options, syncs `.tack/default.nix` to its tack's resolver, then runs `tack update` with its arguments. The tack it runs is the locked one: a bump of the `tack` pin reaches the binary and resolver on the next run. Run it from anywhere in the repo.
+
 ```bash
-nix run .#write-tack                  # render pins.toml, then update every pin except frozen ones
-nix run .#write-tack -- <pin|group>   # one pin or group; naming a frozen pin moves and refreezes it
-tack look [<pin|group>]               # in the dev shell: upstream drift, without writing the lock
-tack undo                             # roll back the last update (tack redo reapplies it)
-tack dedup                            # duplicate sources across the tree, with all_follow advice
+nix run .#write-tack                         # every pin except frozen ones
+nix run .#write-tack -- <pin|group> ...      # only these; naming a frozen pin moves it and keeps it frozen
+nix run .#write-tack -- --exclude <pin|group>
 ```
 
-`write-tack` runs the `tack` binary from the `tack` pin. If the lock is lost, bootstrap with `nix run github:manic-systems/tack -- update`.
+In the dev shell, `tack` works on the lock directly:
 
-tack asks the GitHub API about every `github:` pin. Unauthenticated, that is 60 requests an hour, which is less than one full update. Export `GITHUB_TOKEN` (a token with no scopes is enough), or set `TACK_NIX_CONF_TOKENS=1` to reuse nix.conf's `access-tokens`.
+```bash
+tack look [-v] [<pin|group>]   # upstream drift without writing the lock; -v lists the commits
+tack undo / tack redo          # step back and forth through lock changes
+tack tree                      # the locked pins and their inputs, marking follows
+tack dedup                     # duplicate sources in the tree, with all_follow advice
+```
+
+### The routine update
+
+`NixpkgsStale` says it is time; [Deployment](deployment.md) has the one-liner.
+
+1. `git pull`, then `nix run .#write-tack`.
+2. Build: `nh os switch` on voyager, and `deploy` for the servers (it builds every closure before it activates any).
+3. A failing eval is usually an expiry guard firing (a `lib.warnIf` naming a file, what to check and what to delete; see [Conventions](conventions.md#code)): do what it says. A pin whose own lock breaks under our nixpkgs is fixed upstream if it's ours (launchpad), else opted out of `all_follow`. If the build breaks otherwise: `tack undo` restores the previous lock. Then retry with the culprit held back, `nix run .#write-tack -- --exclude <pin|group>`, or fix it.
+4. Commit `.tack` (`chore(pins): update pins`), deploy, push.
+
+### Other changes
+
+|change|do|
+|---|---|
+|pushed to an own repo (launchpad, modpacks, wallpapers, …)|`nix run .#write-tack -- <pin>`, or `-- own` for all of them|
+|new omp release|`nix run .#write-tack -- omp`|
+|new pin|declare it, `nix run .#write-tack -- <name>`, `git add .tack`, then `tack dedup` for new all_follow candidates|
+|pin removed|delete its declaration and run `nix run .#write-tack -- <any pin>`: `tack update` drops lock entries for pins that are gone|
+|pin option changed (`url`, `follows`, `patches`, …)|`nix run .#write-tack -- <name>`; `check-pins` fails until `pins.toml` is regenerated|
+|patch stops applying|`tack update` fails for that pin: refresh the patch in `.tack/patches/<pin>/`, or drop it once upstream has the fix|
+|lock lost|`nix run github:manic-systems/tack -- update`, since `write-tack` needs the lock to find tack|
+
+`write-tack` and the dev shell set `TACK_NIX_CONF_TOKENS=1`, so tack uses nix.conf's GitHub `access-tokens`. Without a token, GitHub's 60 API requests an hour run out before one full update. voyager includes its token (`keys/github/token`, a fine-grained token with public read-only access) from `/run/secrets/rendered/nix-access-tokens.conf`. Anywhere else, export `GITHUB_TOKEN`.
 
 ## Conventions
 

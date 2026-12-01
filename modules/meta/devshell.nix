@@ -23,6 +23,8 @@
         inputs'.tack.packages.tack
         inputs'.launchpad.packages.nvim-nix
       ];
+      # tack reads nix.conf access-tokens only when asked; voyager keeps its GitHub token there.
+      env.TACK_NIX_CONF_TOKENS = "1";
       shellHook = config.pre-commit.installationScript;
     };
   };
