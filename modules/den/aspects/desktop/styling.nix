@@ -115,7 +115,20 @@ in {
     provides.to-users.includes = [den.aspects.home.styling den.aspects.home.theme];
 
     nixos = {
-      imports = [inputs.stylix.nixosModules.stylix];
+      imports = [
+        inputs.stylix.nixosModules.stylix
+        # stylix master lags nixpkgs' release bump; its release check would fail abort-on-warn.
+        ({
+          config,
+          lib,
+          ...
+        }: {
+          stylix.enableReleaseChecks =
+            lib.warnIf (config.stylix.release == config.system.nixos.release)
+            "modules/den/aspects/desktop/styling.nix: stylix ${config.stylix.release} matches NixOS again; drop enableReleaseChecks here and in home/desktop/styling.nix."
+            false;
+        })
+      ];
 
       stylix = {
         enable = true;

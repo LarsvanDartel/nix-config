@@ -3,7 +3,7 @@
   nixpkgs.overlays = [
     (_final: prev: {
       kanidmWithSecretProvisioning_1_12 =
-        prev.lib.warnIf (prev.kanidmWithSecretProvisioning_1_12.version != "1.12.1") ''
+        prev.lib.warnIf (prev.kanidmWithSecretProvisioning_1_12.version != "1.12.2") ''
           modules/pkgs/kanidm-expired-parent-session.nix: nixpkgs' kanidm is now ${prev.kanidmWithSecretProvisioning_1_12.version}.
           Check whether check_oauth2_account_uuid_valid (server/lib/src/idm/server.rs) still accepts an expired parent session; drop the patch or bump this guard.
         ''

@@ -10,6 +10,11 @@
     imports = [./_styling];
 
     stylix = {
+      # stylix master lags home-manager's release bump; desktop/styling.nix has the NixOS half.
+      enableReleaseChecks =
+        lib.warnIf (config.stylix.release == config.home.version.release)
+        "modules/den/aspects/home/desktop/styling.nix: stylix ${config.stylix.release} matches home-manager again; drop enableReleaseChecks here and in desktop/styling.nix."
+        false;
       base16Scheme = cosmosStyling.schemeFile cosmosStyling.defaultMode;
       polarity = cosmosStyling.defaultMode;
       opacity = {inherit (cosmosStyling.opacity) terminal desktop popups;};

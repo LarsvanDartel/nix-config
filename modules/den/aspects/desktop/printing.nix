@@ -8,10 +8,10 @@
     # Vendored: `-m everywhere` queries the printer on every cups start and loops cups while it is off.
     # cupsFilter2 is image/pwg-raster: URF duplex skips back sides (OpenPrinting/cups-filters#660).
     ts5100Ppd =
-      lib.warnIf (pkgs.cups.version != "2.4.19") ''
-        modules/den/aspects/desktop/printing.nix: nixpkgs' cups moved off 2.4.19,
+      lib.warnIf (pkgs.libcupsfilters.version != "2.1.1") ''
+        modules/den/aspects/desktop/printing.nix: nixpkgs' libcupsfilters moved off 2.1.1,
         the version the PWG Raster preference in _printing/ts5100.ppd was
-        written against. Swap that cupsFilter2 line back to image/urf and print
+        written against (OpenPrinting/cups-filters#660). Swap that cupsFilter2 line back to image/urf and print
         a multi-page duplex job; if the back sides print, keep urf, else revert
         and bump this guard.
       '' (pkgs.runCommand "ts5100-ppd" {} ''
