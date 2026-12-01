@@ -24,9 +24,9 @@ Commit before deploying: a host records the revision it was built from, and a di
 
 endeavour is voyager's nix remote builder (`services.remote-builder` on endeavour, `services.remote-builder.client` on voyager), and the fleet's only aarch64 emulator.
 
-- **What is offloaded:** any build voyager's daemon schedules (`maxJobs = 8`, `speedFactor = 4`, so endeavour is preferred), and every `aarch64-linux` build, which only endeavour can run (binfmt QEMU). Outputs are copied back and voyager's attic watch-store pushes them.
+- **What is offloaded:** every build. A client has `max-jobs = 0`, so it builds nothing itself; endeavour takes up to 8 jobs at once (`maxJobs = 8`), and is the only host that can run `aarch64-linux` builds (binfmt QEMU). Outputs are copied back and voyager's attic watch-store pushes them.
 - **Transport:** `ssh-ng://nix-ssh@<endeavour mesh IP>:2222`. The client authenticates with its own SSH host key (root-only, persisted, no extra secret); endeavour's host key is pinned by core.ssh. endeavour authorizes each client's key with `from="<client mesh IP>"` as defence in depth. The `nix-ssh` user is a trusted user there, so a client is root-equivalent on endeavour's daemon.
 - **Who is a client:** any host including `.client`. It emits its `meshAddress` and `sshHostKey` facts on the `nix-builder-client` quirk, which endeavour collects; nothing names the client. Both facts must be set (asserted).
-- **Off the mesh:** the connection times out after 5 s and x86_64 builds fall back to local; aarch64 builds fail.
+- **Off the mesh, or endeavour down:** the connection times out after 5 s and builds fail. Build locally for that run with `--max-jobs auto` (`nh os switch -- --max-jobs auto`); aarch64 builds still need endeavour.
 - **pioneer**: `deploy .#pioneer` builds its aarch64 closure on endeavour and pushes it to the Pi. Its 16G card is tight; `nix-collect-garbage` there if a copy runs out of space.
 - Checks on voyager: `cat /etc/nix/machines`, and `sudo nix store info --store 'ssh-ng://nix-ssh@<endeavour mesh IP>?ssh-key=/persist/etc/ssh/ssh_host_ed25519_key'` (the key must be named: it lives only in `/etc/nix/machines`, and without it root's ssh offers its own keys and is refused).

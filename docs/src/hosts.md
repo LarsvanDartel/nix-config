@@ -23,7 +23,7 @@ Each host registers `den.hosts.<arch>.<host> = { users.<user> = {}; meshAddress;
 
 ## voyager
 
-The laptop and the only workstation; switches locally with `nh os switch`. Builds offload to endeavour ([Remote builds](deployment.md#remote-builds)), and its sshd is reachable over the mesh only.
+The laptop and the only workstation; switches locally with `nh os switch`. Builds run only on endeavour ([Remote builds](deployment.md#remote-builds)), and its sshd is reachable over the mesh only.
 
 ### Hardware
 

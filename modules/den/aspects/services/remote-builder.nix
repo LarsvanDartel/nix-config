@@ -54,7 +54,11 @@ in {
     }: {
       nix = {
         distributedBuilds = true;
-        settings.builders-use-substitutes = true;
+        # No local build slots: every build goes to endeavour. Off the mesh, pass `--max-jobs auto`.
+        settings = {
+          builders-use-substitutes = true;
+          max-jobs = 0;
+        };
         buildMachines = [
           {
             hostName = builder.meshAddress;
