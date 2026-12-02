@@ -275,8 +275,8 @@ in {
             FIREFLY_III_URL = "https://${cfg.domain}";
             FIREFLY_III_ACCESS_TOKEN_FILE = config.sops.secrets."keys/firefly/importer-access-token".path;
 
-            # The app's callback URL in Enable Banking's portal must be
-            # https://${importerDomain}/eb-callback.
+            # Hand-synced with Enable Banking's portal: the importer sends the URL it was opened on,
+            # so the allowed redirect is https://firefly-import.lvdar.nl:8098/eb-callback (importerPort).
             ENABLE_BANKING_APP_ID_FILE = config.sops.secrets."keys/firefly/enable-banking-app-id".path;
             ENABLE_BANKING_PRIVATE_KEY_FILE = config.sops.secrets."keys/firefly/enable-banking-private-key".path;
 
