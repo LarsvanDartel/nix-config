@@ -290,11 +290,17 @@ in {
 
         # PHP2Shell (CVE-2026-109618/-109619) hardening: pre-auth RCE in upload-progress handling,
         # which neither app uses. A patched PHP is the fix.
-        services.phpfpm.pools = lib.genAttrs ["firefly-iii" "firefly-iii-data-importer"] (_: {
-          settings = {
-            "php_admin_flag[session.upload_progress.enabled]" = "off";
-            "php_admin_flag[session.use_strict_mode]" = "on";
-          };
+        services.phpfpm.pools = lib.genAttrs ["firefly-iii" "firefly-iii-data-importer"] (pool: {
+          settings =
+            {
+              "php_admin_flag[session.upload_progress.enabled]" = "off";
+              "php_admin_flag[session.use_strict_mode]" = "on";
+            }
+            # A web import runs inside its request (see fastcgi_read_timeout); PHP's 30 s
+            # default kills it mid-submission with a 500.
+            // lib.optionalAttrs (pool == "firefly-iii-data-importer") {
+              "php_admin_value[max_execution_time]" = 3600;
+            };
         });
 
         systemd.tmpfiles.rules = [
