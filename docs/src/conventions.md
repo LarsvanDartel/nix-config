@@ -55,6 +55,6 @@ Comments are a last resort. Code, names and option `description`s explain *what*
 - `modules/den/hosts/gaia.nix` — the edge: NetBird control plane, `localVhosts`, oidc.idp. Published services are declared by their own aspects (`netbird-service` key).
 - `modules/den/hosts/voyager.nix` — niri and Umbriel desktops (both greeter sessions); `provides.lvdar` holds the user's host-specific home config.
 - `modules/den/aspects/core/{sops,impermanence,impermanence-options,networking,users-base}.nix` — secrets, persistence, `edgeTerminated`, primary user.
-- `modules/meta/{nixpkgs,formatter,pre-commit,devshell,deploy,wrappers,docs}.nix` — flake machinery.
+- `modules/meta/{nixpkgs,formatter,pre-commit,devshell,deploy,wrappers,docs,topology}.nix` — flake machinery.
 - `modules/den/hosts/_hw/<host>/disko.nix`, `_facter/<host>.facter.json` — declarative hardware; voyager's disko takes `{device}` as an argument.
 - `.tangled/workflows/lint.yml` — the only CI (spindle): builds `checks.{treefmt,pre-commit,check-pins,default-shell,docs}` through `.tangled/ci.nix` (the nix-secrets stub); does *not* run `nix flake check` wholesale.

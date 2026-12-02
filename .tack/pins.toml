@@ -92,6 +92,10 @@ url = "github:Infinidoge/nix-minecraft"
 group = "own"
 url = "git+ssh://git@github.com/LarsvanDartel/nix-secrets.git"
 
+[inputs.nix-topology]
+group = "infra"
+url = "github:oddlama/nix-topology"
+
 [inputs.nix-wrapper-modules]
 group = "infra"
 url = "github:nix-community/nix-wrapper-modules"

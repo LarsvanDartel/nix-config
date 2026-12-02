@@ -4,7 +4,8 @@
 nix fmt                      # treefmt: alejandra + deadnix + shfmt
 nix flake check              # everything, incl. deploy-activate (slow: embeds every host's closure)
 nix run .#write-tack [-- <pin|group>]   # render .tack/pins.toml from tack.inputs and update pins (see Pins)
-nix build .#docs             # this book; `mdbook serve docs` in the devshell for a live preview
+nix build .#docs             # this book, with the topology diagrams; `mdbook serve docs` in the devshell for a live preview (without them)
+nix build .#topology.x86_64-linux.config.output   # the nix-topology diagrams alone (main.svg, network.svg)
 
 nix build .#nixosConfigurations.<host>.config.system.build.toplevel   # build without switching
 nh os switch                 # local voyager switch (also: nh os boot / nh os test)

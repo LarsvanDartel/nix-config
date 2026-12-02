@@ -2,6 +2,10 @@
 
 ## The mesh and publishing
 
+The mesh as nix-topology draws it ([Topology](hosts.md#topology)):
+
+[![Network view: each host's interfaces and its address on the NetBird mesh](topology/network.svg)](topology/network.svg)
+
 - Hosts meet on a **NetBird mesh** (`<host>.nb.lvdar.nl`); the control plane is self-hosted on gaia.
 - **Mesh ACL** (gaia's `cosmos.services.netbird.mesh`, `enforce = true`): NetBird's All → All policy is disabled. `nix-fleet` (every den host) reaches itself freely; every peer gets udp/tcp 53 to `nix-resolvers`; `mesh.operators` (panther, the phone) reach the fleet on any port, one way. The only way back is `mesh.operatorCallbacks`: `kde-connect` lets voyager reach the phone on tcp 1714–1764. Any other peer resolves mesh names but cannot connect to them, so "resolves but times out" from a device means it is missing from these lists, not a DNS problem.
 - An app aspect becomes public by emitting a `netbird-service = {host, ...}: { <name> = {...}; }` entry (same shape as `cosmos.services.netbird.services.<name>`). gaia's netbird server collects them (`pipe.collect`, x86_64 only) into `cosmos.services.netbird.services`; the producer also appends its port to `cosmos.services.netbird.client.exposedPorts`. Entries are gated behind a NetBird identity check unless `bearerAuth.enable = false` (open because the app runs its own login). Gated: `suwayomi`, `sabnzbd`, `prowlarr`, `radarr`, `sonarr`, `lidarr`, `bazarr`, `lingarr`, `minecraft-control`. The reasoning for each entry sits next to it in the app's aspect — read it before changing gating.

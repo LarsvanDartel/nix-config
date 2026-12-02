@@ -20,7 +20,7 @@ Lives in `modules/den/`.
 
 |Path|Purpose|
 |---|---|
-|`modules/meta/`|Flake-level infra: perSystem nixpkgs, treefmt, pre-commit, devshell, deploy-rs nodes (from `den.hosts`), the tack pins renderer, `cosmosLib` helpers, the docs build|
+|`modules/meta/`|Flake-level infra: perSystem nixpkgs, treefmt, pre-commit, devshell, deploy-rs nodes (from `den.hosts`), the tack pins renderer, `cosmosLib` helpers, the docs build, the nix-topology diagrams (`topology.nix`)|
 |`modules/pkgs/`|Local packages, each self-registering into the overlays aggregator|
 |`modules/den/aspects/`|The configuration itself (~200 files): `core/ desktop/ hardware/ home/ roles/ services/`|
 |`modules/den/hosts/`|One aspect-bearing file per host + `_hw/` (disko) + `_facter/` (hardware reports)|
@@ -28,7 +28,7 @@ Lives in `modules/den/`.
 |`modules/den/schema.nix`|Host entity facts (`meshAddress`, `server`, `deployAddress`) + the `server-role` policy|
 |`modules/den/defaults.nix`|Every-host/user baseline|
 |`modules/den/deployment.nix`|Facts about *this* deployment, applied to every host via `den.default.nixos` — values that would otherwise hide as option defaults inside aspects. Only options that exist on *every* host; anything narrower goes in that host's file|
-|`docs/`|This book (`nix build .#docs`)|
+|`docs/`|This book (`nix build .#docs`, which also renders the topology diagrams into `src/topology/`)|
 |`.tangled/`|Spindle CI workflow (`lint.yml`) + `nix-secrets-stub` used by CI and other keyless builds|
 
 ## `_`-prefixed files

@@ -15,6 +15,7 @@
     core.revision
     # core.boot is opt-in per host and core.notify-failure is server-only (roles.server); keep both out of here.
     core.journald
+    core.topology
     # Only where services.fwupd is on.
     core.firmware-updates
     services.attic.client

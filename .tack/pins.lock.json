@@ -18,6 +18,7 @@
     "nix-index-database": "github:nix-community/nix-index-database",
     "nix-minecraft": "github:Infinidoge/nix-minecraft",
     "nix-secrets": "git+ssh://git@github.com/LarsvanDartel/nix-secrets.git",
+    "nix-topology": "github:oddlama/nix-topology",
     "nix-wrapper-modules": "github:nix-community/nix-wrapper-modules",
     "nixos-facter-modules": "github:nix-community/nixos-facter-modules",
     "nixos-hardware": "github:nixos/nixos-hardware",
@@ -236,6 +237,15 @@
     "rev": "04aecd724774284f8d5f8bac812bb5e25f158ddf",
     "narHash": "sha256-4XOddhUmUJywKMz4/QxMyCYGPgk2QcSeanRBzsWg01A=",
     "lastModified": 1796141842
+  },
+  "nix-topology": {
+    "type": "github",
+    "owner": "oddlama",
+    "repo": "nix-topology",
+    "rev": "82f6a84d776777226ea86f62e38065845c90a95a",
+    "narHash": "sha256-QX/xF96EpRi31a2W7kFrSV1EFx/zlWd+q8UQM6afnGk=",
+    "lastModified": 1794868872,
+    "public": true
   },
   "nix-wrapper-modules": {
     "type": "github",

@@ -21,6 +21,12 @@ Each host registers `den.hosts.<arch>.<host> = { users.<user> = {}; meshAddress;
 |`deployByDefault`|servers only: whether a bare `deploy` includes it and `DeployBehind` watches it (default true; false on pioneer)|
 |`sshHostKey`|the host's ed25519 SSH host public key (`ssh-ed25519 AAAA…`, no comment). Pinned in every host's `known_hosts` (core.ssh) and used by endeavour to authorize remote-build clients. Read it with `cut -d' ' -f1,2 /persist/etc/ssh/ssh_host_ed25519_key.pub` on the host (`/etc/ssh` on pioneer), or `ssh-keyscan -t ed25519 -p 2222 <host>.nb.lvdar.nl`. A reinstall with a fresh key updates this fact and `.sops.yaml` together|
 
+## Topology
+
+Rendered from the hosts' configs by [nix-topology](https://github.com/oddlama/nix-topology) on every `nix build .#docs`, and on its own with `nix build .#topology.x86_64-linux.config.output`. Every host imports its NixOS module through `core.topology` (in `roles.default`), which extracts the interfaces and the services it recognizes. `modules/meta/topology.nix` adds what no host config holds, from the host facts and the hosts' own options where they have them: the internet at gaia's NAT interface, the NetBird mesh with each host's `meshAddress`, endeavour's iDRAC, and a hardware line per host (facter's SMBIOS, a literal for pioneer). LAN links are not drawn: no config says which port goes where. The network view is under [Networking & SSH](networking.md#the-mesh-and-publishing).
+
+[![Fleet topology: hosts, interfaces, services and the mesh](topology/main.svg)](topology/main.svg)
+
 ## voyager
 
 The laptop and the only workstation; switches locally with `nh os switch`. Builds run only on endeavour ([Remote builds](deployment.md#remote-builds)), and its sshd is reachable over the mesh only.
