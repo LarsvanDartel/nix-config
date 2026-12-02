@@ -8,6 +8,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 FIREFLY_URL = os.environ["FIREFLY_URL"]
 FIREFLY_HOST = os.environ["FIREFLY_HOST"]
@@ -23,6 +24,8 @@ EXAMPLES = 80
 DEPOSIT_BATCH = 10
 WINDOW_DAYS = 60
 CANDIDATES = 25
+# A categorizing PUT takes ~3 s server-side, mostly waiting; php-fpm has 32.
+WORKERS = 8
 
 PROMPT = """\
 You assign a category to each personal bank transaction of one person \
@@ -383,40 +386,54 @@ def apply(proposals):
         t["id"] for t in paged("/api/v1/link-types")
         if t["attributes"]["name"] == "Reimbursement"
     )
-    done = review = linked = 0
-    for gid, props in by_group.items():
-        group = firefly("GET", f"/api/v1/transactions/{gid}")["data"]
-        changes = {p["id"]: p for p in props}
-        splits = []
-        for j in group["attributes"]["transactions"]:
-            jid = int(j["transaction_journal_id"])
-            split = {"transaction_journal_id": jid}
-            p = changes.get(jid)
-            if p and not j["category_name"]:
-                tags = [t for t in j["tags"] if t != REVIEW_TAG]
-                if p["category"]:
-                    split["category_name"] = p["category"]
-                    tags.append(AUTO_TAG)
-                    done += 1
-                else:
-                    tags.append(REVIEW_TAG)
-                    review += 1
-                split["tags"] = tags
-            splits.append(split)
-        # Every split is listed: an update that omits one deletes it.
-        firefly("PUT", f"/api/v1/transactions/{gid}", {
-            "apply_rules": False,
-            "fire_webhooks": False,
-            "transactions": splits,
-        })
-        for p in props:
-            if p.get("reimburses") and p["category"]:
-                linked += link(link_type, p["reimburses"], p["id"])
+    totals = [0, 0, 0]
+    with ThreadPoolExecutor(WORKERS) as pool:
+        results = pool.map(
+            lambda item: apply_group(*item, link_type), by_group.items()
+        )
+        for n, counts in enumerate(results, 1):
+            totals = [a + b for a, b in zip(totals, counts)]
+            if n % 100 == 0:
+                print(f"applied: {n}/{len(by_group)}", file=sys.stderr)
+    done, review, linked = totals
     print(
         f"categorized {done}, tagged {REVIEW_TAG} {review}, "
         f"linked {linked} reimbursements",
         file=sys.stderr,
     )
+
+
+def apply_group(gid, props, link_type):
+    """Returns (categorized, tagged for review, linked)."""
+    group = firefly("GET", f"/api/v1/transactions/{gid}")["data"]
+    changes = {p["id"]: p for p in props}
+    splits = []
+    done = review = linked = 0
+    for j in group["attributes"]["transactions"]:
+        jid = int(j["transaction_journal_id"])
+        split = {"transaction_journal_id": jid}
+        p = changes.get(jid)
+        if p and not j["category_name"]:
+            tags = [t for t in j["tags"] if t != REVIEW_TAG]
+            if p["category"]:
+                split["category_name"] = p["category"]
+                tags.append(AUTO_TAG)
+                done += 1
+            else:
+                tags.append(REVIEW_TAG)
+                review += 1
+            split["tags"] = tags
+        splits.append(split)
+    # Every split is listed: an update that omits one deletes it.
+    firefly("PUT", f"/api/v1/transactions/{gid}", {
+        "apply_rules": False,
+        "fire_webhooks": False,
+        "transactions": splits,
+    })
+    for p in props:
+        if p.get("reimburses") and p["category"]:
+            linked += link(link_type, p["reimburses"], p["id"])
+    return done, review, linked
 
 
 def link(link_type, expense, deposit):
