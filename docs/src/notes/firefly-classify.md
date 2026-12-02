@@ -4,14 +4,23 @@ Source: `modules/den/aspects/services/_firefly-classify.py`, wired up in `servic
 
 ## Flow
 
-`firefly-classify.service` runs after every `firefly-auto-import.service` (it is `wantedBy` that unit). It only looks at transactions with no category and without the `needs-review` tag:
+`firefly-classify.service` runs after every `firefly-auto-import.service` (it is `wantedBy` that unit). It only looks at transactions with no category and without the `needs-review` tag. Own-account transfers never get a category: Firefly already leaves them out of spending.
 
 1. **Firefly rules** come first, during the import: the importer's `config.json` has `"rules": true`. Rules are optional; there are none yet.
-2. **Counterparty history**: when three or more earlier transactions with the same expense/revenue account all have the same category, that category is reused. Transfers are skipped, since both sides are own accounts. Accounts are keyed by the bank's counterparty name; see [Counterparties](#counterparties).
-3. **LLM**: the rest goes to OpenRouter (`cosmos.services.firefly.classifyModel`, Claude Haiku by default) in batches of 40. Routing allows only zero-data-retention endpoints, and structured output limits each answer to one of the existing Firefly categories or `UNSURE`. Every request carries up to 80 already-categorized transactions as examples, one per counterparty, preferring categories set by hand. The prompt's guidance names the categories by hand: a new category is offered to the model immediately, but it only gets a description when you add one to `PROMPT`.
-4. **Reimbursements**: a deposit that is still Other Income or unsure is shown to the LLM along with up to 25 categorized withdrawals from the 60 days before it (to 3 days after) that are at least its amount. If the model picks one with medium or high confidence, the deposit gets that expense's category, so a friend's Tikkie for dinner offsets Food & Drinks instead of counting as income. It is also linked to the expense with Firefly's `Reimbursement` link type ("is (partially) reimbursed by").
+2. **Counterparty history** (withdrawals only): when three or more earlier transactions with the same expense account all have the same category, that category is reused. A person sending you money is no hint, since one month it is allowance and the next a repayment. Accounts are keyed by the bank's counterparty name; see [Counterparties](#counterparties).
+3. **LLM**: the rest goes to OpenRouter (`cosmos.services.firefly.classifyModel`, Claude Haiku by default) in batches of 40. Routing allows only zero-data-retention endpoints, and structured output limits each answer to one of the existing Firefly categories or `UNSURE`. Every request carries up to 80 already-categorized transactions as examples, one per counterparty, preferring categories set by hand. `PROMPT` describes each category, so renaming or adding one means editing it.
+4. **Reimbursements**: every pending deposit except salary is matched against withdrawals.
+   - A Rabobank payment request for several transactions ("2 transacties") is matched by exact sum: the set of that many withdrawals from the 60 days before it that add up to the cent. When several sets fit, the one whose oldest expense is newest wins; a tie there matches nothing.
+   - Any other deposit is shown to the LLM along with up to 40 categorized withdrawals from the 120 days before it (to 3 days after) that are at least its amount. The LLM picks at most one.
+   - A matched deposit gets its expense's category. If several expenses have different categories, it is split into one part per expense. Each part is linked to its expense with Firefly's `Reimbursement` link type ("is (partially) reimbursed by").
+   - A club or employer repaying costs made while coaching or working (`work_expense`) makes both the deposit and the expense Income, unless a human categorized the expense.
+5. **Alignment**: every run then gives each auto-categorized reimbursement its linked expense's current category, so a category fixed by hand on an expense carries over to the repayments.
 
 The tool tags everything it sets `auto-categorized`. It tags `UNSURE` or low-confidence answers `needs-review` and leaves their category empty; later runs skip those until a human acts.
+
+## Categories
+
+Groceries, Food & Drinks, Transport, Shopping, Leisure (including sport, sailing and travel), Bills (subscriptions, hosting, healthcare, taxes), Education, Salary, Income (everything else earned or received) and Other (including donations). On 2026-12-02 they replaced 23 finer categories. Money that pays back something you bought takes that purchase's category, not Income.
 
 ## Reviewing
 

@@ -3,6 +3,7 @@ import argparse
 import datetime
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -20,10 +21,15 @@ REVIEW_TAG = "needs-review"
 UNSURE = "UNSURE"
 BATCH = 40
 EXAMPLES = 80
+INCOME = "Income"
+SALARY = "Salary"
 # Reimbursements: deposits per request, and how far back an expense may be.
 DEPOSIT_BATCH = 10
-WINDOW_DAYS = 60
-CANDIDATES = 25
+WINDOW_DAYS = 120
+CANDIDATES = 40
+# Rabobank's payment request for several transactions: "<n> transacties".
+MULTI = re.compile(r"\b(\d+) transacties\b")
+MULTI_WINDOW_DAYS = 60
 # Each PUT rewrites the account's running balances, one WAL sync per row.
 WORKERS = 8
 
@@ -31,26 +37,29 @@ PROMPT = """\
 You assign a category to each personal bank transaction of one person \
 living in the Netherlands (Rabobank). Descriptions are often Dutch.
 
-Pick exactly one category per transaction from the allowed list. \
-Guidance, where the names are ambiguous:
-- Groceries: supermarkets and grocery stores (Albert Heijn, Jumbo, Lidl).
-- Food & Drinks: restaurants, cafes, bars, takeaway, canteens, \
-delivery apps.
-- Hosting: servers, VPS, domains, cloud storage, other infrastructure.
-- Subscriptions: recurring consumer services (streaming, software, \
-phone plan) that are not hosting.
-- Savings: transfers between the person's own accounts.
-- Interest: interest paid by the bank.
-- Other Income: incoming money that is not salary or interest, \
-such as refunds and repayments by friends.
-- Online Shopping: web shops for goods (bol.com, Amazon, AliExpress).
-- Travel & Vacation: flights, hotels, and spending abroad on holiday.
-- Sport: gyms, climbing, swimming pools, sports clubs (except sailing, \
-which has its own category).
-- Personal Care: hairdressers, drugstores.
-- Household: home goods, garden, pets.
-- Entertainment: cinema, concerts, events, venues.
-- Other: identifiable, but fits nothing else.
+Pick exactly one category per transaction from the allowed list:
+- Groceries: supermarkets, bakeries, butchers, markets.
+- Food & Drinks: restaurants, cafes, bars, takeaway, canteens, vending \
+machines, delivery apps.
+- Transport: public transport, fuel, parking, car, bike, driving lessons.
+- Shopping: goods, online or in a shop: electronics, clothing, \
+household, drugstore, hairdresser, presents bought for others.
+- Leisure: hobbies and going out: cinema, concerts, events, games, \
+sport and sailing, holidays, flights, hotels.
+- Bills: subscriptions, phone, hosting and domains, insurance, \
+healthcare, taxes, fines, bank fees.
+- Education: tuition, study association, books and courses for study.
+- Salary: payroll from an employer.
+- Income: other money earned or received: allowance (zakgeld), gifts, \
+tutoring, coaching fees, benefits (zorgtoeslag), student finance (DUO), \
+interest, prizes.
+- Other: identifiable, but fits nothing else, such as donations.
+
+A deposit that pays back something the person paid for (a payment \
+request, Tikkie, an expense claim or declaratie, a shop refund) is not \
+Income: it gets the category of what it paid for, e.g. "Eten amsterdam" \
+is Food & Drinks and "Boodschappen" is Groceries. The exception is a \
+club or employer repaying costs made while coaching or working: Income.
 
 rabobank_code is the bank's transaction type: ba/bc card payment \
 (bc contactless), ei/eb direct debit, id iDEAL web payment, \
@@ -67,7 +76,8 @@ it is a reasonable reading, low otherwise.
 REIMBURSE_PROMPT = """\
 Each deposit below may pay back part or all of one earlier expense of \
 one person living in the Netherlands: a friend or relative settling a \
-share through a payment request (Tikkie, betaalverzoek) or a transfer. \
+share through a payment request (Tikkie, betaalverzoek) or a transfer, \
+or a club or employer repaying costs (declaratie, onkostenvergoeding). \
 Descriptions are often Dutch.
 
 For each deposit, pick the candidate expense it reimburses from its own \
@@ -75,7 +85,10 @@ candidate list, judging by what the descriptions name, the date \
 (usually days to a few weeks after the expense) and the amount (often \
 the expense split between several people). Answer 0 when no candidate \
 clearly fits. Salary, government payments (Belastingdienst, DUO), \
-interest, shop refunds and gifts are not reimbursements.
+interest, allowance and gifts are not reimbursements.
+
+work_expense is true when a club or employer repays costs the person \
+made while coaching or working for them, false otherwise.
 """
 
 
@@ -145,9 +158,10 @@ def history(journal, cache):
 
     Needs three agreeing transactions: payment-request accounts (Tikkie,
     Betaalverzoek) mix everything and can agree by chance on two.
-    Transfers have an own account on both sides, so no counterparty.
+    Withdrawals only: a person sending money (allowance one month, a
+    repayment the next) is no hint for the category.
     """
-    if journal["type"] == "transfer":
+    if journal["type"] != "withdrawal":
         return None
     cp_id = counterparty(journal)[0]
     if cp_id not in cache:
@@ -260,14 +274,71 @@ def day(s):
     return datetime.date.fromisoformat(s[:10])
 
 
-def reimbursements(proposals):
-    """Give a deposit that pays back an expense that expense's category.
+def cents(amount):
+    return round(float(amount) * 100)
 
-    Only deposits the other steps left as Other Income or unsure.
+
+def exact_subsets(cands, target, k, limit=50):
+    """Up to `limit` k-element subsets of cands whose cents sum to target."""
+    cands = sorted(cands, key=lambda e: -cents(e["amount"]))
+    found = []
+
+    def walk(start, k, rest, chosen):
+        if len(found) >= limit:
+            return
+        if k == 0:
+            if rest == 0:
+                found.append(list(chosen))
+            return
+        for i in range(start, len(cands)):
+            c = cents(cands[i]["amount"])
+            if c > rest:
+                continue
+            if c * k < rest:
+                break
+            chosen.append(cands[i])
+            walk(i + 1, k - 1, rest - c, chosen)
+            chosen.pop()
+
+    walk(0, k, target, [])
+    return found
+
+
+def multi_match(p, expenses):
+    """The one set of n recent expenses a "<n> transacties" request sums to.
+
+    Ties go to the set whose oldest expense is newest; a tie there is a
+    coincidence of amounts, so nothing matches.
+    """
+    m = MULTI.search(p["description"] or "")
+    if not m or not 1 < int(m.group(1)) <= 8:
+        return None
+    d = day(p["date"])
+    window = datetime.timedelta(days=MULTI_WINDOW_DAYS)
+    cands = [
+        e for e in expenses
+        if d - window <= day(e["date"]) <= d
+        and cents(e["amount"]) <= cents(p["amount"])
+    ]
+    sets = exact_subsets(cands, cents(p["amount"]), int(m.group(1)))
+    if not sets:
+        return None
+    age = sorted((max((d - day(e["date"])).days for e in s), i)
+                 for i, s in enumerate(sets))
+    if len(age) > 1 and age[0][0] == age[1][0]:
+        return None
+    return sets[age[0][1]]
+
+
+def reimbursements(proposals):
+    """Give a deposit that pays back expenses those expenses' categories.
+
+    Every pending deposit except salary is tried: a "<n> transacties"
+    request by exact sums, the rest by asking the LLM for one expense.
     """
     deposits = [
         p for p in proposals
-        if p["type"] == "deposit" and p["category"] in (None, "Other Income")
+        if p["type"] == "deposit" and p["category"] != SALARY
     ]
     if not deposits:
         return
@@ -283,18 +354,39 @@ def reimbursements(proposals):
         for j in group["attributes"]["transactions"]:
             jid = int(j["transaction_journal_id"])
             cat = j["category_name"] or proposed.get(jid)
-            if cat:
-                expenses.append(describe(j) | {"category": cat})
+            expenses.append(describe(j) | {"category": cat})
 
-    for i in range(0, len(deposits), DEPOSIT_BATCH):
-        batch = deposits[i:i + DEPOSIT_BATCH]
+    single = []
+    for p in deposits:
+        found = multi_match(p, expenses)
+        if not found:
+            single.append(p)
+            continue
+        p.update(
+            reimburses=[
+                {
+                    "expense": e["id"],
+                    "amount": e["amount"],
+                    "category": e["category"] or p["category"],
+                }
+                for e in found
+            ],
+            source="reimbursement",
+            confidence="high",
+        )
+        cats = {r["category"] for r in p["reimburses"]}
+        p["category"] = cats.pop() if len(cats) == 1 else None
+
+    for i in range(0, len(single), DEPOSIT_BATCH):
+        batch = single[i:i + DEPOSIT_BATCH]
         items, allowed = [], {}
         for p in batch:
             d = day(p["date"])
             cands = sorted(
                 (
                     e for e in expenses
-                    if d - window <= day(e["date"]) <= d + ahead
+                    if e["category"]
+                    and d - window <= day(e["date"]) <= d + ahead
                     and float(e["amount"]) >= 0.95 * float(p["amount"])
                 ),
                 key=lambda e: abs((d - day(e["date"])).days),
@@ -307,6 +399,7 @@ def reimbursements(proposals):
         answers = llm(REIMBURSE_PROMPT, {"deposits": items}, {
             "id": {"type": "integer"},
             "reimburses": {"type": "integer"},
+            "work_expense": {"type": "boolean"},
             "confidence": CONFIDENCE,
         })
         for p in batch:
@@ -314,15 +407,22 @@ def reimbursements(proposals):
             if not a or a["confidence"] == "low":
                 continue
             cat = allowed[p["id"]].get(a["reimburses"])
-            if cat:
-                p.update(
-                    category=cat,
-                    reimburses=a["reimburses"],
-                    source="reimbursement",
-                    confidence=a["confidence"],
-                )
+            if not cat:
+                continue
+            if a["work_expense"]:
+                cat = INCOME
+            p.update(
+                category=cat,
+                reimburses=[{
+                    "expense": a["reimburses"],
+                    "amount": p["amount"],
+                    "category": cat,
+                }],
+                source="reimbursement",
+                confidence=a["confidence"],
+            )
         print(
-            f"reimbursements: {i + len(batch)}/{len(deposits)}",
+            f"reimbursements: {i + len(batch)}/{len(single)}",
             file=sys.stderr,
         )
 
@@ -334,7 +434,8 @@ def propose():
     pending = []
     for group in search(f"has_no_category:true -tag_is:{REVIEW_TAG}"):
         for j in group["attributes"]["transactions"]:
-            if not j["category_name"]:
+            # Own-account transfers are not spending: no category.
+            if not j["category_name"] and j["type"] != "transfer":
                 pending.append((group["id"], j))
 
     proposals, to_llm, cache = [], [], {}
@@ -372,7 +473,7 @@ def proposal(gid, j, category, source, confidence):
 
 
 def apply(proposals):
-    """A null category tags the transaction for review instead."""
+    """A null category without reimburses tags it for review instead."""
     by_group = {}
     for p in proposals:
         by_group.setdefault(p["group_id"], []).append(p)
@@ -390,9 +491,10 @@ def apply(proposals):
             if n % 100 == 0:
                 print(f"applied: {n}/{len(by_group)}", file=sys.stderr)
     done, review, linked = totals
+    aligned = align(link_type)
     print(
         f"categorized {done}, tagged {REVIEW_TAG} {review}, "
-        f"linked {linked} reimbursements",
+        f"linked {linked} reimbursements, aligned {aligned}",
         file=sys.stderr,
     )
 
@@ -400,10 +502,18 @@ def apply(proposals):
 def apply_group(gid, props, link_type):
     """Returns (categorized, tagged for review, linked)."""
     group = firefly("GET", f"/api/v1/transactions/{gid}")["data"]
+    journals = group["attributes"]["transactions"]
     changes = {p["id"]: p for p in props}
+    # Expenses of several categories split the deposit, one split each.
+    for j in journals:
+        p = changes.get(int(j["transaction_journal_id"]))
+        if p and not j["category_name"] and len(journals) == 1:
+            cats = {r["category"] for r in p.get("reimburses") or []}
+            if len(cats) > 1:
+                return split_deposit(gid, j, p, link_type)
     splits = []
     done = review = linked = 0
-    for j in group["attributes"]["transactions"]:
+    for j in journals:
         jid = int(j["transaction_journal_id"])
         split = {"transaction_journal_id": jid}
         p = changes.get(jid)
@@ -419,15 +529,109 @@ def apply_group(gid, props, link_type):
             split["tags"] = tags
         splits.append(split)
     # Every split is listed: an update that omits one deletes it.
-    firefly("PUT", f"/api/v1/transactions/{gid}", {
+    put_group(gid, splits)
+    for p in props:
+        if not p["category"]:
+            continue
+        for r in p.get("reimburses") or []:
+            linked += link(link_type, r["expense"], p["id"])
+            if r["category"] == INCOME:
+                to_income(r["expense"])
+    return done, review, linked
+
+
+def put_group(gid, splits, title=None):
+    body = {
         "apply_rules": False,
         "fire_webhooks": False,
         "transactions": splits,
-    })
-    for p in props:
-        if p.get("reimburses") and p["category"]:
-            linked += link(link_type, p["reimburses"], p["id"])
-    return done, review, linked
+    }
+    if title:
+        body["group_title"] = title
+    return firefly("PUT", f"/api/v1/transactions/{gid}", body)["data"]
+
+
+def split_deposit(gid, j, p, link_type):
+    """One split per reimbursed expense, each with that expense's category."""
+    tags = [t for t in j["tags"] if t != REVIEW_TAG] + [AUTO_TAG]
+    splits = []
+    for i, r in enumerate(p["reimburses"]):
+        split = {
+            "order": i,
+            "amount": r["amount"],
+            "category_name": r["category"],
+            "tags": tags,
+        }
+        if i == 0:
+            split["transaction_journal_id"] = int(j["transaction_journal_id"])
+        else:
+            split |= {
+                "type": "deposit",
+                "date": j["date"],
+                "description": j["description"],
+                "source_id": j["source_id"],
+                "destination_id": j["destination_id"],
+            }
+        splits.append(split)
+    group = put_group(gid, splits, title=j["description"])
+    by_order = {
+        t["order"]: int(t["transaction_journal_id"])
+        for t in group["attributes"]["transactions"]
+    }
+    linked = sum(
+        link(link_type, r["expense"], by_order[i])
+        for i, r in enumerate(p["reimburses"])
+    )
+    return len(splits), 0, linked
+
+
+def journal(jid):
+    """(group id, the journal, all journals of its group)."""
+    group = firefly("GET", f"/api/v1/transaction-journals/{jid}")["data"]
+    journals = group["attributes"]["transactions"]
+    j = next(t for t in journals if int(t["transaction_journal_id"]) == jid)
+    return group["id"], j, journals
+
+
+def set_category(jid, category):
+    gid, _, journals = journal(jid)
+    put_group(gid, [
+        {"transaction_journal_id": int(t["transaction_journal_id"])}
+        | ({"category_name": category}
+           if int(t["transaction_journal_id"]) == jid else {})
+        for t in journals
+    ])
+
+
+def to_income(expense):
+    """A repaid work expense is Income, unless a human categorized it."""
+    _, j, _ = journal(expense)
+    if j["category_name"] != INCOME and (
+        not j["category_name"] or AUTO_TAG in j["tags"]
+    ):
+        set_category(expense, INCOME)
+
+
+def align(link_type):
+    """Give each auto-categorized reimbursement its expense's category.
+
+    Runs every time, so a category fixed by hand on an expense reaches
+    the deposits that pay it back.
+    """
+    fixed = 0
+    for lk in paged("/api/v1/transaction-links"):
+        a = lk["attributes"]
+        if str(a["link_type_id"]) != str(link_type):
+            continue
+        _, expense, _ = journal(int(a["inward_id"]))
+        deposit_id = int(a["outward_id"])
+        _, deposit, _ = journal(deposit_id)
+        want = expense["category_name"]
+        if (want and deposit["category_name"] != want
+                and AUTO_TAG in deposit["tags"]):
+            set_category(deposit_id, want)
+            fixed += 1
+    return fixed
 
 
 def link(link_type, expense, deposit):
