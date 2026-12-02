@@ -10,6 +10,7 @@ nix build .#nixosConfigurations.<host>.config.system.build.toplevel   # build wi
 nh os switch                 # local voyager switch (also: nh os boot / nh os test)
 deploy                       # in the dev shell: endeavour + gaia (magic rollback); `deploy .#pioneer` for the Pi, `deploy .` for all
 nix run .#update-blocklists  # refresh vendored unbound blocklists, then commit
+nix run .#vulnix-fleet [-- <host>…]   # CVE scan of each host's runtime closure (see Deployment → Vulnerability scans)
 nix run .#tmux              # wrapped programs carry their own config: also .#yazi .#oh-my-posh .#zathura .#foot
 
 sudo nix run nixpkgs#nixos-facter -- -o modules/den/hosts/_facter/<host>.facter.json   # on the host

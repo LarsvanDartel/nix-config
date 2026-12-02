@@ -20,6 +20,23 @@ Commit before deploying: a host records the revision it was built from, and a di
 - voyager switches itself with `nh os switch`; it is not a deploy-rs node.
 - **The blog bypasses all of this**: `services.site` polls its own content repository and recompiles when it moves, so publishing a post is a push, not a deploy. Only the site's *code* arrives through the flake input.
 
+## Vulnerability scans
+
+`nix run .#vulnix-fleet [-- <host>…]` (`modules/meta/vulnix.nix`) checks every host, or only the hosts you name, against the NVD with [vulnix](https://github.com/nix-community/vulnix). Run it on voyager after a pin update. It builds each host's toplevel, the same closure `deploy` builds, and scans its runtime closure. Exit 0 means nothing new was found, 2 means there are findings that are not whitelisted, and 3 means a build or scan failed.
+
+- **Only where the flake is evaluated.** vulnix reads each store path's `.drv`, and deploy-rs copies outputs only, so a scan on a deployed host finds nothing. Paths without a local `.drv` (fetched sources, some fixed-output paths) are skipped silently.
+- The NVD copy lives in `~/.cache/vulnix` (about 200 MB, persisted on voyager). The first fetch takes a few minutes; later runs fetch only what changed.
+- **Matching is by name and version**, so expect false positives: a fresh scan of voyager reports about 90 packages and 1100 CVEs. A CVE is not reported when a patch whose filename names it is applied (`CVE-2024-1234.patch`).
+- **Triage** goes into `modules/meta/_vulnix-whitelist.toml` ([syntax](https://github.com/nix-community/vulnix/blob/master/doc/vulnix-whitelist.5.md)). Prefer a package name without a version, plus the exact `cve` list, so a version bump does not bring the entry back and a new CVE still does. Give an accepted risk an `until` date, and a pending upstream fix its `issue_url`. Do not whitelist a whole package without a `cve` list.
+
+```toml
+["libfoo"]
+cve = ["CVE-2026-12345"]
+until = "2027-03-01"
+issue_url = "https://github.com/NixOS/nixpkgs/issues/<n>"
+comment = "the NVD range covers the packaged version, which already carries the fix"
+```
+
 ## Remote builds
 
 endeavour is voyager's nix remote builder (`services.remote-builder` on endeavour, `services.remote-builder.client` on voyager), and the fleet's only aarch64 emulator.

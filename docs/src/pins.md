@@ -50,7 +50,7 @@ tack dedup                     # duplicate sources in the tree, with all_follow 
 `NixpkgsStale` says it is time; [Deployment](deployment.md) has the one-liner.
 
 1. `git pull`, then `nix run .#write-tack`.
-2. Build: `nh os switch` on voyager, and `deploy` for the servers (it builds every closure before it activates any).
+2. Build: `nh os switch` on voyager, and `deploy` for the servers (it builds every closure before it activates any). Then `nix run .#vulnix-fleet` reports CVEs that have not been triaged yet ([Deployment](deployment.md#vulnerability-scans)).
 3. A failing eval is usually an expiry guard firing (a `lib.warnIf` naming a file, what to check and what to delete; see [Conventions](conventions.md#code)): do what it says. A pin whose own lock breaks under our nixpkgs is fixed upstream if it's ours (launchpad), else opted out of `all_follow`. If the build breaks otherwise: `tack undo` restores the previous lock. Then retry with the culprit held back, `nix run .#write-tack -- --exclude <pin|group>`, or fix it.
 4. Commit `.tack` (`chore(pins): update pins`), deploy, push.
 

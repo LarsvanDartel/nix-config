@@ -12,7 +12,7 @@ The handbook is the mdBook in `docs/` (`nix build .#docs`). Read the relevant pa
 |[`hosts.md`](docs/src/hosts.md)|the four hosts and their roles, host facts, facter/disko/impermanence|
 |[`architecture.md`](docs/src/architecture.md)|evaluation flow, den composition model, key directories, `_`-prefixed files, cross-host data (facts, quirks, literals)|
 |[`pins.md`](docs/src/pins.md)|tack pins instead of flake inputs, `tack.inputs`, `write-tack`, groups, all_follow, tags, patches, keyless builds|
-|[`deployment.md`](docs/src/deployment.md)|manual deploy-rs from voyager, DeployBehind/NixpkgsStale alerts, knot, the blog bypass|
+|[`deployment.md`](docs/src/deployment.md)|manual deploy-rs from voyager, DeployBehind/NixpkgsStale alerts, vulnix CVE scans and the whitelist, knot, the blog bypass|
 |[`networking.md`](docs/src/networking.md)|NetBird mesh, publishing and gating services, `localVhosts`, `edgeTerminated`, SSH|
 |[`secrets.md`](docs/src/secrets.md)|sops-nix, adding a secret, the nix-secrets stub|
 |[`apparmor.md`](docs/src/apparmor.md)|AppArmor with apparmor.d, complain/enforce state, per-host coverage lists, hand-written service profiles, log review, disabling a profile|

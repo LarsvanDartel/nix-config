@@ -114,6 +114,7 @@
             "Videos"
             ".config/Code"
             "balatro"
+            ".cache/vulnix"
           ];
         };
 
