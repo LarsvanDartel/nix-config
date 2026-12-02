@@ -24,7 +24,14 @@ Groceries, Food & Drinks, Transport, Shopping, Leisure (including sport, sailing
 
 ## Reviewing
 
-- `tag_is:needs-review` in Firefly's search lists what is waiting for a human. Set the category and remove the tag.
+- `tag_is:needs-review` in Firefly's search lists what is waiting for a human. Set the category and remove the tag. To do the whole queue at once, from voyager:
+
+  ```bash
+  ssh endeavour sudo firefly-classify --review > review.csv        # category column holds the model's best guess
+  ssh endeavour sudo firefly-classify --review-apply - < review.csv # sets every row whose category is filled in
+  ```
+
+  Fix the wrong guesses and clear the category of a row to leave it queued. Rows are sorted by counterparty, so repeats are next to each other. An unknown category name aborts the run before anything is written.
 - `tag_is:auto-categorized` lists what the tool decided. When you correct one, also remove the tag: the example set prefers transactions without it, so the correction teaches later runs.
 
 ## Running by hand

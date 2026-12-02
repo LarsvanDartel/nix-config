@@ -1,5 +1,6 @@
 # firefly-classify — fills in missing Firefly III categories via an LLM.
 import argparse
+import csv
 import datetime
 import json
 import os
@@ -257,7 +258,7 @@ def llm(system, user, item):
 CONFIDENCE = {"enum": ["high", "medium", "low"]}
 
 
-def categorize(batch, categories, shots):
+def categorize(batch, categories, shots, unsure=True):
     user = {
         "categories": categories,
         "examples_already_categorized": shots,
@@ -265,9 +266,77 @@ def categorize(batch, categories, shots):
     }
     return llm(PROMPT, user, {
         "id": {"type": "integer"},
-        "category": {"enum": categories + [UNSURE]},
+        "category": {"enum": categories + ([UNSURE] if unsure else [])},
         "confidence": CONFIDENCE,
     })
+
+
+REVIEW_FIELDS = [
+    "id", "date", "amount", "counterparty", "description", "category",
+]
+
+
+def review_export(out):
+    """needs-review transactions as CSV, category prefilled with a guess.
+
+    Sorted by counterparty so that repeats sit together.
+    """
+    categories = sorted(
+        c["attributes"]["name"] for c in paged("/api/v1/categories")
+    )
+    rows = [
+        j for group in search(f"tag_is:{REVIEW_TAG}")
+        for j in group["attributes"]["transactions"]
+        if REVIEW_TAG in j["tags"] and not j["category_name"]
+    ]
+    guesses = {}
+    shots = examples() if rows else []
+    for i in range(0, len(rows), BATCH):
+        guesses |= categorize(rows[i:i + BATCH], categories, shots, False)
+    rows.sort(key=lambda j: (counterparty(j)[1] or "", j["date"]))
+    w = csv.DictWriter(out, REVIEW_FIELDS)
+    w.writeheader()
+    for j in rows:
+        jid = int(j["transaction_journal_id"])
+        sign = "-" if j["type"] == "withdrawal" else ""
+        w.writerow({
+            "id": jid,
+            "date": j["date"][:10],
+            "amount": sign + j["amount"].rstrip("0").rstrip("."),
+            "counterparty": counterparty(j)[1],
+            "description": j["description"],
+            "category": guesses.get(jid, {}).get("category", ""),
+        })
+
+
+def review_import(src):
+    """Set the category of each row that has one; empty rows stay queued."""
+    categories = {
+        c["attributes"]["name"].casefold(): c["attributes"]["name"]
+        for c in paged("/api/v1/categories")
+    }
+    rows = [r for r in csv.DictReader(src) if r["category"].strip()]
+    bad = [r for r in rows if r["category"].strip().casefold()
+           not in categories]
+    if bad:
+        sys.exit("unknown category: " + ", ".join(
+            f'{r["id"]} "{r["category"]}"' for r in bad))
+
+    def one(r):
+        gid, j, journals = journal(int(r["id"]))
+        put_group(gid, [
+            {"transaction_journal_id": int(t["transaction_journal_id"])}
+            | ({
+                "category_name":
+                    categories[r["category"].strip().casefold()],
+                "tags": [x for x in t["tags"] if x != REVIEW_TAG],
+            } if t is j else {})
+            for t in journals
+        ])
+
+    with ThreadPoolExecutor(WORKERS) as pool:
+        list(pool.map(one, rows))
+    print(f"categorized {len(rows)}", file=sys.stderr)
 
 
 def day(s):
@@ -659,7 +728,24 @@ def main():
         "--apply", metavar="FILE",
         help="apply proposals from FILE ('-' for stdin) without the LLM",
     )
+    mode.add_argument(
+        "--review", action="store_true",
+        help="print the needs-review queue as CSV with guessed categories",
+    )
+    mode.add_argument(
+        "--review-apply", metavar="FILE",
+        help="set the categories filled in a --review CSV ('-' for stdin)",
+    )
     args = ap.parse_args()
+
+    if args.review:
+        review_export(sys.stdout)
+        return
+    if args.review_apply:
+        src = (sys.stdin if args.review_apply == "-"
+               else open(args.review_apply, newline=""))
+        review_import(src)
+        return
 
     if args.apply:
         src = sys.stdin if args.apply == "-" else open(args.apply)
