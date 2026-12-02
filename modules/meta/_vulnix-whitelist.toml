@@ -1,1 +1,125 @@
 # vulnix-whitelist — findings vulnix-fleet stops reporting; syntax in vulnix-whitelist(5), triage in docs/src/deployment.md#vulnerability-scans.
+
+# Name collisions: vulnix ignores the CPE vendor, so another project's product of the same name matches.
+["ada"]
+cve = ["CVE-2024-9410"]
+comment = "ada:ada is Ada.cx's Sentry setup, not the WHATWG URL parser"
+
+["bolt"]
+cve = ["CVE-2021-27367", "CVE-2022-31321", "CVE-2023-5214", "CVE-2025-34086"]
+comment = "Bolt CMS and Puppet Bolt, not the Thunderbolt daemon"
+
+["cargo"]
+cve = ["CVE-2026-14363", "CVE-2026-39837", "CVE-2026-39839", "CVE-2026-39840", "CVE-2026-39841", "CVE-2026-58519", "CVE-2026-58521"]
+comment = "MediaWiki's Cargo extension, not Rust's cargo"
+
+["core"]
+cve = ["CVE-2022-29776", "CVE-2022-29777", "CVE-2023-5192", "CVE-2026-40255"]
+comment = "OnlyOffice, Pimcore and AdonisJS products named core, not core-*.jar"
+
+["create"]
+cve = ["CVE-2024-47356"]
+comment = "a WordPress theme, not the Create Minecraft mod"
+
+["dash"]
+cve = ["CVE-2024-21485"]
+comment = "Plotly Dash, not the dash shell"
+
+["git"]
+cve = ["CVE-2021-21684", "CVE-2022-30947", "CVE-2022-36882", "CVE-2022-36883", "CVE-2022-36884", "CVE-2022-38663"]
+comment = "Jenkins Git plugin, not git"
+
+["go"]
+cve = ["CVE-2023-49292"]
+comment = "the ecies Go module, not the Go toolchain"
+
+["grafana"]
+cve = ["CVE-2023-34111"]
+comment = "a GitHub workflow in taosdata/grafanaplugin, not Grafana"
+
+["malcontent"]
+cve = ["CVE-2026-24845", "CVE-2026-28407"]
+comment = "Chainguard's malcontent scanner, not GNOME's parental controls"
+
+["moonlight"]
+cve = ["CVE-2023-42801"]
+comment = "moonlight-common-c (game streaming), not the Moonlight Minecraft library"
+
+["ninja"]
+cve = ["CVE-2021-4336"]
+comment = "ITRS monitor-ninja, not the ninja build tool"
+
+["orc"]
+cve = ["CVE-2025-47436"]
+comment = "Apache ORC, not GStreamer's Oil Runtime Compiler"
+
+["php-calendar"]
+cve = ["CVE-2022-4455"]
+comment = "sproctor/php-calendar, not PHP's calendar extension"
+
+["snappy"]
+cve = ["CVE-2023-28115", "CVE-2023-41330"]
+comment = "KnpLabs' PHP Snappy, not Google's snappy"
+
+["zlib"]
+cve = ["CVE-2023-6992", "CVE-2026-27820"]
+comment = "Cloudflare's zlib fork and Ruby's zlib gem, not zlib"
+
+["brotli-1.2.1"]
+cve = ["CVE-2026-111497"]
+comment = "1.2.1 matches only andybalholm's Go port; google:brotli is fixed in 1.2.1, and 1.2.0 stays reported"
+
+# Not the package: a name vulnix splits into a bogus version.
+["dbus-1"]
+cve = ["CVE-2022-42010", "CVE-2022-42011", "CVE-2022-42012"]
+comment = "the dbus-1 config derivation, read as dbus version 1"
+
+["polkit-1.pam"]
+cve = ["CVE-2021-4034"]
+comment = "the polkit-1 PAM file, read as polkit version 1.pam"
+
+["lapack-3"]
+cve = ["CVE-2021-4048"]
+comment = "nixpkgs' LAPACK API 3 wrapper over OpenBLAS, which is fixed since 0.3.18"
+
+# Other platforms or distributions.
+["accountsservice"]
+cve = ["CVE-2023-3297"]
+comment = "an Ubuntu-only patch"
+
+["avahi"]
+cve = ["CVE-2021-26720"]
+comment = "a Debian if-up.d script"
+
+["cups"]
+cve = ["CVE-2022-26691"]
+comment = "matched through apple:cups versioning; fixed in CUPS 2.4.2"
+
+["displaylink"]
+cve = ["CVE-2023-4936"]
+comment = "the Windows installer"
+
+["shellcheck"]
+cve = ["CVE-2021-28794"]
+comment = "the VS Code ShellCheck extension"
+
+["gcc"]
+cve = ["CVE-2023-4039"]
+comment = "disputed aarch64 -fstack-protector issue, fixed in GCC 13"
+
+# The NVD range is wider than the advisory text; these versions carry the fix. Version-pinned: older copies stay reported.
+["perl-5.42.3"]
+cve = ["CVE-2026-8376", "CVE-2026-13221", "CVE-2026-57432"]
+comment = "fixed in 5.42.3-RC1 per the advisories"
+
+["perl-5.42.3-env"]
+cve = ["CVE-2026-8376", "CVE-2026-13221", "CVE-2026-57432"]
+comment = "fixed in 5.42.3-RC1 per the advisories"
+
+["jq-1.8.2"]
+cve = ["CVE-2026-44777"]
+comment = "affects 1.8.2rc1 and earlier"
+
+["glibc-2.44-57"]
+cve = ["CVE-2026-6238"]
+comment = "affects glibc 2.0.1 to 2.43"

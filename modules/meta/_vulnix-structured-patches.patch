@@ -1,0 +1,13 @@
+# vulnix-structured-patches.patch — vulnix: read `patches` from a __structuredAttrs derivation's __json, so CVE-named patches mask their CVEs.
+
+--- a/src/vulnix/derivation.py
++++ b/src/vulnix/derivation.py
+@@ -101,6 +101,8 @@
+         if not self.version:
+             raise SkipDrv()
+         self.patches = patches or envVars.get("patches", "")
++        if not self.patches and "__json" in envVars:
++            self.patches = " ".join(map(str, destructure(envVars).get("patches") or []))
+ 
+     def __repr__(self):
+         return f"<Derive({repr(self.name)})>"
