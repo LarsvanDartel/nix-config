@@ -72,7 +72,7 @@ in {
 
   config = {
     cosmos.profiles.desktop.addons.greetd = {
-      user = cfg.user;
+      inherit (cfg) user;
       command = "${greeter}/bin/noctalia-greeter-session";
     };
 

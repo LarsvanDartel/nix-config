@@ -420,7 +420,7 @@ in {
                 objects.kanidm = {
                   "@type" = "Oidc";
                   description = "kanidm";
-                  issuerUrl = cfg.issuerUrl;
+                  inherit (cfg) issuerUrl;
                   # Login name: kanidm's short username (preferShortUsername)
                   # plus the domain, so the account is `lvdar@lvdar.nl`.
                   claimUsername = "preferred_username";

@@ -87,18 +87,17 @@ in {
 
         services.transmission = {
           enable = true;
-          user = cfg.user;
+          inherit (cfg) user;
           group = "media";
           home = cfg.stateDir;
           webHome =
             if cfg.flood.enable
             then pkgs.flood-for-transmission
             else null;
-          package = cfg.package;
-          openFirewall = cfg.openFirewall;
+          inherit (cfg) package openFirewall;
           openRPCPort = cfg.openFirewall;
           openPeerPorts = cfg.openFirewall;
-          credentialsFile = cfg.credentialsFile;
+          inherit (cfg) credentialsFile;
           settings =
             {
               download-dir = cfg.downloadDir;

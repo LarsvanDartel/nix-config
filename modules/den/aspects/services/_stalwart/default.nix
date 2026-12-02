@@ -52,7 +52,7 @@ in {
 
     settings = lib.mkOption {
       # The file is TOML before 0.16 and JSON from 0.16; the JSON type matches TOML's but allows null.
-      type = (pkgs.formats.json {}).type;
+      inherit (pkgs.formats.json {}) type;
       default = {};
       description = ''
         Configuration options for the Stalwart server.
@@ -407,7 +407,7 @@ in {
           splitAddress = addr: lib.splitString ":" addr;
           extractPort = addr: lib.toInt (builtins.foldl' (a: b: b) "" (splitAddress addr));
         in
-          map (address: extractPort address) (parseAddresses listeners);
+          map extractPort (parseAddresses listeners);
       in
         if since0_16
         then

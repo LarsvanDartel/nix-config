@@ -245,7 +245,7 @@ in {
 
           # Written directly: the module's extensionRepos targets the 2.1 key,
           # which 2.3 silently discards.
-          extensionStores = cfg.extensionStores;
+          inherit (cfg) extensionStores;
 
           # Defaults to true; with the webview off CEF would still start outside
           # the FHS env and re-download 519 MB of Chromium every start.

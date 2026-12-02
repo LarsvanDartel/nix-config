@@ -159,7 +159,7 @@ in {
         };
 
         wallpaper = {
-          directory = wallpapers.directory;
+          inherit (wallpapers) directory;
           # Inside `directory`, so the picker shows it selected; stylix's image is a themed store copy.
           default.path = lib.mkForce wallpapers.defaultWallpaper;
         };

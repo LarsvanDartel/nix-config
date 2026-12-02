@@ -205,7 +205,7 @@ in {
         extraConfig.code-challenge-method = "S256";
 
         nginx = {
-          domain = cfg.domain;
+          inherit (cfg) domain;
           virtualHosts.${cfg.domain} = {};
         };
       };

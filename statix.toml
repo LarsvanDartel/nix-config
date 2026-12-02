@@ -1,0 +1,3 @@
+# statix — lint config read by the statix pre-commit hook.
+# Off: `{...}:` is the house module shape, and aspects split one attribute path per concern.
+disabled = ["empty_pattern", "repeated_keys"]

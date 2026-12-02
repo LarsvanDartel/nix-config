@@ -139,7 +139,7 @@ in {
           name: value:
             variant "update" {
               object = name;
-              value = value;
+              inherit value;
             }
         )
         cfg.singletons
@@ -152,7 +152,7 @@ in {
             ) {
               object = name;
               matchOn = value.match;
-              scope = value.scope;
+              inherit (value) scope;
               value = value.objects;
             }
         )

@@ -100,7 +100,7 @@ in {
         };
 
         inherit (cfg) port;
-        modelsDir = cfg.modelsDir;
+        inherit (cfg) modelsDir;
         loadModels = cfg.models;
 
         syncModels = false;

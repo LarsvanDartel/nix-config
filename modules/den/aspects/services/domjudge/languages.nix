@@ -14,7 +14,7 @@ in {
       # The contests' own judges ran Python on PyPy, and their jury solutions
       # rely on its speed and behaviour; CPython times out on ~150 of them.
       pypy = pkgs.pypy3;
-      go = pkgs.go;
+      inherit (pkgs) go;
       node = pkgs.nodejs-slim;
       # Official distributions: pkgs.kotlin wraps a 600 MiB OpenJDK and pkgs.rustc a 1.6 GiB
       # LLVM + cc closure, while these run on the chroot's java and cc.

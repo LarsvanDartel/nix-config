@@ -68,6 +68,11 @@
         ];
       };
 
+      statix = {
+        enable = true;
+        settings.ignore = [".tack/default.nix"];
+      };
+
       treefmt = {
         enable = true;
         packageOverrides.treefmt = config.treefmt.build.wrapper;

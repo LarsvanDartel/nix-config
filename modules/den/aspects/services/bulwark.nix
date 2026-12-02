@@ -58,7 +58,7 @@ in {
               # kanidm holds the passwords; Stalwart can't check them.
               only = true;
               clientId = "stalwart";
-              issuerUrl = stalwart.issuerUrl;
+              inherit (stalwart) issuerUrl;
             };
             autoSsoEnabled = true;
           };

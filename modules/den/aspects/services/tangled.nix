@@ -359,8 +359,8 @@ in {
           contact.email = "lars@lvdar.nl";
 
           server = {
-            owner = cfg.owner;
-            hostname = sCfg.hostname;
+            inherit (cfg) owner;
+            inherit (sCfg) hostname;
             listenAddr = "0.0.0.0:${toString sCfg.port}";
             repoDir = "${sCfg.stateDir}/repos";
 

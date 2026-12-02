@@ -148,7 +148,7 @@ in {
               # Deny-all topic; the ntfy provider only knows `token` (needs a provisioned user).
               # Go sends URL userinfo as Basic auth when no Authorization header is set.
               url = "https://${ntfy.user}:\${NTFY_PASSWORD}@${ntfy.domain}";
-              topic = ntfy.topic;
+              inherit (ntfy) topic;
               priority = 4;
             };
 

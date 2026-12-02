@@ -99,7 +99,7 @@ in {
           </properties>
         '';
 
-      toPlaceHolder = path: "@${concatMapStringsSep "_" (x: toUpper x) path}@";
+      toPlaceHolder = path: "@${concatMapStringsSep "_" toUpper path}@";
 
       addSecretPlaceholders = settings: secrets:
         recursiveUpdate settings (mapAttrsRecursive (path: _: toPlaceHolder path) secrets);

@@ -179,7 +179,7 @@ in {
             server = {
               interface = ["0.0.0.0" "::0"];
               tls-system-cert = "yes";
-              port = cfg.port;
+              inherit (cfg) port;
               access-control =
                 [
                   "127.0.0.0/8 allow"

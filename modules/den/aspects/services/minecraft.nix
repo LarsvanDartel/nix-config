@@ -373,7 +373,7 @@
               serverProperties =
                 {
                   server-port = s.port;
-                  motd = s.motd;
+                  inherit (s) motd;
 
                   # enforce-whitelist kicks online players removed from the
                   # list; without it the whitelist only gates new joins.
