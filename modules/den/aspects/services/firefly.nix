@@ -68,13 +68,19 @@ in {
 
       autoImport = pkgs.writeShellApplication {
         name = "firefly-auto-import";
-        runtimeInputs = [pkgs.coreutils pkgs.gnugrep];
+        runtimeInputs = [pkgs.coreutils pkgs.jq];
         text = ''
           config="${importDir}/config.json"
           if [ ! -f "$config" ]; then
             echo "No $config yet: run an import once through the web UI, download its" \
                  "configuration there, and place it at that path to enable this timer."
             exit 0
+          fi
+          # Classic (hash) detection includes the session's account id: a re-authorised session
+          # would re-import every transaction as new.
+          if [ "$(jq -r '.duplicate_detection_method' "$config")" != cell ]; then
+            echo "$config must use identifier-based duplicate detection (cell, external-id)." >&2
+            exit 1
           fi
 
           # Consumed by the artisan subprocess via `set -a`; shellcheck can't see that,
@@ -97,28 +103,13 @@ in {
           ENABLE_BANKING_PRIVATE_KEY="$(< "$CREDENTIALS_DIRECTORY/eb-private-key")"
           # shellcheck disable=SC2034
           FIREFLY_III_ACCESS_TOKEN="$(< "$CREDENTIALS_DIRECTORY/access-token")"
+          # Each run re-fetches imported transactions; config.json's identifier-based ("cell",
+          # external-id) detection skips them, and this keeps those skips out of the exit status.
+          # shellcheck disable=SC2034
+          IGNORE_DUPLICATE_ERRORS=true
           set +a
 
-          # The sliding 30-day range re-fetches imported transactions, which the importer reports
-          # as errors (nonzero exit). Escalate only when some errors are not duplicate skips.
-          set +e
-          output="$(${importerCfg.package}/artisan importer:import "$config" 2>&1)"
-          status=$?
-          set -e
-          printf '%s\n' "$output"
-
-          total_errors="$(printf '%s\n' "$output" | grep -oE 'Array contains [0-9]+ error\(s\)' | grep -oE '[0-9]+' || true)"
-          # Only the "Import index N:" line is one per error entry; duplicates also show up 2-3x
-          # in the DEBUG/ERROR lines above.
-          dup_errors="$(printf '%s\n' "$output" | grep -cE '^Import index [0-9]+: .*Duplicate of transaction #' || true)"
-          total_errors="''${total_errors:-0}"
-          dup_errors="''${dup_errors:-0}"
-
-          if [ "$status" -ne 0 ] && [ "$total_errors" -gt 0 ] && [ "$total_errors" -eq "$dup_errors" ]; then
-            echo "firefly-auto-import: $total_errors error(s) reported, all already-imported duplicates — not a real failure."
-            exit 0
-          fi
-          exit "$status"
+          exec ${importerCfg.package}/artisan importer:import "$config"
         '';
       };
 
@@ -279,6 +270,9 @@ in {
             # so the allowed redirect is https://firefly-import.lvdar.nl:8098/eb-callback (importerPort).
             ENABLE_BANKING_APP_ID_FILE = config.sops.secrets."keys/firefly/enable-banking-app-id".path;
             ENABLE_BANKING_PRIVATE_KEY_FILE = config.sops.secrets."keys/firefly/enable-banking-private-key".path;
+
+            # Web imports skip re-fetched transactions silently instead of listing each as an error.
+            IGNORE_DUPLICATE_ERRORS = "true";
 
             # Lets the auto-import CLI read config.json from importDir.
             IMPORT_DIR_ALLOWLIST = importDir;
