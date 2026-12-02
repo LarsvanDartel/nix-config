@@ -34,6 +34,16 @@ Edit `category` in the dry-run file before `--apply` to override the model, or s
 
 All 1409 transactions from 2019-01 to 2026-12 were classified on 2026-12-02 by a dry run, a human pass over the ambiguous counterparties, and `--apply`. A `pg_dump -Fc` from just before the apply is at `/var/lib/firefly-iii/pre-classify-2026-12-02.dump` on endeavour; delete it once the categories have been checked.
 
+Large applies are slow because of Firefly, not the tool. Every category change makes Firefly rewrite `balance_before`/`balance_after` for each transaction of the asset account, one autocommitted `UPDATE` per row, so the time goes to WAL fsyncs (about 3 s per transaction here). Parallel requests alone hardly help. For a bulk apply, turn off synchronous commit for Firefly's role, which made it about 17× faster, and turn it back on afterwards:
+
+```bash
+sudo -u postgres psql -d firefly-iii -c 'ALTER ROLE "firefly-iii" SET synchronous_commit = off'
+sudo firefly-classify --apply proposals.jsonl
+sudo -u postgres psql -d firefly-iii -c 'ALTER ROLE "firefly-iii" RESET synchronous_commit'
+```
+
+If the host crashes while this is off, the last moments of commits can be lost, but the database is not corrupted. The nightly run only writes a handful of transactions, so it leaves the setting alone.
+
 ## Token
 
 It uses the importer's Firefly personal access token (`keys/firefly/importer-access-token`). Firefly tokens are not scoped, so a separate one would only make revoking finer-grained.

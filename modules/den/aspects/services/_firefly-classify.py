@@ -24,7 +24,7 @@ EXAMPLES = 80
 DEPOSIT_BATCH = 10
 WINDOW_DAYS = 60
 CANDIDATES = 25
-# A categorizing PUT takes ~3 s server-side, mostly waiting; php-fpm has 32.
+# Each PUT rewrites the account's running balances, one WAL sync per row.
 WORKERS = 8
 
 PROMPT = """\
