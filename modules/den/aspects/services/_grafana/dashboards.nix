@@ -225,7 +225,7 @@
 
   # Units a dashboard watches by timer and by outcome.
   scheduledTimers = "deploy-drift.timer|sanoid.timer|firefly-auto-import.timer|crowdsec-update-hub.timer|restic-backups-.*";
-  scheduledServices = "deploy-drift.service|sanoid.service|firefly-auto-import.service|crowdsec-update-hub.service|restic-backups-.*";
+  scheduledServices = "deploy-drift.service|sanoid.service|firefly-auto-import.service|firefly-classify.service|crowdsec-update-hub.service|restic-backups-.*";
 in {
   "fleet.json" = dashboard {
     title = "Fleet";

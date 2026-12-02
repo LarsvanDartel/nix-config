@@ -16,6 +16,7 @@
 - [Restoring a host](restore.md)
 - [Notes](notes.md)
   - [apparmor-match](notes/apparmor-match.md)
+  - [firefly-classify](notes/firefly-classify.md)
   - [gewis-minutes-watcher](notes/gewis-minutes-watcher.md)
   - [git-remote-tino](notes/git-remote-tino.md)
   - [services.eduvpn](notes/services-eduvpn.md)

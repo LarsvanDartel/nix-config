@@ -170,6 +170,28 @@ in {
         '';
       };
 
+      classifyPy = pkgs.writers.writePython3Bin "firefly-classify" {} (
+        builtins.readFile ./_firefly-classify.py
+      );
+
+      # Reads the sops files directly when run by hand as root: `sudo firefly-classify --dry-run`.
+      classify = pkgs.writeShellApplication {
+        name = "firefly-classify";
+        runtimeInputs = [pkgs.coreutils];
+        text = ''
+          cred() {
+            if [ -n "''${CREDENTIALS_DIRECTORY:-}" ]; then cat "$CREDENTIALS_DIRECTORY/$1"; else cat "$2"; fi
+          }
+          FIREFLY_TOKEN="$(cred access-token ${config.sops.secrets."keys/firefly/importer-access-token".path})"
+          OPENROUTER_KEY="$(cred openrouter-key ${config.sops.secrets."keys/openrouter/api-key".path})"
+          export FIREFLY_TOKEN OPENROUTER_KEY
+          export FIREFLY_URL=http://127.0.0.1:${toString cfg.proxyPort}
+          export FIREFLY_HOST=${cfg.domain}
+          export CLASSIFY_MODEL=${cfg.classifyModel}
+          exec ${lib.getExe classifyPy} "$@"
+        '';
+      };
+
       phpLocation = {
         socket,
         extraConfig ? "",
@@ -214,6 +236,15 @@ in {
           description = ''
             Mesh-facing port nginx serves the main vhost on, and what the
             netbird-service above targets.
+          '';
+        };
+
+        classifyModel = mkOption {
+          type = str;
+          default = "anthropic/claude-haiku-5.5";
+          description = ''
+            OpenRouter model firefly-classify sends uncategorized transactions to.
+            It must have a zero-data-retention endpoint with structured outputs.
           '';
         };
       };
@@ -359,6 +390,26 @@ in {
           };
         };
 
+        systemd.services.firefly-classify = {
+          description = "Categorize Firefly III transactions that have no category";
+          # Follows every timer import; web-UI imports wait for the next one.
+          # See docs/src/notes/firefly-classify.md.
+          wantedBy = ["firefly-auto-import.service"];
+          after = ["firefly-auto-import.service" "network-online.target"];
+          wants = ["network-online.target"];
+          serviceConfig = {
+            Type = "oneshot";
+            DynamicUser = true;
+            LoadCredential = [
+              "access-token:${config.sops.secrets."keys/firefly/importer-access-token".path}"
+              "openrouter-key:${config.sops.secrets."keys/openrouter/api-key".path}"
+            ];
+            ExecStart = lib.getExe classify;
+          };
+        };
+
+        environment.systemPackages = [classify];
+
         # phpfpm sockets are 0660 to their own group; upstream only adds
         # nginx when enableNginx is on. Otherwise "13: Permission denied".
         users.users.nginx.extraGroups = ["firefly-iii" "firefly-iii-data-importer"];
@@ -384,6 +435,8 @@ in {
           "keys/firefly/importer-access-token" = {owner = "firefly-iii-data-importer";};
           "keys/firefly/enable-banking-app-id".owner = "firefly-iii-data-importer";
           "keys/firefly/enable-banking-private-key".owner = "firefly-iii-data-importer";
+          # Shared with librechat and lingarr; firefly-classify sends uncategorized transactions to it.
+          "keys/openrouter/api-key" = {};
         };
 
         # Hand-rolled: services.oauth2-proxy is a singleton used by microbin.nix. --whitelist-domain
