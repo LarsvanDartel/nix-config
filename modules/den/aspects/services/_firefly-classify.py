@@ -259,16 +259,33 @@ CONFIDENCE = {"enum": ["high", "medium", "low"]}
 
 
 def categorize(batch, categories, shots, unsure=True):
-    user = {
-        "categories": categories,
-        "examples_already_categorized": shots,
-        "transactions": [describe(j) for j in batch],
-    }
-    return llm(PROMPT, user, {
-        "id": {"type": "integer"},
-        "category": {"enum": categories + ([UNSURE] if unsure else [])},
-        "confidence": CONFIDENCE,
-    })
+    """Answers keyed by journal id; asks again for ids the model skipped.
+
+    The model now and then answers with a mistyped id, which would
+    otherwise leave that transaction without an answer.
+    """
+    answers = {}
+    for _ in range(3):
+        todo = [
+            j for j in batch
+            if int(j["transaction_journal_id"]) not in answers
+        ]
+        if not todo:
+            break
+        if answers:
+            print(f"re-asking {len(todo)} skipped", file=sys.stderr)
+        asked = {int(j["transaction_journal_id"]) for j in todo}
+        got = llm(PROMPT, {
+            "categories": categories,
+            "examples_already_categorized": shots,
+            "transactions": [describe(j) for j in todo],
+        }, {
+            "id": {"type": "integer"},
+            "category": {"enum": categories + ([UNSURE] if unsure else [])},
+            "confidence": CONFIDENCE,
+        })
+        answers |= {k: v for k, v in got.items() if k in asked}
+    return answers
 
 
 REVIEW_FIELDS = [
@@ -294,7 +311,7 @@ def review_export(out):
     for i in range(0, len(rows), BATCH):
         guesses |= categorize(rows[i:i + BATCH], categories, shots, False)
     rows.sort(key=lambda j: (counterparty(j)[1] or "", j["date"]))
-    w = csv.DictWriter(out, REVIEW_FIELDS)
+    w = csv.DictWriter(out, REVIEW_FIELDS, lineterminator="\n")
     w.writeheader()
     for j in rows:
         jid = int(j["transaction_journal_id"])
