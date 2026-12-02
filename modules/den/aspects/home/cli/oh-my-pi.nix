@@ -10,7 +10,18 @@
     group = "desktop";
   };
 
-  den.aspects.home.oh-my-pi.homeManager = {...}: {
+  den.aspects.home.oh-my-pi.homeManager = {
+    lib,
+    pkgs,
+    ...
+  }: let
+    mcpConfig = (pkgs.formats.json {}).generate "omp-mcp.json" {
+      mcpServers.nixos = {
+        type = "stdio";
+        command = lib.getExe pkgs.mcp-nixos;
+      };
+    };
+  in {
     imports = [inputs.omp.homeManagerModules.default];
 
     programs.omp = {
@@ -29,6 +40,11 @@
         setupVersion = 2;
       };
     };
+
+    # A copy, not a home.file symlink: `/mcp add` rewrites this file and fails on a read-only store path.
+    home.activation.ompMcp = lib.hm.dag.entryAfter ["writeBoundary"] ''
+      run install -Dm600 ${mcpConfig} "$HOME/.omp/agent/mcp.json"
+    '';
 
     cosmos.system.impermanence.persist = {
       directories = [".omp"];
