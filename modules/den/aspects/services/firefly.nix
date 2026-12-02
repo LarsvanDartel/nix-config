@@ -317,6 +317,8 @@ in {
               "access-token:${config.sops.secrets."keys/firefly/importer-access-token".path}"
             ];
             ExecStart = lib.getExe autoImport;
+            # NOTHING_WAS_IMPORTED: a day without new bank transactions.
+            SuccessExitStatus = [73];
           };
         };
 
