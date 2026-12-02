@@ -290,6 +290,12 @@ in {
           virtualHost = importerDomain;
           enableNginx = false;
 
+          # Firefly matches on IBAN before name, so every merchant paid through one provider
+          # IBAN (Adyen, Mollie, Tikkie) would land on whichever account saw that IBAN first.
+          package = pkgs.firefly-iii-data-importer.overrideAttrs (old: {
+            patches = (old.patches or []) ++ [./_firefly-importer-counterparty-by-name.patch];
+          });
+
           settings = {
             APP_ENV = "production";
             TZ = "Europe/Amsterdam";

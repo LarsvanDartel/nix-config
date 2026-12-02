@@ -1,0 +1,21 @@
+# firefly-importer-counterparty-by-name.patch — importer: never send a non-asset counterparty's IBAN, so Firefly picks the expense/revenue account by name (services.firefly).
+
+--- a/app/Services/EnableBanking/Conversion/Routine/GenerateTransactions.php
++++ b/app/Services/EnableBanking/Conversion/Routine/GenerateTransactions.php
+@@ -178,8 +178,6 @@
+         }
+ 
+         if ('' !== (string) $sourceIban) {
+-            $transaction['source_iban'] = $sourceIban;
+-
+             // Check if IBAN is a match. Will overrule BBAN match.
+             $match                      = array_key_exists($sourceIban, $this->targetAccounts) && array_key_exists($sourceIban, $this->targetTypes);
+             if ($match) {
+@@ -258,7 +256,6 @@
+ 
+         // Check if IBAN is a match, will overrule BBAN.
+         if ('' !== (string) $destIban) {
+-            $transaction['destination_iban'] = $destIban;
+             $match                           = array_key_exists($destIban, $this->targetAccounts) && array_key_exists($destIban, $this->targetTypes);
+             if ($match) {
+                 Log::debug(sprintf('Matched source IBAN "%s" to account #%d', $destIban, $this->targetAccounts[$destIban]));

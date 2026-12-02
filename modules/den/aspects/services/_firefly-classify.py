@@ -57,13 +57,6 @@ rabobank_code is the bank's transaction type: ba/bc card payment \
 ga cash withdrawal, sb salary, tb own-account transfer, \
 bg/cb outgoing/incoming transfer.
 
-from/to are the account names Firefly stored. It keys accounts on IBAN \
-and keeps the first name seen, so a payment provider's IBAN (Adyen, \
-Stripe, Mollie, Buckaroo, CM.com, PayPal) can carry an unrelated \
-merchant's name: Google Play or Wikimedia payments may show up as \
-"Booking.com". When the description names a merchant, trust it over \
-the account name.
-
 Answer UNSURE rather than guess when the counterparty and description \
 do not make the category clear, e.g. a payment request (Tikkie, \
 betaalverzoek) from a person without a telling description. \
@@ -150,7 +143,8 @@ DESCRIBED = (
 def history(journal, cache):
     """The category every earlier transaction with this counterparty shares.
 
-    Needs two or more agreeing transactions: one could be a one-off.
+    Needs three agreeing transactions: payment-request accounts (Tikkie,
+    Betaalverzoek) mix everything and can agree by chance on two.
     Transfers have an own account on both sides, so no counterparty.
     """
     if journal["type"] == "transfer":
@@ -163,7 +157,7 @@ def history(journal, cache):
             for j in group["attributes"]["transactions"]:
                 if j["category_name"]:
                     cats.append(j["category_name"])
-        unanimous = len(cats) >= 2 and len(set(cats)) == 1
+        unanimous = len(cats) >= 3 and len(set(cats)) == 1
         cache[cp_id] = cats[0] if unanimous else None
     return cache[cp_id]
 
