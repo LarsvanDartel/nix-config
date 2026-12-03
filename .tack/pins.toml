@@ -120,10 +120,6 @@ url = "github:NixOS/nixpkgs/nixos-25.11"
 group = "system"
 url = "github:NixOS/nixpkgs/nixpkgs-unstable"
 
-[inputs.nixpkgs-zotero-pin]
-group = "system"
-url = "github:nixos/nixpkgs?rev=4533d9293756b63904b7238acb84ac8fe4c8c2c4"
-
 [inputs.noctalia-netbird]
 group = "own"
 type = "fetch"

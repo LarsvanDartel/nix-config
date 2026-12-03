@@ -25,7 +25,6 @@
     "nixpkgs": "github:nixos/nixpkgs/nixos-unstable",
     "nixpkgs-stable": "github:NixOS/nixpkgs/nixos-25.11",
     "nixpkgs-unstable": "github:NixOS/nixpkgs/nixpkgs-unstable",
-    "nixpkgs-zotero-pin": "github:nixos/nixpkgs?rev=4533d9293756b63904b7238acb84ac8fe4c8c2c4",
     "noctalia-netbird": "git+https://knot.lvdar.nl/did:plc:cqv2kfof3l53jrrzj553e6fb",
     "nur": "github:nix-community/NUR",
     "omp": "github:can1357/oh-my-pi",
@@ -234,9 +233,9 @@
     "type": "git",
     "url": "ssh://git@github.com/LarsvanDartel/nix-secrets.git",
     "ref": "HEAD",
-    "rev": "04aecd724774284f8d5f8bac812bb5e25f158ddf",
-    "narHash": "sha256-4XOddhUmUJywKMz4/QxMyCYGPgk2QcSeanRBzsWg01A=",
-    "lastModified": 1796141842
+    "rev": "f43edc9f242307b5ffa9cac8d4c702320d1727b5",
+    "narHash": "sha256-vmPLY/bDjhYxW9JOIH2CaFbl3yU1szxjyZnwTjGiglI=",
+    "lastModified": 1796299279
   },
   "nix-topology": {
     "type": "github",
@@ -307,15 +306,6 @@
     "rev": "7687e73ff4391c39d61e37f5628756e47bfb0cdf",
     "narHash": "sha256-jUnXp3BS27F5TjsJ9xoY1wd+FWLFX8XU2AI+4c2gSBo=",
     "lastModified": 1796020869,
-    "public": true
-  },
-  "nixpkgs-zotero-pin": {
-    "type": "github",
-    "owner": "nixos",
-    "repo": "nixpkgs",
-    "rev": "4533d9293756b63904b7238acb84ac8fe4c8c2c4",
-    "narHash": "sha256-tbS0Ebx2PiA1FRW8mt8oejR0qMXmziJmPaU1d4kYY9g=",
-    "lastModified": 1770107345,
     "public": true
   },
   "noctalia-netbird": {
