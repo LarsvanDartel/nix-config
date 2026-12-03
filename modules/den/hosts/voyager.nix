@@ -52,6 +52,7 @@
         home.thunderbird
         home.libreoffice
         home.zotero
+        home.opencloud
         home.process-mining
         home.obs-studio
         home.which-key
