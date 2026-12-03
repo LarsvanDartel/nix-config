@@ -52,9 +52,9 @@
     "type": "github",
     "owner": "nix-systems",
     "repo": "default",
-    "rev": "c29398b59d2048c4ab79345812849c9bd15e9150",
-    "narHash": "sha256-brhZ8DmuGtzkCYHJg4HEd602amKm89Y9ytsFZ5uWD1w=",
-    "lastModified": 1774449309
+    "rev": "d36eeed142f88b5a636f2e3856a53c61654cf29b",
+    "narHash": "sha256-uuanbkFk8a313Zfrxdcz8Us/yQtaxNnKJtX8v0ZPpd8=",
+    "lastModified": 1791244623
   },
   "den": {
     "type": "github",
@@ -347,17 +347,17 @@
     "type": "github",
     "owner": "oxalica",
     "repo": "rust-overlay",
-    "rev": "51c6dc40d18552701f7c5c62e3f7a5fc899f7132",
-    "narHash": "sha256-QhZ104DwHvvMxWxmI13zdppISE27UmdqhRI2VwBg/yU=",
-    "lastModified": 1794127728
+    "rev": "65e6dc6424233dc80372f78d01e284978058c139",
+    "narHash": "sha256-/L4uvDrichl8boKZs0QaqdlSAeOezITK6Mhj8bAicAE=",
+    "lastModified": 1796256626
   },
   "site": {
     "type": "git",
     "url": "https://tangled.org/lvdar.nl/site",
     "ref": "HEAD",
-    "rev": "9094efcc932c71aff760c61ca698c8f7d8bfe83e",
-    "narHash": "sha256-GxaJVhIHKYRfthhCXtsC4L6HkrvxLUrQywIv1vTL4HM=",
-    "lastModified": 1787921729
+    "rev": "ee6c252aa61de64a041bc77ea532874e736d9114",
+    "narHash": "sha256-V0l8vCInlR6bTjt1xGiBPXLmXCylB2jD5ue7xpFujX4=",
+    "lastModified": 1796300679
   },
   "sops-nix": {
     "type": "github",
@@ -407,9 +407,9 @@
     "type": "github",
     "owner": "LarsvanDartel",
     "repo": "typstnique",
-    "rev": "f11fed059b3753c1ef5b8a6dd6d125730d71ebc0",
-    "narHash": "sha256-OjyQHlFF4BXh7UlQKyYJPebibujY1TT2zl81Mtm4xI4=",
-    "lastModified": 1783972400,
+    "rev": "e75d46c972f8f46f01b9d0f4bfa5e08ad96cfd7a",
+    "narHash": "sha256-GJAZyO7vvQBCZeZ4gDBCagiSra5+lntvkNZJLsfHlb4=",
+    "lastModified": 1796300508,
     "public": true
   },
   "vpn-confinement": {
