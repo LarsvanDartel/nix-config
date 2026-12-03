@@ -3,6 +3,8 @@
   # The self-hosted judge (services.domjudge.sso on endeavour). Trailing slash: submit
   # concatenates "api/..." to it verbatim.
   djUrl = "https://judge.lvdar.nl/";
+  # The judge languages' docs (services/kiwix.nix on endeavour), behind the same kanidm login.
+  docsDomain = "devdocs.lvdar.nl";
   # gaia's public IPv4, the edge for the judge and its kanidm login. genix has no DNS,
   # so a new gaia address must be updated here.
   edgeAddress = "46.225.18.220";
@@ -76,11 +78,16 @@ in {
             };
 
             # genix's DevDocs bookmark (docs.gehack.nl) only resolves on the
-            # TU/e contest network; drop it, keep the judge.
+            # TU/e contest network; point it at the self-hosted docs.
             home-manager.users.team.programs.firefox.policies.Bookmarks = lib.mkForce [
               {
                 Title = "DOMjudge";
                 URL = djUrl;
+                Placement = "toolbar";
+              }
+              {
+                Title = "DevDocs";
+                URL = "https://${docsDomain}";
                 Placement = "toolbar";
               }
             ];
@@ -104,8 +111,8 @@ in {
             '';
 
             # genix's ruleset allows output only to geproxy (10.0.0.1). Off the contest network the
-            # only way out is HTTPS to the judge and its login, named in /etc/hosts.
-            networking.hosts.${edgeAddress} = ["judge.lvdar.nl" "auth.lvdar.nl"];
+            # only way out is HTTPS to the judge, its login and the docs, named in /etc/hosts.
+            networking.hosts.${edgeAddress} = ["judge.lvdar.nl" "auth.lvdar.nl" docsDomain];
             networking.nftables.ruleset = lib.mkForce ''
               flush ruleset
               table inet filter {
@@ -128,7 +135,7 @@ in {
                   ct state established,related accept
                   meta l4proto { icmp, ipv6-icmp } accept
                   udp sport 68 udp dport 67 accept comment "dhcp"
-                  ip daddr ${edgeAddress} tcp dport 443 accept comment "judge, auth"
+                  ip daddr ${edgeAddress} tcp dport 443 accept comment "judge, auth, docs"
                 }
               }
             '';
