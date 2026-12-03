@@ -63,6 +63,7 @@
         home.rnote
         home.krita
         home.remmina
+        home.lock-update
       ];
 
       homeManager = {
@@ -103,6 +104,19 @@
                 wlrobs
                 droidcam-obs
               ];
+            };
+            lock-update.repos = {
+              site.url = "git@knot.lvdar.nl:did:plc:bg5zheycdntqjciim7utj4p2";
+              launchpad.url = "git@knot.lvdar.nl:did:plc:3l35i5iht5tqeoeqlfxzgkls";
+              modpacks.url = "git@knot.lvdar.nl:did:plc:lz6wnhglzbatsbxadexhf3bx";
+              gewis-aoc = {
+                url = "git@knot.lvdar.nl:did:plc:aomkxcjtprbtc6rzsho5rexe";
+                checks = ["nix flake check" "nix build .#gewis-aoc .#present"];
+              };
+              typstnique = {
+                url = "git@github.com:LarsvanDartel/typstnique.git";
+                checks = ["nix flake check" "nix build"];
+              };
             };
           };
 

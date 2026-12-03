@@ -68,6 +68,10 @@ tack dedup                     # duplicate sources in the tree, with all_follow 
 
 `write-tack` and the dev shell set `TACK_NIX_CONF_TOKENS=1`, so tack uses nix.conf's GitHub `access-tokens`. Without a token, GitHub's 60 API requests an hour run out before one full update. voyager includes its token (`keys/github/token`, a fine-grained token with public read-only access) from `/run/secrets/rendered/nix-access-tokens.conf`. Anywhere else, export `GITHUB_TOKEN`.
 
+### Own repositories' locks
+
+The `flake.lock` inside an own repo matters to the fleet only for pins opted out of `all_follow` (site, typstnique), but it also sets the repo's dev shell and CI. voyager's `home.lock-update` updates the repos in `cosmos.programs.lock-update.repos` (`hosts/voyager.nix`) every Monday, or at the next login after a missed slot: it clones each one, runs `nix flake update`, runs the repo's `checks` (default `nix flake check`), then commits `chore(deps): update flake.lock` and pushes with voyager's device key. A failing check pushes nothing, so a lock that breaks a build (site's wasm-bindgen-cli drifting from its `Cargo.lock`) stays for you to fix. Both outcomes are desktop notifications. The fleet picks the new commits up with the next `write-tack` (`-- own` for just these). Run it now with `systemctl --user start lock-update`; the log is `journalctl --user -u lock-update`.
+
 ## Conventions
 
 - **Groups**: `own` (repos lvdar.nl controls, moved after a push to them), `system`, `desktop`, `services`, `infra` (flake machinery). Every pin sets one.
