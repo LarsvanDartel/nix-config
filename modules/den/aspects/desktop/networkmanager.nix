@@ -28,6 +28,21 @@
         '')
       ];
 
+    # nixpkgs' udev rule restarts wpa_supplicant whenever a wlan netdev comes or goes, which kills
+    # every Wi-Fi P2P group the moment its p2p-<wlan>-N interface appears; skip it for those.
+    services.udev.extraRules =
+      lib.warnIfNot (lib.hasInfix ''RUN+="${"$"}{systemctl} try-restart wpa_supplicant.service"'' wpaModule) ''
+        modules/den/aspects/desktop/networkmanager.nix: nixpkgs' wpa_supplicant udev restart rule changed.
+        If it now skips p2p-* interfaces, delete the p2p_skip_wpa_restart GOTO/LABEL pair here.
+      '' (lib.mkMerge [
+        (lib.mkBefore ''
+          SUBSYSTEM=="net", KERNEL=="p2p-*", GOTO="p2p_skip_wpa_restart"
+        '')
+        (lib.mkAfter ''
+          LABEL="p2p_skip_wpa_restart"
+        '')
+      ]);
+
     cosmos.system.impermanence.persist.directories = ["/etc/NetworkManager"];
     networking.networkmanager = {
       enable = true;
