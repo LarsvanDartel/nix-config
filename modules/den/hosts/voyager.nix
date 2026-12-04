@@ -48,6 +48,7 @@
         home.oh-my-pi
         home.taskwarrior
         home.catt
+        home.network-displays
         home.zathura
         home.thunderbird
         home.libreoffice
