@@ -141,6 +141,8 @@ in {
           override = "${stateDirectory}/override";
           showUnknownDevices = "true";
         };
+        # Without it a device's processing.copyAttributes (set in the UI) is silently ignored.
+        processing.copyAttributes.enable = "true";
         notificator.types = "traccar,web,mail,command";
         # gaia's Stalwart mesh relay offers no auth or STARTTLS; hand-synced with gaia.nix relayClients.
         mail.smtp = {
