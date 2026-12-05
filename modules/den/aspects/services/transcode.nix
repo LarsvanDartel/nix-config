@@ -278,6 +278,8 @@
             after = ["network-online.target" "radarr.service" "sonarr.service"];
             # After without wants is an eval warning, fatal under abort-on-warn.
             wants = ["network-online.target"];
+            # A run lasts hours; restarting it on deploy would block switch-to-configuration until it ends.
+            restartIfChanged = false;
 
             environment = env;
 
