@@ -1,4 +1,4 @@
-# transcode — re-encodes library video to AV1 on the GPU in place; configured via environment by services/transcode.nix.
+# transcode — re-encodes video to AV1 on the GPU in place: the library nightly, or a sabnzbd download before import; configured via environment by services/transcode.nix.
 
 import json
 import logging
@@ -363,8 +363,42 @@ class Budget:
             self.reserved -= size
 
 
+def transcode_in_place(path, size, info):
+    """Encode, vet, and swap the AV1 copy in if it earns it.
+
+    Returns "done", "no-gain" or "failed"; the original is untouched unless "done".
+    """
+    tmp = encode(path, info)
+    if tmp is None:
+        return "failed"
+    if not acceptable(tmp, info):
+        tmp.unlink(missing_ok=True)
+        return "failed"
+
+    new_size = tmp.stat().st_size
+    saving = 1 - new_size / size
+    if saving < MIN_SAVING:
+        tmp.unlink(missing_ok=True)
+        LOGGER.info("%s: only %.0f%% smaller, keeping the original",
+                    path.name, saving * 100)
+        return "no-gain"
+
+    links = path.stat().st_nlink
+    if links > 1:
+        # Likely a hardlink to seeding torrent data: renaming breaks the
+        # link safely, but old blocks stay until the torrent is removed.
+        LOGGER.info("%s: had %d links, space returns when the "
+                    "torrent goes", path.name, links)
+
+    os.chmod(tmp, 0o664)
+    os.replace(tmp, path)
+    LOGGER.info("%s: %.1f -> %.1f GiB (%.0f%% smaller)", path.name,
+                size / 1024 ** 3, new_size / 1024 ** 3, saving * 100)
+    return "done"
+
+
 def process_one(size, path, info, state, state_lock, arr_lock, budget):
-    """Encode one file and, if it earns it, put it in place.
+    """Encode one library file and, if it earns it, put it in place.
 
     Returns True if the verdict counts against MAX_PER_RUN (replaced or
     no-gain); a failed encode doesn't, so a run isn't spent on unopenable files.
@@ -379,37 +413,14 @@ def process_one(size, path, info, state, state_lock, arr_lock, budget):
         return False
 
     try:
-        tmp = encode(path, info)
-        if tmp is None:
+        verdict = transcode_in_place(path, size, info)
+        if verdict == "failed":
             record({"id": identity(path.stat()), "status": "failed"})
             return False
-
-        new_size = tmp.stat().st_size
-        if not acceptable(tmp, info):
-            tmp.unlink(missing_ok=True)
-            record({"id": identity(path.stat()), "status": "failed"})
-            return False
-
-        saving = 1 - new_size / size
-        if saving < MIN_SAVING:
-            tmp.unlink(missing_ok=True)
-            LOGGER.info("%s: only %.0f%% smaller, keeping the original",
-                        path.name, saving * 100)
+        if verdict == "no-gain":
             record({"id": identity(path.stat()), "status": "no-gain",
                     "codec": info["codec"]})
             return True
-
-        links = path.stat().st_nlink
-        if links > 1:
-            # Likely a hardlink to seeding torrent data: renaming breaks the
-            # link safely, but old blocks stay until the torrent is removed.
-            LOGGER.info("%s: had %d links, space returns when the "
-                        "torrent goes", path.name, links)
-
-        os.chmod(tmp, 0o664)
-        os.replace(tmp, path)
-        LOGGER.info("%s: %.1f -> %.1f GiB (%.0f%% smaller)", path.name,
-                    size / 1024 ** 3, new_size / 1024 ** 3, saving * 100)
 
         record({"id": identity(path.stat()), "status": "done",
                 "codec": "av1", "was": info["codec"]})
@@ -428,11 +439,66 @@ def process_one(size, path, info, state, state_lock, arr_lock, budget):
         budget.release(size)
 
 
+def inbox(folder):
+    """sabnzbd post-processing: encode a finished download before the arr imports it, so
+    the original never lands in the snapshotted library. Skipped files import as they are.
+    """
+    if os.environ.get("SAB_PP_STATUS", "0") != "0":
+        print("download failed, not encoding")
+        return 0
+    if not vaapi_works():
+        print("no VA-API encoder, imported unencoded")
+        return 0
+
+    found = []
+    for path in folder.rglob("*"):
+        if path.suffix.lower() not in SUFFIXES or not path.is_file():
+            continue
+        size = path.stat().st_size
+        if size < MIN_SIZE:
+            continue
+        info = probe(path)
+        if info is None or info["codec"] in SKIP_CODECS:
+            continue
+        found.append((size, path, info))
+    found.sort(reverse=True, key=lambda t: t[0])
+
+    verdicts = []
+    for size, path, info in found:
+        if DRY_RUN:
+            LOGGER.info("would encode %s (%s, %.1f GiB)",
+                        path, info["codec"], size / 1024 ** 3)
+            continue
+        if free_bytes(folder) - size < MIN_FREE:
+            LOGGER.warning("%s: too little free space, imported unencoded",
+                           path.name)
+            verdicts.append("skipped")
+            continue
+        verdicts.append(transcode_in_place(path, size, info))
+
+    # sabnzbd shows the last line in its history.
+    summary = ", ".join(f"{verdicts.count(v)} {v}"
+                        for v in ("done", "no-gain", "failed", "skipped")
+                        if v in verdicts)
+    print(f"AV1: {summary or 'nothing to encode'}")
+    return 0
+
+
+
+
 def main():
     logging.basicConfig(
         level=logging.INFO, stream=sys.stdout,
         format="%(levelname)s %(message)s",
     )
+
+    if len(sys.argv) > 1:
+        # Never non-zero: with script_can_fail, sabnzbd fails the job and the arr blocklists it.
+        try:
+            return inbox(Path(sys.argv[1]))
+        except Exception:
+            LOGGER.exception("inbox encode failed, importing unencoded")
+            return 0
 
     if not vaapi_works():
         # Exit clean: a failing unit makes deploy-rs roll back the deploy.

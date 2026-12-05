@@ -15,10 +15,12 @@
         datasets = mkOption {
           type = attrsOf (attrsOf ints.unsigned);
           default = {
+            # Short and no monthly: services.transcode replaces originals in place, and
+            # every snapshot still holding one keeps its space.
             "tank/media" = {
               hourly = 24;
-              daily = 14;
-              monthly = 3;
+              daily = 7;
+              monthly = 0;
             };
             # Own dataset because `tank` itself is not snapshotted.
             "tank/knot" = {

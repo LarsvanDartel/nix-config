@@ -134,6 +134,18 @@
             };
           };
 
+          # Unsnapshotted: sanoid's tank/media snapshots would pin every rar set and REMUX that sabnzbd
+          # unpacks, transcodes and deletes. sync=disabled for the same reason as atticd below.
+          "media/usenet" = {
+            type = "zfs_fs";
+            options = {
+              mountpoint = "/tank/media/usenet";
+              recordsize = "1M";
+              sync = "disabled";
+              "com.sun:auto-snapshot" = "false";
+            };
+          };
+
           # recordsize 1M matches attic's chunk size (services/attic.nix). sync=disabled: every byte is
           # reproducible and the pool has no SLOG, so honouring sync caps ingest at the ZIL.
           "atticd" = {

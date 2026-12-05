@@ -48,6 +48,39 @@
       ];
 
       script = ./_transcode.py;
+
+      env = {
+        FFMPEG = "${ffmpeg}/bin/ffmpeg";
+        FFPROBE = "${ffmpeg}/bin/ffprobe";
+        DEVICE = cfg.device;
+        LIBRARIES = builtins.toJSON cfg.libraries;
+        SKIP_CODECS = builtins.toJSON cfg.skipCodecs;
+        ARRS = builtins.toJSON arrs;
+        MIN_SIZE_MIB = toString cfg.minSizeMiB;
+        MIN_FREE_GIB = toString cfg.minFreeGiB;
+        MIN_SAVING = toString cfg.minSaving;
+        MAX_PER_RUN = toString cfg.maxPerRun;
+        PARALLEL = toString cfg.parallel;
+        QUALITY = toString cfg.quality;
+        DRY_RUN =
+          if cfg.dryRun
+          then "1"
+          else "0";
+        UNMONITOR =
+          if cfg.unmonitor
+          then "1"
+          else "0";
+        STATE_FILE = "${stateDir}/state.json";
+        PYTHONUNBUFFERED = "1";
+      };
+
+      # sabnzbd runs every executable in script_dir by file name.
+      sabnzbdScripts = pkgs.runCommand "sabnzbd-scripts" {} ''
+        install -Dm755 ${pkgs.writeShellScript "transcode" ''
+          ${lib.concatStringsSep "\n" (lib.mapAttrsToList (name: value: "export ${name}=${lib.escapeShellArg value}") env)}
+          exec ${pkgs.util-linux}/bin/ionice -c 3 ${pkgs.coreutils}/bin/nice -n 19 ${pkgs.python3}/bin/python ${script} "$1"
+        ''} $out/transcode
+      '';
     in {
       options.cosmos.services.transcode = {
         enable =
@@ -201,6 +234,18 @@
           '';
         };
 
+        beforeImport = mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = ''
+            Also encode radarr and sonarr downloads as a sabnzbd post-processing
+            script, before the arr imports them, so a REMUX never lands in the
+            snapshotted library. Import waits for the encode; files it skips
+            (too little space, no gain, failure) import as they are and are left
+            to the nightly run.
+          '';
+        };
+
         schedule = mkOption {
           type = str;
           default = "*-*-* 03:00:00";
@@ -208,113 +253,101 @@
         };
       };
 
-      config = lib.mkIf cfg.enable {
-        cosmos.system.impermanence.persist.directories = [
-          {
-            directory = stateDir;
-            inherit user;
+      config = lib.mkIf cfg.enable (lib.mkMerge [
+        {
+          cosmos.system.impermanence.persist.directories = [
+            {
+              directory = stateDir;
+              inherit user;
+              group = "media";
+              mode = "0750";
+            }
+          ];
+
+          # `media` as the *primary* group, as the arrs do: replaced files must
+          # stay writable by them. render/video reach the GPU.
+          users.users.${user} = {
+            isSystemUser = true;
             group = "media";
-            mode = "0750";
-          }
-        ];
-
-        # `media` as the *primary* group, as the arrs do: replaced files must
-        # stay writable by them. render/video reach the GPU.
-        users.users.${user} = {
-          isSystemUser = true;
-          group = "media";
-          home = stateDir;
-          extraGroups = ["render" "video"];
-        };
-
-        systemd.services.transcode = {
-          description = "Re-encode library video to AV1";
-          after = ["network-online.target" "radarr.service" "sonarr.service"];
-          # After without wants is an eval warning, fatal under abort-on-warn.
-          wants = ["network-online.target"];
-
-          environment = {
-            FFMPEG = "${ffmpeg}/bin/ffmpeg";
-            FFPROBE = "${ffmpeg}/bin/ffprobe";
-            DEVICE = cfg.device;
-            LIBRARIES = builtins.toJSON cfg.libraries;
-            SKIP_CODECS = builtins.toJSON cfg.skipCodecs;
-            ARRS = builtins.toJSON arrs;
-            MIN_SIZE_MIB = toString cfg.minSizeMiB;
-            MIN_FREE_GIB = toString cfg.minFreeGiB;
-            MIN_SAVING = toString cfg.minSaving;
-            MAX_PER_RUN = toString cfg.maxPerRun;
-            PARALLEL = toString cfg.parallel;
-            QUALITY = toString cfg.quality;
-            DRY_RUN =
-              if cfg.dryRun
-              then "1"
-              else "0";
-            UNMONITOR =
-              if cfg.unmonitor
-              then "1"
-              else "0";
-            STATE_FILE = "${stateDir}/state.json";
-            PYTHONUNBUFFERED = "1";
+            home = stateDir;
+            extraGroups = ["render" "video"];
           };
 
-          serviceConfig = {
-            Type = "oneshot";
-            User = user;
-            Group = "media";
-            ExecStart = "${pkgs.python3}/bin/python ${script}";
+          systemd.services.transcode = {
+            description = "Re-encode library video to AV1";
+            after = ["network-online.target" "radarr.service" "sonarr.service"];
+            # After without wants is an eval warning, fatal under abort-on-warn.
+            wants = ["network-online.target"];
 
-            # Read as root by systemd, so no access to the arr state dirs.
-            # One per arr, not per library: sonarr owns both shows and anime.
-            LoadCredential =
-              map (name: "${name}-config:${arr.stateDir}/${name}/config.xml")
-              (lib.unique (map (a: a.name) arrs));
+            environment = env;
 
-            StateDirectory = baseNameOf stateDir;
-            WorkingDirectory = stateDir;
+            serviceConfig = {
+              Type = "oneshot";
+              User = user;
+              Group = "media";
+              ExecStart = "${pkgs.python3}/bin/python ${script}";
 
-            Nice = 19;
-            IOSchedulingClass = "idle";
+              # Read as root by systemd, so no access to the arr state dirs.
+              # One per arr, not per library: sonarr owns both shows and anime.
+              LoadCredential =
+                map (name: "${name}-config:${arr.stateDir}/${name}/config.xml")
+                (lib.unique (map (a: a.name) arrs));
 
-            # PrivateDevices hides /dev/dri and MemoryDenyWriteExecute breaks the
-            # GPU userspace, so neither is set.
-            DeviceAllow = ["${cfg.device} rw"];
-            ProtectSystem = "strict";
-            ReadWritePaths = cfg.libraries ++ [stateDir];
+              StateDirectory = baseNameOf stateDir;
+              WorkingDirectory = stateDir;
 
-            CapabilityBoundingSet = [""];
-            LockPersonality = true;
-            NoNewPrivileges = true;
-            PrivateTmp = true;
-            ProtectClock = true;
-            ProtectControlGroups = true;
-            ProtectHome = true;
-            ProtectHostname = true;
-            ProtectKernelLogs = true;
-            ProtectKernelModules = true;
-            ProtectKernelTunables = true;
-            ProtectProc = "invisible";
-            RestrictAddressFamilies = ["AF_INET" "AF_INET6" "AF_UNIX"];
-            RestrictNamespaces = true;
-            RestrictRealtime = true;
-            RestrictSUIDSGID = true;
-            SystemCallArchitectures = "native";
-            SystemCallFilter = ["@system-service" "~@privileged"];
+              Nice = 19;
+              IOSchedulingClass = "idle";
+
+              # PrivateDevices hides /dev/dri and MemoryDenyWriteExecute breaks the
+              # GPU userspace, so neither is set.
+              DeviceAllow = ["${cfg.device} rw"];
+              ProtectSystem = "strict";
+              ReadWritePaths = cfg.libraries ++ [stateDir];
+
+              CapabilityBoundingSet = [""];
+              LockPersonality = true;
+              NoNewPrivileges = true;
+              PrivateTmp = true;
+              ProtectClock = true;
+              ProtectControlGroups = true;
+              ProtectHome = true;
+              ProtectHostname = true;
+              ProtectKernelLogs = true;
+              ProtectKernelModules = true;
+              ProtectKernelTunables = true;
+              ProtectProc = "invisible";
+              RestrictAddressFamilies = ["AF_INET" "AF_INET6" "AF_UNIX"];
+              RestrictNamespaces = true;
+              RestrictRealtime = true;
+              RestrictSUIDSGID = true;
+              SystemCallArchitectures = "native";
+              SystemCallFilter = ["@system-service" "~@privileged"];
+            };
           };
-        };
 
-        # Not Persistent: a missed night is skipped, not a burst at boot.
-        systemd.timers.transcode = {
-          description = "Nightly library re-encode";
-          wantedBy = ["timers.target"];
-          timerConfig = {
-            OnCalendar = cfg.schedule;
-            RandomizedDelaySec = "30m";
-            Persistent = false;
-            Unit = "transcode.service";
+          # Not Persistent: a missed night is skipped, not a burst at boot.
+          systemd.timers.transcode = {
+            description = "Nightly library re-encode";
+            wantedBy = ["timers.target"];
+            timerConfig = {
+              OnCalendar = cfg.schedule;
+              RandomizedDelaySec = "30m";
+              Persistent = false;
+              Unit = "transcode.service";
+            };
           };
-        };
-      };
+        }
+
+        (lib.mkIf (cfg.beforeImport && config.services.sabnzbd.enable) {
+          # The script runs inside sabnzbd's unit, so its user needs the GPU.
+          users.users.${config.services.sabnzbd.user}.extraGroups = ["render" "video"];
+          services.sabnzbd.settings = {
+            misc.script_dir = "${sabnzbdScripts}";
+            categories = lib.genAttrs ["radarr" "sonarr"] (_: {script = "transcode";});
+          };
+        })
+      ]);
     };
   };
 }
