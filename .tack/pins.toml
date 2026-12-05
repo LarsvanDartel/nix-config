@@ -130,8 +130,6 @@ group = "system"
 url = "github:nix-community/NUR"
 
 [inputs.omp]
-exclude_follow = ["*"]
-frozen = true
 group = "desktop"
 tag = "v{version}"
 url = "github:can1357/oh-my-pi"

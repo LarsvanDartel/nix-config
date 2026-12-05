@@ -59,7 +59,6 @@ tack dedup                     # duplicate sources in the tree, with all_follow 
 |change|do|
 |---|---|
 |pushed to an own repo (launchpad, modpacks, wallpapers, …)|`nix run .#write-tack -- <pin>`, or `-- own` for all of them|
-|new omp release|`nix run .#write-tack -- omp`|
 |new pin|declare it, `nix run .#write-tack -- <name>`, `git add .tack`, then `tack dedup` for new all_follow candidates|
 |pin removed|delete its declaration and run `nix run .#write-tack -- <any pin>`: `tack update` drops lock entries for pins that are gone|
 |pin option changed (`url`, `follows`, `patches`, …)|`nix run .#write-tack -- <name>`; `check-pins` fails until `pins.toml` is regenerated|
@@ -75,8 +74,8 @@ The `flake.lock` inside an own repo matters to the fleet only for pins opted out
 ## Conventions
 
 - **Groups**: `own` (repos lvdar.nl controls, moved after a push to them), `system`, `desktop`, `services`, `infra` (flake machinery). Every pin sets one.
-- **all_follow**: every `nixpkgs` and `home-manager` in the tree follows ours, as do the shared dependencies `tack dedup` reported (flake-parts, rust-overlay, systems, …). Targets without a pin of their own are locked from the newest copy in the tree. So per-pin `follows` only covers other names. Rerun `tack dedup` after adding a pin. An opt-out is `exclude_follow` plus a comment on why: genix boots its contest system on its own pins, omp would be a ~45 min rebuild on any change, tangled's spindle microVM image needs tangled's own nixpkgs, and site and typstnique need the wasm-bindgen-cli their Cargo.lock names.
-- **Tags**: lanzaboote and omp track their newest `v{version}` release tag, not a branch. omp is also `frozen`, so only `write-tack -- omp` moves it. tack itself tracks `main`, because releases lag the resolver fixes this tree needs.
+- **all_follow**: every `nixpkgs` and `home-manager` in the tree follows ours, as do the shared dependencies `tack dedup` reported (flake-parts, rust-overlay, systems, …). Targets without a pin of their own are locked from the newest copy in the tree. So per-pin `follows` only covers other names. Rerun `tack dedup` after adding a pin. An opt-out is `exclude_follow` plus a comment on why: genix boots its contest system on its own pins, tangled's spindle microVM image needs tangled's own nixpkgs, and site and typstnique need the wasm-bindgen-cli their Cargo.lock names.
+- **Tags**: lanzaboote and omp track their newest `v{version}` release tag, not a branch. tack itself tracks `main`, because releases lag the resolver fixes this tree needs.
 - **Own repos** on the knot use the `knot:` shorturl over public HTTPS: keyless CI has no SSH credential.
 - **Patches** go in `.tack/patches/<pin>/` and are listed in the pin's `patches`. A pin patch needs no `lib.warnIf` guard because it expires by itself: `tack update` fails once it no longer applies, and drops a pull-request URL patch once it lands. Patches to package sources stay as overlays (`modules/pkgs/`).
 

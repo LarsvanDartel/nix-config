@@ -1,12 +1,9 @@
 # home.oh-my-pi — the omp coding agent (https://omp.sh/)
 {inputs, ...}: {
-  # Any change to omp or its inputs is a ~45 min uncached build: frozen on its own lock, so only
-  # `nix run .#write-tack -- omp` moves it, to the newest release tag.
+  # Only for the home-manager module; the package is nixpkgs' omp, cached on cache.nixos.org.
   tack.inputs.omp = {
     url = "github:can1357/oh-my-pi";
     tag = "v{version}";
-    frozen = true;
-    exclude_follow = ["*"];
     group = "desktop";
   };
 
@@ -26,6 +23,7 @@
 
     programs.omp = {
       enable = true;
+      package = lib.mkDefault pkgs.omp;
 
       settings = {
         startup.quiet = true;

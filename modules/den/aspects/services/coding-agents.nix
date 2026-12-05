@@ -29,7 +29,7 @@ in {
 
     devPorts = "20000:20999";
 
-    ompPkg = inputs.omp.packages.${pkgs.stdenv.hostPlatform.system}.default;
+    ompPkg = pkgs.omp;
 
     ompWrapper = pkgs.writeShellApplication {
       name = "omp";
