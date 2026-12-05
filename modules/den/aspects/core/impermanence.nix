@@ -71,9 +71,9 @@ in {
               done
               btrfs subvolume delete "$1"
           }
-          # -mindepth 1 is load-bearing: without it old_roots/ matches itself after 30 days, and deleting it
+          # -mindepth 1 is load-bearing: without it old_roots/ matches itself after 4 days, and deleting it
           # fails after root was moved aside and before the new one exists, leaving nothing to boot.
-          for i in $(find /btrfs_tmp/old_roots/ -mindepth 1 -maxdepth 1 -mtime +30); do
+          for i in $(find /btrfs_tmp/old_roots/ -mindepth 1 -maxdepth 1 -mmin +$((4 * 24 * 60))); do
               delete_subvolumes_recursively "$i"
           done
           btrfs subvolume create /btrfs_tmp/root
