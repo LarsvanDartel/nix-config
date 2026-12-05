@@ -288,6 +288,9 @@
               User = user;
               Group = "media";
               ExecStart = "${pkgs.python3}/bin/python ${script}";
+              # Oneshot units count SIGTERM as failure; here it only comes from a deliberate stop or shutdown,
+              # which must not page via notify-failure.
+              SuccessExitStatus = "SIGTERM";
 
               # Read as root by systemd, so no access to the arr state dirs.
               # One per arr, not per library: sonarr owns both shows and anime.
