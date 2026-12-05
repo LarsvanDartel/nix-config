@@ -1230,13 +1230,13 @@ in {
         name = "netbird-proxy-address";
         runtimeInputs = with pkgs; [sqlite coreutils];
         text = ''
-          # Embedded proxy peers are hidden from the API. Newest session wins: a dead proxy's
-          # ephemeral peer can stay marked connected indefinitely.
+          # Embedded proxy peers are hidden from the API; since management 0.83 liveness is peer_connections.instance_id.
+          # Newest session wins: a dead proxy's ephemeral peer can stay marked connected indefinitely.
           addr="$(sqlite3 -readonly -cmd '.timeout 10000' \
             'file:/var/lib/netbird-mgmt/data/store.db?mode=ro' \
-            "SELECT trim(ip, '\"') FROM peers
-             WHERE proxy_meta_embedded = 1 AND proxy_meta_cluster = '${cfg.baseDomain}' AND peer_status_connected = 1
-             ORDER BY peer_status_session_started_at DESC LIMIT 1")"
+            "SELECT trim(p.ip, '\"') FROM peers p JOIN peer_connections c ON c.peer_id = p.id
+             WHERE p.proxy_meta_embedded = 1 AND p.proxy_meta_cluster = '${cfg.baseDomain}' AND c.instance_id IS NOT NULL
+             ORDER BY c.session_started_at DESC LIMIT 1")"
 
           cd ${proxyAddressDir}
           if [[ -z $addr ]]; then
