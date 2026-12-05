@@ -1,4 +1,4 @@
-# home.nvim — neovim from launchpad with the fleet theme, wayland clipboard and minuet.
+# home.nvim — neovim from launchpad with the fleet theme and wayland clipboard.
 {
   inputs,
   cosmosStyling,
@@ -22,13 +22,6 @@
           };
 
           waylandSupport = settings.wayland;
-
-          launchpad.minuet = {
-            inherit (settings.minuet) enable;
-            # Cross-host literal: den cannot read endeavour's config, so this
-            # must track cosmos.services.ollama there.
-            endpoint = "http://endeavour.nb.lvdar.nl:11434/v1/completions";
-          };
         }
       ];
     }).config.build.package;
@@ -58,7 +51,6 @@ in {
   in {
     options.cosmos.cli.programs.nvim = {
       wayland = mkEnableOption "wayland clipboard support in nvim";
-      minuet.enable = mkEnableOption "LLM completion via minuet against endeavour's ollama";
     };
 
     config = {

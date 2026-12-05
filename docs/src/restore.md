@@ -103,8 +103,9 @@ librechat,nixos,radicale,suwayomi-server}`, `/persist/var/db/mongodb`,
 - **NetBird is not backed up** on endeavour (`/persist/var/lib/netbird`).
   Re-enrol with a setup key from sops; the peer will get a new identity.
 - Not backed up and not meant to be: jellyfin metadata, prometheus, loki, attic's
-  NARs (`/tank/atticd`), spindle checkouts, ollama models, suwayomi downloads.
-  All re-derive.
+  NARs (`/fast/atticd`), downloads in progress (`/tank/media/usenet`), spindle
+  checkouts, suwayomi downloads. All re-derive. Both of the first two live on the
+  NVMe pool `fast`, which has no redundancy: if it dies, recreate it as in [Hosts](hosts.md#endeavour).
 - **attic's index is in that Postgres dump** but its NARs are not: after the
   replay, empty it while keeping the `cache` row, which holds the signing
   keypair: `psql -d atticd -c 'TRUNCATE object, nar, chunkref, chunk'`.

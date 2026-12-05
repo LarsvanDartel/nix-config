@@ -1,4 +1,4 @@
-# endeavour — x86_64 media and services server (Dell Precision R7910: Xeon, Tesla P100 compute, Arc A310 transcode).
+# endeavour — x86_64 media and services server (Dell Precision R7910: Xeon, Arc A310 transcode, NVMe scratch pool).
 {
   den,
   inputs,
@@ -127,7 +127,7 @@ in {
       services.minecraft
       services.minecraft.control
       services.minecraft.packs
-      services.ollama.librechat
+      services.librechat
       services.taskchampion
       services.vaultwarden
       services.domjudge
@@ -143,7 +143,7 @@ in {
       pkgs,
       ...
     }: let
-      # By PCI slot, not renderD12x: probe order can hand renderD128 to the Tesla and silently break VAAPI.
+      # By PCI slot, not renderD12x: render node numbers follow probe order and can move between boots.
       arcRenderNode = "/dev/dri/by-path/pci-0000:07:00.0-render";
     in {
       imports = [
@@ -155,7 +155,6 @@ in {
           facter.detected.graphics.enable = false;
         }
         inputs.nixos-hardware.nixosModules.common-cpu-intel
-        inputs.nixos-hardware.nixosModules.common-gpu-nvidia
         inputs.disko.nixosModules.disko
         ./_hw/endeavour/disko.nix
       ];
@@ -175,24 +174,6 @@ in {
       cosmos.services.attic.client.watchStore.enable = true;
 
       cosmos.services.tino.accentColour = "red";
-
-      # See services/ollama.nix for the package override (stock ollama-cuda
-      # silently runs on CPU). The 14B pair are ~9 G each: one resident at a time.
-      cosmos.services.ollama = {
-        models = [
-          "qwen3:14b"
-          "qwen2.5-coder:14b"
-          "llama3.1:8b"
-
-          # Inline completion: 14B (12.5 tok/s) is too slow; 3B (~2 G) fits
-          # beside a resident 14B and shares the FIM template.
-          "qwen2.5-coder:3b"
-        ];
-
-        # Accepted risk: ollama has no auth, so every mesh peer gets GPU use. gaia publishes
-        # nothing on 11434 and the port opens on the NetBird interface only.
-        meshExposed = true;
-      };
 
       # Whitelist UUIDs from world/players/data; the UUID is the identity,
       # the name a mutable label.
@@ -243,9 +224,8 @@ in {
       cosmos.networking.edgeTerminated = true;
 
       cosmos.services = {
-        attic.dataDir = "/tank/atticd";
+        attic.dataDir = "/fast/atticd";
         loki.dataDir = "/tank/monitoring/loki";
-        ollama.modelsDir = "/tank/ollama/models";
 
         # Credentials are sops secrets — see docs/src/restore.md.
         restic.repository = "sftp:u649268@u649268.your-storagebox.de:/endeavour";
@@ -274,7 +254,7 @@ in {
         # Holds the PLC rotation key that proves control of the DID.
         "/persist/var/lib/pds"
         "/persist/var/lib/opencloud"
-        # LibreChat (MongoDB + uploads); models are re-downloadable.
+        # LibreChat (MongoDB + uploads).
         "/persist/var/lib/librechat"
         "/persist/var/db/mongodb"
         # typstnique's leaderboard.
@@ -323,26 +303,6 @@ in {
       };
 
       hardware = {
-        nvidia = {
-          modesetting.enable = true;
-          open = false;
-          powerManagement.enable = true;
-          nvidiaPersistenced = true;
-
-          package = config.boot.kernelPackages.nvidiaPackages.mkDriver {
-            version = "580.126.18";
-            sha256_64bit = "sha256-p3gbLhwtZcZYCRTHbnntRU0ClF34RxHAMwcKCSqatJ0=";
-            sha256_aarch64 = lib.fakeSha256;
-            openSha256 = lib.fakeSha256;
-            settingsSha256 = "sha256-QMx4rUPEGp/8Mc+Bd8UmIet/Qr0GY8bnT/oDN8GAoEI=";
-            persistencedSha256 = "sha256-ZBfPZyQKW9SkVdJ5cy0cxGap2oc7kyYRDOeM0XyfHfI=";
-          };
-
-          prime = {
-            intelBusId = "PCI:7@0:0:0";
-            nvidiaBusId = "PCI:3@0:0:0";
-          };
-        };
         intelgpu = {
           # i915, not xe: xe declines DG2 without force_probe and leaves the Arc to a udev race.
           # i915 loads in stage 1 and claims the card.
@@ -362,7 +322,7 @@ in {
         '';
         supportedFilesystems = ["vfat" "zfs"];
         zfs = {
-          extraPools = ["tank"];
+          extraPools = ["tank" "fast"];
           forceImportRoot = false;
         };
       };
@@ -523,10 +483,6 @@ in {
         minSpeed = 5;
         curve = 5.0;
         ignoreDevices = ["loc"];
-        nvidia-smi = {
-          enable = true;
-          maxTemp = 105;
-        };
       };
 
       systemd.services."zfs-decode-key" = {

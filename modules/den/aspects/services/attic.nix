@@ -196,13 +196,13 @@
           type = path;
           example = "/srv/atticd";
           description = ''
-            NAR storage, on the array. See the header for why it is not
-            persisted.
+            NAR storage, on a ZFS dataset of its own. See the header for why it
+            is not persisted.
 
             This is the one thing here that grows without a bound anyone chose:
             it holds every path every host has ever pushed, until garbage
-            collection expires it. That is the whole argument for /tank over
-            the SSD.
+            collection expires it. That is the whole argument against the
+            system SSD.
           '';
         };
 
@@ -221,7 +221,7 @@
 
             Matched roughly to core/nix.nix's 30-day GC horizon plus slack: a
             cache that expires paths sooner than clients stop asking for them
-            is a cache that misses, and the array has room.
+            is a cache that misses, and the pool has room.
           '';
         };
       };
@@ -279,8 +279,8 @@
               path = cfg.dataDir;
             };
 
-            # 16x upstream's sizes: every chunk costs a DB transaction and a sync write,
-            # and /tank (raidz1 HDDs, no SLOG) manages only ~2.3 chunks/s.
+            # 16x upstream's sizes: every chunk costs a DB transaction and a sync write;
+            # on endeavour's raidz1 HDDs (no SLOG) that capped ingest at ~2.3 chunks/s.
             chunking = {
               nar-size-threshold = 33554432; # 32 MiB
               min-size = 262144; # 256 KiB
@@ -319,7 +319,7 @@
           # DynamicUser+StateDirectory hits the /var/lib/private EBUSY trap under impermanence.
           DynamicUser = lib.mkForce false;
 
-          # PrivateUsers hides the static UID from the files it owns on /tank.
+          # PrivateUsers hides the static UID from the files it owns in dataDir.
           PrivateUsers = lib.mkForce false;
 
           # dataDir must be its own dataset (hosts/_hw/endeavour/disko.nix); unmounted,
@@ -333,7 +333,7 @@
                   echo "${cfg.dataDir} is not a mount point — refusing to start." >&2
                   echo "Chunks would land on the pool root with the wrong" >&2
                   echo "recordsize and sync settings. Create it with:" >&2
-                  echo "  zfs create -o recordsize=1M -o sync=disabled tank/atticd" >&2
+                  echo "  zfs create -o recordsize=1M -o sync=disabled -o mountpoint=${cfg.dataDir} <pool>/atticd" >&2
                   exit 1
                 fi
               '';
