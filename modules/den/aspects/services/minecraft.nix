@@ -138,9 +138,8 @@
 
             The array's weakness, random-read latency, barely applies: the
             working set is the handful of loaded region files, this host has
-            64 GiB of ARC and a 500 GB L2ARC in front of the spindles, and
-            saves are periodic batched writes rather than a random-write
-            stream.
+            64 GiB of ARC in front of the spindles, and saves are periodic
+            batched writes rather than a random-write stream.
 
             Deliberately NOT added to cosmos.system.impermanence.persist —
             /tank is a ZFS pool outside the persist layer, and an entry there

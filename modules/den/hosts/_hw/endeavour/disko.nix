@@ -82,7 +82,6 @@
       data5 = mkZfsDevice "/dev/disk/by-id/wwn-0x5000c500a0273f2b";
 
       spare = mkZfsDevice "/dev/disk/by-id/wwn-0x5000cca02f3cabb0";
-      cache = mkZfsDevice "/dev/disk/by-id/wwn-0x50014ee65bf3c65a";
     };
 
     zpool = {
@@ -102,7 +101,6 @@
               }
             ];
             spare = ["spare"];
-            cache = ["cache"];
           };
         };
         rootFsOptions = {
