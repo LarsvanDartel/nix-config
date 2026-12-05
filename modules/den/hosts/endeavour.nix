@@ -458,7 +458,11 @@ in {
             vpn.enable = true;
             secretFiles = [config.sops.secrets."keys/eweka".path];
             extraSettings = {
-              misc.host_whitelist = "${config.networking.hostName}, sabnzbd.lvdar.nl";
+              misc = {
+                host_whitelist = "${config.networking.hostName}, sabnzbd.lvdar.nl";
+                # Pause downloading below this: a REMUX batch once filled the pool and wedged every import.
+                download_free = "150G";
+              };
               servers.eweka = {
                 displayname = "Eweka";
                 name = "Eweka News Server";
