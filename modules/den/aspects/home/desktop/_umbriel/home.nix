@@ -174,15 +174,15 @@
     output = {
       "eDP-1" = {
         scale = 1.0;
-        position = [1920 0];
+        position = [0 0];
       };
       "Samsung Electric Company S24F350 H4ZJ601490" = {
         scale = 1.0;
-        position = [0 120];
+        position = [1920 120];
       };
       "Samsung Electric Company S24R35x H4TN203183" = {
         scale = 1.0;
-        position = [1920 (-1080)];
+        position = [0 (-1080)];
       };
     };
 

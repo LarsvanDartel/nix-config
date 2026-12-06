@@ -81,7 +81,7 @@
           scale = 1;
           position = _: {
             props = {
-              x = 1920;
+              x = 0;
               y = 0;
             };
           };
@@ -90,7 +90,7 @@
           scale = 1;
           position = _: {
             props = {
-              x = 0;
+              x = 1920;
               y = 120;
             };
           };
@@ -99,7 +99,7 @@
           scale = 1;
           position = _: {
             props = {
-              x = 1920;
+              x = 0;
               y = -1080;
             };
           };
