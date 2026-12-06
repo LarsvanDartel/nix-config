@@ -8,6 +8,8 @@
     inherit (lib.meta) getExe;
   in {
     cosmos.system.impermanence.persist.directories = [".cache/spotify-player"];
+    # librespot only creates credentials.json as 0600; older builds left it world-readable.
+    systemd.user.tmpfiles.rules = ["z %h/.cache/spotify-player/credentials.json 0600 - - -"];
 
     programs.spotify-player = {
       enable = true;
