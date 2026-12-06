@@ -12,6 +12,7 @@
     programs.spotify-player = {
       enable = true;
       package = pkgs.spotify-player;
+      settings.client_id = "04d25548b8384eac9a34d6bef80bd753";
     };
 
     xdg.desktopEntries.spotify-player = {
