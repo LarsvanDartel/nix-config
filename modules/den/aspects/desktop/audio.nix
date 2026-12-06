@@ -12,7 +12,16 @@
       alsa.enable = true;
       alsa.support32Bit = true;
       pulse.enable = true;
-      wireplumber.enable = true;
+      wireplumber = {
+        enable = true;
+        # Once PipeWire writes the Wave:1's mute switch back, the button only toggles the LED and the mic stays muted.
+        extraConfig."51-elgato-wave1-soft-mixer"."monitor.alsa.rules" = [
+          {
+            matches = [{"device.name" = "~alsa_card.usb-Elgato_Systems_Elgato_Wave_1.*";}];
+            actions.update-props."api.alsa.soft-mixer" = true;
+          }
+        ];
+      };
       # The module exits the whole daemon when Xwayland's display goes away, killing all outputs.
       extraConfig.pipewire."10-no-x11-bell"."context.properties"."module.x11.bell" = false;
     };
