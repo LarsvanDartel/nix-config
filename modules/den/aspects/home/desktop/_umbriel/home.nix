@@ -186,6 +186,12 @@
       };
     };
 
+    # niri drops the closed panel by itself; Umbriel needs it spelled out.
+    events = {
+      lid_close = "${umbriel} msg output-disable eDP-1";
+      lid_open = "${umbriel} msg output-enable eDP-1";
+    };
+
     # As niri's layout: new columns at half width, Mod+R cycling 1/3, 1/2, 2/3.
     layout = {
       extent_presets = [0.333 0.5 0.667];
