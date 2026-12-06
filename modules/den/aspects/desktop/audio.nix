@@ -1,5 +1,9 @@
 # desktop.audio — pipewire stack.
 {...}: {
+  den.aspects.desktop.audio.provides.to-users.homeManager.cosmos.system.impermanence.persist.directories = [
+    ".local/state/wireplumber"
+  ];
+
   den.aspects.desktop.audio.nixos = {pkgs, ...}: {
     services.pulseaudio.enable = false;
     security.rtkit.enable = true;
