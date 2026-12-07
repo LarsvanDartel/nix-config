@@ -300,8 +300,14 @@ in {
         restartTriggers = [cfg.client.dnsResolverAddress];
 
         environment =
-          lib.mkIf config.services.displayManager.enable
-          {XDG_CURRENT_DESKTOP = "netbird-has-a-browser";};
+          lib.warnIf (lib.versionAtLeast config.services.netbird.package.version "0.85.0") ''
+            modules/den/aspects/services/netbird.nix: netbird ${config.services.netbird.package.version} has ML-KEM,
+            the post-quantum WireGuard PSK. Add NB_ENABLE_PQ_MLKEM = "true" to this environment
+            (permissive: strict cuts off panther until its app has ML-KEM), deploy every host, check
+            `netbird status -d` shows "Quantum resistance: true" between fleet peers, then delete this guard.
+          ''
+          (lib.mkIf config.services.displayManager.enable
+            {XDG_CURRENT_DESKTOP = "netbird-has-a-browser";});
       };
 
       # The agent can silently drop the policy rules from netbird-acl-input-rules, leaving only
