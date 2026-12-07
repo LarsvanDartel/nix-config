@@ -1,11 +1,36 @@
-# desktop.tablet — convertible support: auto-rotation, hidden wvkbd, lisgd edge gestures, tablet dock.
+# desktop.tablet — convertible support: tablet-mode auto-rotation, focus-following wvkbd, lisgd edge gestures, tablet dock.
 {...}: {
   den.aspects.desktop.tablet = {
-    nixos = {pkgs, ...}: {
+    nixos = {
+      lib,
+      pkgs,
+      ...
+    }: {
+      # Started and stopped by niri's switch-events (desktop/_niri/system.nix), so it rotates only folded.
+      imports = [{systemd.user.services.iio-niri.wantedBy = lib.mkForce [];}];
+
       hardware.sensor.iio.enable = true;
       services.iio-niri = {
         enable = true;
         extraArgs = ["--monitor" "eDP-1"];
+      };
+
+      # Neither compositor exposes the switch state and libinput needs /dev/input, hence root.
+      # Read by wvkbd's start below and by Umbriel's tablet-mode.path (home/desktop/_umbriel/home.nix).
+      systemd.services.tablet-mode-switch = {
+        description = "Record the tablet-mode switch in /run/tablet-mode";
+        wantedBy = ["multi-user.target"];
+        # libinput reports a switch already on when it starts, never one that is off.
+        script = ''
+          echo 0 >/run/tablet-mode
+          ${lib.getExe' pkgs.libinput "libinput"} debug-events | while read -r line; do
+            case "$line" in
+              *"switch tablet-mode state 1"*) echo 1 >/run/tablet-mode ;;
+              *"switch tablet-mode state 0"*) echo 0 >/run/tablet-mode ;;
+            esac
+          done
+        '';
+        serviceConfig.Restart = "always";
       };
 
       # lisgd reads the touchscreen itself. uaccess must be tagged before 73-seat-late.rules;
@@ -49,8 +74,17 @@
       gestureArgs = lib.concatMapStringsSep " " (g: "-g ${lib.escapeShellArg g}") gestures;
 
       wvkbd = pkgs.wvkbd.overrideAttrs (old: {
-        patches = (old.patches or []) ++ [./_wvkbd-dvorak-hide.patch];
+        patches = (old.patches or []) ++ [./_wvkbd-dvorak-hide.patch ./_wvkbd-im-follow.patch];
       });
+
+      # Shows on a focused text field only while folded; the switch hooks send 35 (resume) and 36 (pause, hide).
+      # A signal that lands before wvkbd listens kills it, and the restart reads the state here.
+      wvkbd-tablet = pkgs.writeShellScript "wvkbd-tablet" ''
+        follow=--auto-paused
+        [[ $(cat /run/tablet-mode 2>/dev/null) == 1 ]] && follow=--auto
+        # Heights in px at scale 1 (desktop/_niri/system.nix): about a quarter of the panel either way round.
+        exec ${wvkbd}/bin/wvkbd-mobintl --hidden "$follow" -L 280 -H 450
+      '';
 
       lisgd-niri = pkgs.writeShellApplication {
         name = "lisgd-niri";
@@ -106,14 +140,12 @@
       systemd.user.services = {
         wvkbd = {
           Unit = {
-            Description = "wvkbd on-screen keyboard (shown in tablet mode)";
+            Description = "wvkbd on-screen keyboard (follows text focus in tablet mode)";
             PartOf = ["graphical-session.target"];
             After = ["graphical-session.target"];
           };
           Service = {
-            # Heights in px at scale 1 (desktop/_niri/system.nix): about a quarter
-            # of the panel either way round.
-            ExecStart = "${wvkbd}/bin/wvkbd-mobintl --hidden -L 280 -H 450";
+            ExecStart = "${wvkbd-tablet}";
             Restart = "on-failure";
           };
           Install.WantedBy = ["graphical-session.target"];

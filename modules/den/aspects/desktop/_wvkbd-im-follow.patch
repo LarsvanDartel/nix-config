@@ -1,0 +1,88 @@
+# wvkbd-im-follow.patch — wvkbd: --auto-paused, and SIGRTMIN+1/+2 to resume or pause focus-following (desktop.tablet).
+
+--- a/main.c
++++ b/main.c
+@@ -74,6 +74,9 @@
+ static int rounding = DEFAULT_ROUNDING;
+ static bool hidden = false;
+ static bool im_auto = false;
++// Follow input-method activation; SIGRTMIN+1 resumes, SIGRTMIN+2 pauses and hides.
++static bool im_follow = false;
++static bool im_active = false, im_pending = false;
+ static uint32_t custom_width = 0;
+ static double width_ratio = 1.0;
+ static enum { DOCK_FULL = 0, DOCK_LEFT = 1, DOCK_RIGHT = 2 } dock_mode = DOCK_FULL;
+@@ -524,13 +527,13 @@
+ void
+ im_activate(void *data, struct zwp_input_method_v2 *zwp_input_method_v2)
+ {
+-    show();
++    im_pending = true;
+ }
+ 
+ void
+ im_deactivate(void *data, struct zwp_input_method_v2 *zwp_input_method_v2)
+ {
+-    hide();
++    im_pending = false;
+ }
+ 
+ void
+@@ -552,6 +555,16 @@
+ void
+ im_done(void *data, struct zwp_input_method_v2 *zwp_input_method_v2)
+ {
++    // Only transitions count: resuming over an already focused field leaves the keyboard alone.
++    if (im_pending == im_active)
++        return;
++    im_active = im_pending;
++    if (!im_follow)
++        return;
++    if (im_active)
++        show();
++    else
++        hide();
+ }
+ 
+ void
+@@ -688,6 +701,7 @@
+         stderr,
+         "  --alpha [int]          - Set alpha value for all colors [0-255]\n");
+     fprintf(stderr, "  --auto                 - Automatically toggle visibility based on focus\n");
++    fprintf(stderr, "  --auto-paused          - As --auto, but paused until SIGRTMIN+1\n");
+     fprintf(stderr, "  --bg [rrggbb|aa]       - Set color of background\n");
+     fprintf(stderr, "  --fg [rrggbb|aa]       - Set color of keys\n");
+     fprintf(stderr, "  --fg-sp [rrggbb|aa]    - Set color of special keys\n");
+@@ -1110,6 +1124,10 @@
+         } else if ((!strcmp(argv[i], "-auto")) ||
+                    (!strcmp(argv[i], "--auto"))) {
+             im_auto = true;
++            im_follow = true;
++        } else if ((!strcmp(argv[i], "-auto-paused")) ||
++                   (!strcmp(argv[i], "--auto-paused"))) {
++            im_auto = true;
+         } else if ((!strcmp(argv[i], "-wayland-layer")) ||
+                    (!strcmp(argv[i], "--wayland-layer"))) {
+             if (i >= argc - 1) {
+@@ -1287,6 +1305,8 @@
+     sigaddset(&signal_mask, SIGUSR1);
+     sigaddset(&signal_mask, SIGUSR2);
+     sigaddset(&signal_mask, SIGRTMIN);
++    sigaddset(&signal_mask, SIGRTMIN + 1);
++    sigaddset(&signal_mask, SIGRTMIN + 2);
+     sigaddset(&signal_mask, SIGPIPE);
+     if (sigprocmask(SIG_BLOCK, &signal_mask, NULL) == -1) {
+         die("Failed to disable handled signals: %d\n", errno);
+@@ -1321,6 +1341,12 @@
+                 show();
+             else if (si.ssi_signo == SIGRTMIN)
+                 toggle_visibility();
++            else if (si.ssi_signo == SIGRTMIN + 1)
++                im_follow = true;
++            else if (si.ssi_signo == SIGRTMIN + 2) {
++                im_follow = false;
++                hide();
++            }
+             else if (si.ssi_signo == SIGPIPE)
+                 pipewarn();
+         }

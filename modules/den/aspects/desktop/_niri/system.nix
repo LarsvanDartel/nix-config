@@ -106,11 +106,11 @@
         };
       };
 
-      # wvkbd runs hidden (desktop.tablet): SIGUSR2 shows, SIGUSR1 hides; the dock follows it.
-      # switch-events only take argv `spawn`.
+      # Tablet mode (desktop.tablet): wvkbd follows text focus (signal 35 resumes, 36 pauses and hides),
+      # iio-niri rotates, the dock shows. switch-events only take argv `spawn`.
       switch-events = {
-        tablet-mode-on.spawn = ["sh" "-c" "pkill -USR2 -x wvkbd-mobintl; ${noctalia "dock-show"}"];
-        tablet-mode-off.spawn = ["sh" "-c" "pkill -USR1 -x wvkbd-mobintl; ${noctalia "dock-hide"}"];
+        tablet-mode-on.spawn = ["sh" "-c" "pkill --signal 35 -x wvkbd-mobintl; systemctl --user start iio-niri.service; ${noctalia "dock-show"}"];
+        tablet-mode-off.spawn = ["sh" "-c" "pkill --signal 36 -x wvkbd-mobintl; systemctl --user stop iio-niri.service; niri msg output eDP-1 transform normal; ${noctalia "dock-hide"}"];
       };
 
       layout = {

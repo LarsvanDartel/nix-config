@@ -103,22 +103,25 @@
     '';
   };
 
-  # Applies /run/tablet-mode (desktop/_umbriel/system.nix) as niri's switch-events do; keep in step.
+  # Applies /run/tablet-mode (desktop/tablet.nix) as niri's switch-events do; keep in step.
   tablet-mode = pkgs.writeShellApplication {
     name = "tablet-mode";
-    runtimeInputs = [pkgs.procps];
+    runtimeInputs = [pkgs.procps pkgs.systemd pkgs.wlr-randr];
     text = ''
+      # 35 resumes wvkbd's focus-following, 36 pauses and hides it (desktop/_wvkbd-im-follow.patch).
       if [[ $(cat /run/tablet-mode 2>/dev/null) == 1 ]]; then
-        signal=USR2 dock=dock-show
+        signal=35 dock=dock-show
+        systemctl --user start umbriel-autorotate.service
       else
-        signal=USR1 dock=dock-hide
+        signal=36 dock=dock-hide
+        systemctl --user stop umbriel-autorotate.service
+        # Fails while the lid has eDP-1 off.
+        wlr-randr --output eDP-1 --transform normal || true
       fi
+      pkill --signal "$signal" -x wvkbd-mobintl || true
       # A session started folded runs this before noctalia listens.
       for _ in $(seq 20); do
-        if ${noctaliaMsg} "$dock"; then
-          pkill "-$signal" -x wvkbd-mobintl || true
-          exit 0
-        fi
+        ${noctaliaMsg} "$dock" && exit 0
         sleep 0.5
       done
       exit 1
@@ -386,6 +389,7 @@ in {
   };
 
   systemd.user.services = {
+    # Started and stopped by tablet-mode below, so it rotates only folded.
     umbriel-autorotate = {
       Unit = {
         Description = "Rotate eDP-1 from the accelerometer (Umbriel has no iio tool)";
@@ -408,7 +412,6 @@ in {
         '');
         Restart = "on-failure";
       };
-      Install.WantedBy = ["umbriel-session.target"];
     };
 
     # desktop/tablet.nix's `lisgd` is bound to niri.service, so stays off here.
@@ -429,7 +432,7 @@ in {
     # Also run at login, for a session started folded.
     tablet-mode = {
       Unit = {
-        Description = "Show or hide wvkbd and the noctalia dock per /run/tablet-mode";
+        Description = "Apply /run/tablet-mode: wvkbd focus-following, the noctalia dock, auto-rotation";
         PartOf = ["umbriel-session.target"];
         After = ["umbriel-session.target" "noctalia.service" "wvkbd.service"];
       };
