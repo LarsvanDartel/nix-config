@@ -84,6 +84,18 @@ in {
       stateDirectory = "/var/lib/traccar";
       configFilePath = "${stateDirectory}/config.xml";
 
+      # JDK 21 never offers post-quantum TLS; 25.0.5+ offers X25519MLKEM768 (JDK-8377391).
+      traccar =
+        lib.warnIf (lib.versionAtLeast pkgs.jdk_headless.version "25.0.5") ''
+          modules/den/aspects/services/traccar.nix: nixpkgs' jdk_headless is now ${pkgs.jdk_headless.version},
+          which offers post-quantum TLS; drop the jdk25_headless override.
+        ''
+        (pkgs.traccar.override {
+          jdk_headless = pkgs.jdk25_headless;
+          # jlink must be at least as new as the jmods it reads.
+          jre_minimal = pkgs.jre_minimal.override {jdkOnBuild = pkgs.buildPackages.jdk25_headless;};
+        });
+
       mapLeafs = mapAttrsRecursive (
         path: value: "<entry key='${lib.concatStringsSep "." path}'>${value}</entry>"
       );
@@ -236,9 +248,9 @@ in {
           serviceConfig = {
             User = "traccar";
             Group = "traccar";
-            WorkingDirectory = "${pkgs.traccar}";
+            WorkingDirectory = "${traccar}";
             ExecStartPre = ["${generateConfig settings secrets}/bin/traccar-generate-config"];
-            ExecStart = "${getExe pkgs.traccar} ${configFilePath}";
+            ExecStart = "${getExe traccar} ${configFilePath}";
             LockPersonality = true;
             NoNewPrivileges = true;
             PrivateDevices = true;

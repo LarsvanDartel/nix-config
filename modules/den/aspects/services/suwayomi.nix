@@ -28,8 +28,11 @@ in {
 
     cfg = config.cosmos.services.suwayomi;
 
+    # JDK 21 never offers post-quantum TLS; 25.0.5+ offers X25519MLKEM768 (JDK-8377391).
+    suwayomi = pkgs.suwayomi-server.override {jdk21_headless = pkgs.jdk25_headless;};
+
     webviewLauncher = pkgs.writeShellScript "suwayomi-server-xvfb" ''
-      exec ${pkgs.xvfb-run}/bin/xvfb-run -a ${lib.getExe pkgs.suwayomi-server} "$@"
+      exec ${pkgs.xvfb-run}/bin/xvfb-run -a ${lib.getExe suwayomi} "$@"
     '';
     webviewPackage = pkgs.buildFHSEnv (pkgs.appimageTools.defaultFhsEnvArgs
       // {
@@ -238,7 +241,10 @@ in {
       services.suwayomi-server = {
         enable = true;
         inherit (cfg) dataDir openFirewall;
-        package = mkIf cfg.webview.enable webviewPackage;
+        package =
+          if cfg.webview.enable
+          then webviewPackage
+          else suwayomi;
 
         settings.server = {
           inherit (cfg) ip port;
