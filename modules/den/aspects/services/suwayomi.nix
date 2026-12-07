@@ -229,12 +229,9 @@ in {
         };
       };
 
-      systemd.services.suwayomi-server = {
-        preStart = ''
-          mkdir -p ${cfg.dataDir}/.local/share/Tachidesk
-        '';
-        environment.JAVA_TOOL_OPTIONS = "-Xverify:none";
-      };
+      systemd.services.suwayomi-server.preStart = ''
+        mkdir -p ${cfg.dataDir}/.local/share/Tachidesk
+      '';
 
       users.users.suwayomi.extraGroups = mkIf cfg.webview.enable ["video" "render"];
 
