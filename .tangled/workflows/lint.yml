@@ -10,6 +10,10 @@ image: nixos
 # adds a guest activation step (~60 s); check nix/microvm/base.nix first.
 
 steps:
+  # The docs' topology evaluates every host, so patched pins (jellarr) must be in the guest store.
+  - name: materialize patched pins
+    command: nix-build .tack -A _patched --no-out-link
+
   # ci.nix swaps in the nix-secrets stub; -f skips flake.nix's nixConfig, hence the explicit abort-on-warn.
   # No deploy-* checks or `nix flake check`: they build every host's closure, aarch64 pioneer included.
   - name: lint and format
