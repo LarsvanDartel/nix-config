@@ -29,7 +29,10 @@
       defaultSopsFile = "${sopsFolder}/${config.networking.hostName}/secrets.yaml";
       validateSopsFiles = false;
 
-      age.sshKeyPaths = ["${optionalString active "/persist"}/etc/ssh/ssh_host_ed25519_key"];
+      # Post-quantum identity (age-keygen -pq). sshKeyPaths stays empty: sops-nix defaults it to the
+      # ed25519 host key, a classical recipient.
+      age.keyFile = "${optionalString active "/persist"}/etc/sops-nix/key.txt";
+      age.sshKeyPaths = [];
 
       secrets = {
         "keys/age" = {

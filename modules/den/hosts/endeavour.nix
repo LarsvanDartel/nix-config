@@ -265,7 +265,7 @@ in {
         # vaultwarden's nightly sqlite .backup; the live DB is not copied.
         "/persist/var/backup/vaultwarden"
         "/persist/home"
-        # The ssh host key decrypts sops, incl. keys/zfs/tank: without it
+        # The sops age key (etc/sops-nix) decrypts keys/zfs/tank: without it
         # nothing else (including /tank) is restorable.
         "/persist/etc"
         # uid/gid map, so restored files keep their owners.

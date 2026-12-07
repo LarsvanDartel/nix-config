@@ -10,14 +10,14 @@ are two age keys that can open endeavour's secrets:
 
 | key | where it lives | decrypted by |
 |---|---|---|
-| `endeavour` host key | `/persist/etc/ssh/ssh_host_ed25519_key` | itself |
-| `lvdar` user key | `~/.config/sops/age/keys.txt` on voyager — a **symlink to `/run/secrets/keys/age`** | voyager's host key |
+| `endeavour` host age key | `/persist/etc/sops-nix/key.txt` | itself |
+| `lvdar` user key | `~/.config/sops/age/keys.txt` on voyager — a **symlink to `/run/secrets/keys/age`** | voyager's host age key |
 
 `.sops.yaml` puts `&lvdar` on every creation rule, so the user key opens
 everything. But it is itself a secret, so it only exists while voyager does. And
 **voyager has no backup at all.**
 
-That produces a loop. To restore endeavour you need its host key. The host key is
+That produces a loop. To restore endeavour you need its host age key. That key is
 in the restic repository. Opening the repository needs `keys/stardust/password`
 and `keys/stardust/ssh-key` — both sops secrets, i.e. both behind one of the two
 keys above.
@@ -52,7 +52,7 @@ can prune either. Treat the repository as recoverable-from, not tamper-proof.
 
 Order matters. Steps 1 and 2 unlock everything else.
 
-### 1. The host key first
+### 1. The host keys first
 
 ```bash
 export RESTIC_REPOSITORY='sftp:u649268@u649268.your-storagebox.de:/endeavour'
@@ -64,15 +64,15 @@ restic snapshots
 restic restore latest --target /mnt/restore --include /persist/etc
 ```
 
-`/persist/etc` is ~20 KB and holds `ssh/ssh_host_ed25519_key` (the sops key),
-`machine-id`, and `opencloud/opencloud.yaml`. Put the host key back at
-`/persist/etc/ssh/` on the rebuilt machine before anything else — with it, the
-machine can decrypt its own secrets and the rest is mechanical.
+`/persist/etc` is ~20 KB and holds `sops-nix/key.txt` (the sops key),
+`ssh/ssh_host_ed25519_key`, `machine-id`, and `opencloud/opencloud.yaml`. Put
+`sops-nix/` and `ssh/` back under `/persist/etc/` on the rebuilt machine before
+anything else — with them, the machine can decrypt its own secrets and the rest is mechanical.
 
 ### 2. Unlock the pool
 
 `keys/zfs/tank` is base64 in sops; `hosts/endeavour.nix` decodes it to
-`/run/keys/zfs-tank.key` at boot. With the host key in place that happens on its
+`/run/keys/zfs-tank.key` at boot. With the age key in place that happens on its
 own. To do it by hand:
 
 ```bash
@@ -158,15 +158,15 @@ Cheap test, no VM, run it periodically:
 
 ```bash
 restic restore latest --target /tmp/restore-test \
-  --include /persist/etc/ssh --include /persist/var/lib/nixos
-test -s /tmp/restore-test/persist/etc/ssh/ssh_host_ed25519_key && echo "key present"
+  --include /persist/etc/sops-nix --include /persist/var/lib/nixos
+test -s /tmp/restore-test/persist/etc/sops-nix/key.txt && echo "key present"
 ```
 
 Then prove the key actually decrypts something — this is the step that validates
 the whole chain, not just that files came back:
 
 ```bash
-SOPS_AGE_KEY="$(ssh-to-age -private-key -i /tmp/restore-test/persist/etc/ssh/ssh_host_ed25519_key)" \
+SOPS_AGE_KEY_FILE=/tmp/restore-test/persist/etc/sops-nix/key.txt \
   sops -d --extract '["keys"]["zfs"]["tank"]' ~/nix-secrets/hosts/endeavour/secrets.yaml >/dev/null \
   && echo "chain intact"
 rm -rf /tmp/restore-test

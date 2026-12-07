@@ -5,7 +5,7 @@ usage() {
   cat >&2 <<'EOF'
 usage:
   install-host keygen <host> <dir>
-  install-host install <host> <target> --host-key FILE [--port N] [--copy-persist]
+  install-host install <host> <target> --host-key FILE --age-key FILE [--port N] [--copy-persist]
                        [--exclude-from FILE] [--no-fido2] [--no-reboot]
 EOF
   exit 2
@@ -19,8 +19,8 @@ die() {
 next_steps() {
   cat <<EOF
 next steps (docs/src/install.md, "New host"), in ~/nix-secrets:
-  1. .sops.yaml: add the recipient as &$1 and put *$1 on the creation rules
-     for hosts/$1/ and hosts/common/
+  1. .sops.yaml: add the recipient (age-key.pub) as &$1 and put *$1 on the
+     creation rules for hosts/$1/ and hosts/common/
   2. create hosts/$1/secrets.yaml: nix run nixpkgs#sops -- hosts/$1/secrets.yaml
   3. nix run nixpkgs#sops -- updatekeys hosts/$1/secrets.yaml hosts/common/secrets.yaml
   4. commit and push nix-secrets, then in nix-config: nix run .#write-tack -- nix-secrets
@@ -30,14 +30,15 @@ EOF
 keygen() {
   [ $# -eq 2 ] || usage
   local host=$1 dir=$2
-  local key="$dir/ssh_host_ed25519_key"
+  local key="$dir/ssh_host_ed25519_key" ageKey="$dir/age-key.txt"
   [ -e "$key" ] && die "$key exists; refusing to overwrite a host key"
+  [ -e "$ageKey" ] && die "$ageKey exists; refusing to overwrite a sops key"
   mkdir -p "$dir"
   chmod 700 "$dir"
   ssh-keygen -q -t ed25519 -N "" -C "$host.local" -f "$key"
-  local recipient
-  recipient=$(ssh-to-age <"$key.pub")
-  echo "age recipient (add to ~/nix-secrets/.sops.yaml): $recipient"
+  age-keygen -pq -o "$ageKey" 2>/dev/null
+  age-keygen -y "$ageKey" >"$ageKey.pub"
+  echo "age recipient (add to ~/nix-secrets/.sops.yaml): $ageKey.pub"
   echo "sshHostKey for den.hosts.<sys>.$host: $(cut -d' ' -f1,2 "$key.pub")"
   echo
   next_steps "$host"
@@ -47,12 +48,17 @@ install_host() {
   [ $# -ge 2 ] || usage
   local host=$1 target=$2
   shift 2
-  local hostKey="" port=22 copyPersist=0 excludeFrom="" fido2=1 reboot=1
+  local hostKey="" ageKey="" port=22 copyPersist=0 excludeFrom="" fido2=1 reboot=1
   while [ $# -gt 0 ]; do
     case $1 in
     --host-key)
       [ $# -ge 2 ] || usage
       hostKey=$2
+      shift 2
+      ;;
+    --age-key)
+      [ $# -ge 2 ] || usage
+      ageKey=$2
       shift 2
       ;;
     --port)
@@ -80,9 +86,11 @@ install_host() {
     *) usage ;;
     esac
   done
-  [ -n "$hostKey" ] || usage
+  [ -n "$hostKey" ] && [ -n "$ageKey" ] || usage
   [ -r "$hostKey" ] || die "cannot read host key $hostKey"
+  [ -r "$ageKey" ] || die "cannot read age key $ageKey"
   hostKey=$(realpath "$hostKey")
+  ageKey=$(realpath "$ageKey")
   if [ -n "$excludeFrom" ]; then
     [ "$copyPersist" = 1 ] || die "--exclude-from only applies with --copy-persist"
     [ -r "$excludeFrom" ] || die "cannot read $excludeFrom"
@@ -110,11 +118,13 @@ install_host() {
   cfg() {
     nix eval --json "$root#nixosConfigurations.$host.config.$1" ${2:+--apply "$2"}
   }
-  local name keyPath impermanent luks swaps resumeDevice
+  local name keyPath ageKeyPath impermanent luks swaps resumeDevice
   name=$(cfg networking.hostName) || die "evaluating $host failed (see above)"
   [ "$(jq -r . <<<"$name")" = "$host" ] || die "nixosConfigurations.$host has hostName $name"
-  keyPath=$(cfg sops.age.sshKeyPaths 'builtins.head') || die "evaluating $host failed"
+  keyPath=$(cfg services.openssh.hostKeys 'ks: (builtins.head ks).path') || die "evaluating $host failed"
   keyPath=$(jq -r . <<<"$keyPath")
+  ageKeyPath=$(cfg sops.age.keyFile) || die "evaluating $host failed"
+  ageKeyPath=$(jq -r . <<<"$ageKeyPath")
   impermanent=$(cfg cosmos.system.impermanence.active) || die "evaluating $host failed"
   luks=$(cfg boot.initrd.luks.devices 'builtins.mapAttrs (_: d: {inherit (d) device crypttabExtraOpts;})') ||
     die "evaluating $host failed"
@@ -123,17 +133,16 @@ install_host() {
   resumeDevice=$(jq -r . <<<"$resumeDevice")
 
   # The installed host must be able to decrypt its secrets on first boot.
-  local secrets age recipient f
+  local secrets recipient f
   secrets=$(nix eval --raw --impure --expr "(import $root/.tack).nix-secrets.outPath") || die "fetching the nix-secrets pin failed"
-  age=$(ssh-to-age -private-key -i "$hostKey") || die "ssh-to-age failed on $hostKey"
-  recipient=$(ssh-keygen -y -f "$hostKey" | ssh-to-age)
+  recipient=$(age-keygen -y "$ageKey") || die "$ageKey is not an age identity"
   for f in "$secrets/hosts/$host/secrets.yaml" "$secrets/hosts/common/secrets.yaml"; do
     # Clean env and HOME: sops also tries ~/.config/sops/age/keys.txt and
     # ~/.ssh/id_ed25519, and the user key decrypts everything.
-    if ! env -i PATH="$PATH" HOME="$tmp" XDG_CONFIG_HOME="$tmp" SOPS_AGE_KEY="$age" \
+    if ! env -i PATH="$PATH" HOME="$tmp" XDG_CONFIG_HOME="$tmp" SOPS_AGE_KEY_FILE="$ageKey" \
       sops -d "$f" >/dev/null 2>&1; then
       {
-        echo "install-host: the pinned nix-secrets cannot be decrypted with this host key ($f)"
+        echo "install-host: the pinned nix-secrets cannot be decrypted with this age key ($f)"
         echo "age recipient: $recipient"
         next_steps "$host"
       } >&2
@@ -167,10 +176,11 @@ install_host() {
   mv "$facter.tmp" "$facter"
   git -C "$root" add --intent-to-add --force -- "$facter"
 
-  # The host key (sops identity) and, on impermanent hosts, a machine-id
+  # The host key, the sops age key and, on impermanent hosts, a machine-id
   # for the rollback unit to seed /etc from.
   local extra="$tmp/extra"
   install -D -m 0600 "$hostKey" "$extra$keyPath"
+  install -D -m 0400 "$ageKey" "$extra$ageKeyPath"
   if [ -e "$hostKey.pub" ]; then
     install -D -m 0644 "$hostKey.pub" "$extra$keyPath.pub"
   else

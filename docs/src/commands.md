@@ -18,8 +18,8 @@ sudo nix run nixpkgs#nixos-facter -- -o modules/den/hosts/_facter/<host>.facter.
 
 nix build .#installer-iso    # cosmos installer ISO (see Installing a host)
 nix build .#termux-ssh       # panther's Termux SSH bundle (see Networking & SSH → The phone)
-nix run .#install-host -- keygen <host> <dir>                                 # new host key + age recipient
-nix run .#install-host -- install <host> <ip> --host-key <key> [--copy-persist …]   # nixos-anywhere install
+nix run .#install-host -- keygen <host> <dir>                                 # new SSH host key + post-quantum sops age key
+nix run .#install-host -- install <host> <ip> --host-key <key> --age-key <key> [--copy-persist …]   # nixos-anywhere install
 ```
 
 ## Testing & QA

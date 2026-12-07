@@ -24,8 +24,9 @@ Values that aren't secret but should stay out of this public repo, such as the G
 
 |key|where|decrypted / used by|
 |---|---|---|
-|host SSH keys (ed25519)|`/persist/etc/ssh/ssh_host_ed25519_key` (`/etc/ssh` on pioneer)|the host itself: its sops age identity (`ssh-to-age`), pinned fleet-wide via the `sshHostKey` fact, and voyager's remote-build identity|
-|user age key|`~/.config/sops/age/keys.txt` on voyager, a symlink to `/run/secrets/keys/age`|recipient of every file (`&lvdar` on every creation rule); home-manager's sops decrypts with it|
+|host SSH keys (ed25519)|`/persist/etc/ssh/ssh_host_ed25519_key` (`/etc/ssh` on pioneer)|the host itself: pinned fleet-wide via the `sshHostKey` fact, and voyager's remote-build identity. Not a sops identity: SSH keys cannot be post-quantum age recipients|
+|host age keys (ML-KEM-768 + X25519)|`/persist/etc/sops-nix/key.txt` (`/etc/sops-nix` on pioneer), `sops.age.keyFile`|the host's sops identity (`&<host>`). Generated on the host with `age-keygen -pq`; restic backs it up with `/persist/etc` on endeavour and gaia|
+|user age keys (ML-KEM-768 + X25519)|`~/.config/sops/age/keys.txt`, a symlink to `/run/secrets/keys/age` (`keys/age` in each host's file): `&lvdar` on voyager, `&nixos` on the servers|`&lvdar` is a recipient of every file, `&nixos` of `users/common`; home-manager's sops decrypts with them|
 |`keys/ssh/voyager` (device key), `keys/ssh/idrac`|`hosts/voyager/secrets.yaml`|voyager only, placed by `home.ssh` into `~/.ssh/id_voyager`, `~/.ssh/id_idrac`. Public halves in `modules/den/aspects/core/_ssh-keys/`|
 |`keys/opencloud/app-token`|`hosts/voyager/secrets.yaml`|voyager's `home.opencloud`: the rclone WebDAV password for the `~/OpenCloud` mount. An OpenCloud App Token (cloud.lvdar.nl → account settings → App Tokens), since WebDAV cannot do the kanidm login. It expires on the date chosen at creation; rotate by minting a new one, `sops set` it, pin nix-secrets, switch, then delete the old one|
 |`keys/knot/env` (`KNOT_MASTER_KEY`), `keys/knot/repo-signing-keys`|`hosts/endeavour/secrets.yaml`|knot2: the master key unseals `/tank/knot/sealed-keys` (both are needed to restore the knot); the archive is the old knot's per-repo did:plc rotation keys, re-sealed at every start|
@@ -36,6 +37,10 @@ Values that aren't secret but should stay out of this public repo, such as the G
 |YubiKey FIDO2 resident keys|on the YubiKeys (`ssh-keygen -K` recovers the handles)|break-glass root access ([SSH](networking.md#ssh))|
 
 Servers hold no user identity: nothing on endeavour, gaia or pioneer can log in anywhere as lvdar. The one exception is Stalwart's recovery admin on gaia (`keys/stalwart/admin`), which can impersonate any mail account (`<account>%admin`); `services.holiday-calendar` and `services.birthday-calendar` use that to write their calendars (and the latter to read the contacts).
+
+## Post-quantum recipients
+
+Every recipient in `.sops.yaml` is a hybrid post-quantum age key (`age1pq1…`, from `age-keygen -pq`). Never add an X25519 (`age1…`) or SSH recipient: a copy of the repo is all a future quantum attacker needs to open its stanza. After any recipient change run `sops updatekeys -y` and then `sops rotate -i` on each affected file. updatekeys only re-wraps the existing data key, which history still holds wrapped to the old recipients.
 
 ## Rotating an SSH key
 

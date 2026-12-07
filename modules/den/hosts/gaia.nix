@@ -101,7 +101,7 @@
           "/persist/var/lib/stalwart"
           # uid/gid map, so restored files keep their owners.
           "/persist/var/lib/nixos"
-          # SSH host keys: sops-nix decrypts with them.
+          # The sops age key and the SSH host keys.
           "/persist/etc"
         ];
 
