@@ -138,6 +138,12 @@ url = "github:can1357/oh-my-pi"
 group = "infra"
 url = "github:cachix/git-hooks.nix"
 
+[inputs.regexr]
+group = "services"
+patches = ["patches/regexr/self-hosted.patch"]
+type = "fetch"
+url = "github:gskinner/regexr"
+
 [inputs.site]
 exclude_follow = ["*"]
 group = "own"

@@ -135,6 +135,7 @@ in {
       services.domjudge.languages
       services.domjudge.contests
       services.kiwix
+      services.regexr
     ];
 
     nixos = {

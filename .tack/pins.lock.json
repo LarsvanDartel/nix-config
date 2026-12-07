@@ -29,6 +29,7 @@
     "nur": "github:nix-community/NUR",
     "omp": "github:can1357/oh-my-pi",
     "pre-commit-hooks": "github:cachix/git-hooks.nix",
+    "regexr": "github:gskinner/regexr",
     "site": "git+https://tangled.org/lvdar.nl/site",
     "sops-nix": "github:mic92/sops-nix",
     "stylix": "github:nix-community/stylix",
@@ -344,6 +345,27 @@
     "narHash": "sha256-ddfB/7u6gJk6VjxNOZit/MZssPhnFzC8BI5lfp6TuIk=",
     "lastModified": 1795742716,
     "public": true
+  },
+  "regexr": {
+    "type": "github",
+    "owner": "gskinner",
+    "repo": "regexr",
+    "rev": "d18630d02372b38614f220576bd1888326cf8e78",
+    "narHash": "sha256-WCY5+bgJ38RF/5WCf9XxNZPIPJoIcxTjmCqPNiagxPU=",
+    "lastModified": 1752766812,
+    "patched": {
+      "path": "/nix/store/jh35z59ldb4dfpc2ijbfslqcd8ax4gw2-source",
+      "narHash": "sha256-dtKoQ8CNYSVQGcCrYKatKmvl0KsERyMEz7K3qakn+Z0=",
+      "lastModified": 1752766812,
+      "patches": [
+        {
+          "source": "patches/regexr/self-hosted.patch",
+          "file": "patches/regexr/self-hosted.patch",
+          "sha256": "37f761923ae41b046c6c5412f1cd4e3115be48c0f9fcbf50abd131d018c3901e"
+        }
+      ],
+      "diff": "7efc09b3adba80a1632d593783cbdeefc7e31ff77a316a1b2a0db60ce09f86f6"
+    }
   },
   "rust-overlay": {
     "type": "github",

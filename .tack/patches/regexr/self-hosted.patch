@@ -1,0 +1,147 @@
+diff --git a/dev/src/Flavor.js b/dev/src/Flavor.js
+index 407afa1..ba6a955 100644
+--- a/dev/src/Flavor.js
++++ b/dev/src/Flavor.js
+@@ -36,7 +36,8 @@ export default class Flavor extends EventDispatcher {
+ 	
+ 	set value(id) {
+ 		let profile = profiles[(id && id.toLowerCase()) || "js"];
+-		if (!profile || profile === this._profile) { return; }
++		if (!profile || !profile.browser) { profile = profiles.js; }
++		if (profile === this._profile) { return; }
+ 
+ 		this._profile = profile;
+ 		this._buildSupportMap(profile);
+@@ -53,7 +54,7 @@ export default class Flavor extends EventDispatcher {
+ 	}
+ 	
+ 	get profiles() {
+-		return [profiles.js, profiles.pcre];
++		return [profiles.js];
+ 	}
+ 	
+ 	get solver() {
+diff --git a/dev/src/RegExr.js b/dev/src/RegExr.js
+index f3c8d05..baeb162 100644
+--- a/dev/src/RegExr.js
++++ b/dev/src/RegExr.js
+@@ -72,14 +72,6 @@ export default class RegExr extends EventDispatcher {
+ 		window.onbeforeunload = (e) => this.unsaved ? "You have unsaved changes." : null;
+ 		this.resetUnsaved();
+ 
+-		setTimeout(() => this._initAds(), 100);
+-	}
+-
+-	_initAds() {
+-		_native && _native.init("CK7D65QM", { // "CK7D65QM" use "CK7D4KQE" to test Carbon ads
+-			carbonZoneKey: 'CK7DPKQU',
+-			targetClass: 'native-js'
+-		});
+ 	}
+ 
+ 	_localInit() {
+diff --git a/dev/src/app.js b/dev/src/app.js
+index 2b90d9c..4725849 100644
+--- a/dev/src/app.js
++++ b/dev/src/app.js
+@@ -16,9 +16,6 @@ You should have received a copy of the GNU General Public License
+ along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+ 
+-import "../lib/codemirror.js";
+-import "../lib/clipboard.js";
+-import "../lib/native.js";
+ import RegExr from "./RegExr";
+ 
+ let app = new RegExr();
+diff --git a/dev/src/net/Server.js b/dev/src/net/Server.js
+index da85630..fec4e65 100644
+--- a/dev/src/net/Server.js
++++ b/dev/src/net/Server.js
+@@ -198,4 +198,4 @@ class ServerPromise {
+ Server.isLocal = Utils.isLocal;
+ Server.useBeta = Server.isLocal || (window.location.hostname === "beta.regexr.com");
+ Server.host = "https://" + (Server.useBeta ? "beta." : "") + "regexr.com"
+-Server.url =  Server.host + "/server/api.php";
++Server.url = "/server/api.php";
+diff --git a/index.html b/index.html
+index 0473322..0700e42 100644
+--- a/index.html
++++ b/index.html
+@@ -4,16 +4,6 @@
+ 	<meta charset="UTF-8">
+ 	<title>RegExr: Learn, Build, &amp; Test RegEx</title>
+ 
+-	<!-- Google tag (gtag.js) -->
+-	<script async src="https://www.googletagmanager.com/gtag/js?id=G-FS551ZDYMX"></script>
+-	<script>
+-		window.dataLayer = window.dataLayer || [];
+-		function gtag(){dataLayer.push(arguments);}
+-		gtag('js', new Date());
+-
+-		gtag('config', 'G-FS551ZDYMX');
+-	</script>
+-
+ 	<!-- source for this is in ./assets/workers/RegExWorker.js -->
+ 	<script id="regexWorker" type="javascript/worker">
+ 		onmessage=function(e){postMessage("onload");var t,s,n,a=e.data,i=a.text,d=a.tests,l=a.mode,r=new RegExp(a.pattern,a.flags),o=[];if("tests"===l)for(var g=0,x=d.length;g<x;g++){let e=d[g];i=e.text,r.lastIndex=0,t=r.exec(i),o[g]=t?{i:t.index,l:t[0].length,id:e.id}:{id:e.id}}else for(;t=r.exec(i);){s===r.lastIndex&&(n={id:"infinite",warning:!0},++r.lastIndex),s=r.lastIndex;var f=t.reduce(function(e,t,s){return(0===s||e.push({s:t}))&&e},[]);if(o.push({i:t.index,l:t[0].length,groups:f}),!r.global)break}postMessage({error:n,matches:o,mode:l})};
+@@ -117,35 +107,6 @@
+ 							<li>Search for &amp; rate <b>Community Patterns</b>.</li>
+ 						</ul>
+ 					</div>
+-					<div class="hello">
+-						<div class="native-js">
+-							<a href="#native_link#" class="native-flex">
+-								<style>
+-									.native-js {
+-										background: linear-gradient(-30deg, #native_bg_color#E5, #native_bg_color#E5 45%, #native_bg_color# 45%) #fff;
+-									}
+-
+-									.native-details {
+-										color: #native_color# !important;
+-									}
+-
+-									.native-details:hover {
+-										color: #native_color_hover# !important;
+-									}
+-								</style>
+-								<div class="native-main">
+-									<img class="native-img" src="#native_logo#">
+-									<div class="native-details">
+-										<span class="native-company">Sponsored by #native_company#</span>
+-										<span class="native-desc">#native_desc#</span>
+-									</div>
+-								</div>
+-							</a>
+-						</div>
+-						<div class="noad">
+-							<b>Want to support RegExr?</b> Consider disabling your ad-blocker for this domain. We'll show a non-intrusive, dev-oriented ad in this area.
+-						</div>
+-					</div>
+ 				</div>
+ 
+ 				<div class="min">
+@@ -451,22 +412,6 @@ Explore results with the Tools below. Replace & List output custom results. Deta
+ 	</div>
+ 
+ 	<script src="<%= js_file %>"></script>
+-	<script id="phpinject">
+-		/** INJECTED BY PHP **/
+-		// first param false indicates a local init.
+-		// php passes either a pattern object, or null.
+-
+-		regexr.init(false, {
+-			// local test user:
+-			userId: 111,
+-			authenticated: true,
+-			username: "gskinner",
+-			author: "grantskinner",
+-			type: "temporary"
+-		}, {
+-			"PCREVersion": "8.38 2015-11-23",
+-			"PHPVersion": "7.0.22-0ubuntu0.16.04.1"
+-		});
+-	</script>
++	<script>regexr.init(null, {}, {});</script>
+ </body>
+ </html>

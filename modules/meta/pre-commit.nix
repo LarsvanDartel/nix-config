@@ -12,9 +12,9 @@
     pkgs,
     ...
   }: let
-    # Vendored oisd blocklists must stay byte-for-byte upstream, and a patch's
-    # blank context lines are a single space; keep every rewriting hook off them.
-    vendored = ["\\.unbound$" "\\.patch$"];
+    # Vendored oisd blocklists, patches and tack's hash-checked diffs must stay byte-for-byte;
+    # a patch's blank context lines are a single space. Keep every rewriting hook off them.
+    vendored = ["\\.unbound$" "\\.patch$" "^\\.tack/diffs/"];
   in {
     pre-commit.settings.hooks = {
       check-added-large-files = {
