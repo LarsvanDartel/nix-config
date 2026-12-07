@@ -57,4 +57,4 @@ Comments are a last resort. Code, names and option `description`s explain *what*
 - `modules/den/aspects/core/{sops,impermanence,impermanence-options,networking,users-base}.nix` — secrets, persistence, `edgeTerminated`, primary user.
 - `modules/meta/{nixpkgs,formatter,pre-commit,devshell,deploy,wrappers,docs,topology}.nix` — flake machinery.
 - `modules/den/hosts/_hw/<host>/disko.nix`, `_facter/<host>.facter.json` — declarative hardware; voyager's disko takes `{device}` as an argument.
-- `.tangled/workflows/lint.yml` — the only CI (spindle): materializes the patched pins (`nix-build .tack -A _patched`), then builds `checks.{treefmt,pre-commit,check-pins,default-shell,docs}` through `.tangled/ci.nix` (the nix-secrets stub); does *not* run `nix flake check` wholesale.
+- `.tangled/workflows/lint.yml` — the only CI (spindle): materializes the top-level patched pins (`_patched` minus `_nested`, which would fetch nix-secrets over SSH), then builds `checks.{treefmt,pre-commit,check-pins,default-shell,docs}` through `.tangled/ci.nix` (the nix-secrets stub); does *not* run `nix flake check` wholesale.
