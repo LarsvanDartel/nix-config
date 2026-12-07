@@ -69,7 +69,9 @@ in {
         done
 
         # endeavour's kernel has Landlock ABI v7; landrun asks for v9 (unix-socket rules) unless best-effort.
-        args=(--best-effort --log-level error --ignore-missing --unrestricted-network
+        args=(${lib.warnIf (!(pkgs.linuxPackages_latest.${pkgs.zfs.kernelModuleAttribute}.meta.broken or true))
+          "aspects/services/coding-agents.nix: ZFS now builds for linuxPackages_latest; move endeavour to a >= 7.1 kernel (Landlock ABI v9), then drop --best-effort and update docs/src/networking.md"
+          "--best-effort"} --log-level error --ignore-missing --unrestricted-network
           --rox /nix/store --rox /run/current-system --rox /etc
           --ro /proc --ro /sys --ro "$HOME/.config"
           --rw /dev
