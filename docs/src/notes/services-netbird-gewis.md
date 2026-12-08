@@ -11,3 +11,11 @@ The GEWIS client runs next to the fleet agent on `wt0`. NetBird hardcodes some h
 - **`NB_FWMARK_BASE`**: a separate fwmark range, so neither agent's mark matches act on the other's packets.
 
 These variables were checked against NetBird 0.80.0. Re-check them after a NetBird upgrade that changes firewall or routing code.
+
+## TU/e networks only
+
+`nb.gewis.nl` only answers TU/e source addresses, so off campus the agent retries the management connection forever and logs an error every few seconds. The agent therefore does not start at boot. A NetworkManager dispatcher script runs on every network event, asks the kernel how it would route to `nb.gewis.nl` (131.155.74.68), and starts the agent when the route leaves through eduVPN or from a TU/e (131.155.0.0/16) address. Otherwise it stops the agent. The address is the probe target only: any 131.155.0.0/16 address routes the same way.
+
+- The interface name `eduVPN` comes from the NetworkManager profile eduvpn-client creates. If eduvpn-client renames it, the gate stops matching the VPN.
+- GEWIS routes only single 10.82.x.x hosts over its mesh. A route to 131.155.0.0/16 through `nb-gewis` would leave through neither eduVPN nor a TU/e address, so the gate would stop the agent on campus.
+- An expired peer login (`PermissionDenied … peer login has expired`) is not a network problem: run `netbird-gewis up` on a TU/e network to sign in again.

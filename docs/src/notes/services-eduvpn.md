@@ -13,3 +13,5 @@ NetBird's own transport (fwmark `0x1bd00`) is deliberately *not* carved out. Und
 The unit is tied to the NetBird interface's device unit, not the agent's service: `netbird up` and `netbird down` toggle the interface inside a daemon that keeps running, so a service dependency would never fire. `multi-user.target` also wants it, so a `switch` with the mesh up starts it.
 
 `DefaultDependencies=no` stops `multi-user.target` from ordering itself after this unit. Otherwise, with the mesh down, the device job sits out its 90 s timeout, and everything ordered after `multi-user.target` waits with it (power-profiles-daemon, and through its synchronous D-Bus activation the desktop shell). The defaults that still matter (`sysinit.target`, `basic.target`, `shutdown.target`) are restated explicitly.
+
+`multi-user.target` wants the unit only when it also wants the agent. An agent that does not start at boot (`services.netbird-gewis`, which starts from a NetworkManager hook) brings up no device at boot, so the job would always run out its timeout and log a dependency failure. Once that agent starts, the device unit's own wants still start the carve-out.

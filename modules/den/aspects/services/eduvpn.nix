@@ -88,7 +88,8 @@
           before = ["shutdown.target"];
           conflicts = ["shutdown.target"];
           bindsTo = [deviceUnit];
-          wantedBy = [deviceUnit "multi-user.target"];
+          # multi-user only for agents that start at boot: otherwise the device job times out on every boot.
+          wantedBy = [deviceUnit] ++ lib.optional (lib.elem "multi-user.target" config.systemd.services.${netbird.service.name}.wantedBy) "multi-user.target";
 
           serviceConfig = {
             Type = "oneshot";
