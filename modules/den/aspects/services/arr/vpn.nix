@@ -86,6 +86,10 @@
 
         systemd.services.arr.postStart = cfg.postUp;
 
+        # vpn-confinement's InaccessiblePaths=/run/nscd fails a confined unit's start while resolvconf's
+        # nscd restart has removed the directory; keep it across restarts.
+        systemd.services.nscd.serviceConfig.RuntimeDirectoryPreserve = "restart";
+
         # VPN-Confinement's 5×1s endpoint ping is too short at boot, and a failed arr-up takes the clients down
         # (BindsTo); Type=oneshot forbids Restart=, so wait for the endpoint first.
         systemd.services.arr.serviceConfig.ExecStartPre = [
