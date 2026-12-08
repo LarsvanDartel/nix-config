@@ -165,6 +165,10 @@ in {
       # Keep the UEFI boot defaults; gaia's legacy settings don't apply here
       # (no bios_grub partition, and /dev/sda is a tank SAS member).
 
+      # The firmware's power meter method needs an IPMI handler that never becomes ready: the probe
+      # only logs ACPI errors and registers no hwmon.
+      boot.blacklistedKernelModules = ["acpi_power_meter"];
+
       # DID of @lvdar.nl on this host's own PDS.
       cosmos.services.tangled.owner = "did:plc:wj6rsizbzc7fruoopsxg2k2a";
 

@@ -104,6 +104,9 @@ in {
       # Pi 3: parsing ~250 profiles each boot is too slow.
       cosmos.security.apparmor.coverage = "daemons";
 
+      # vc4 logs a DDC error on each HDMI probe deferral; headless, so simpledrm's console suffices.
+      boot.blacklistedKernelModules = ["vc4"];
+
       # Not disko: partitioned by the aarch64 SD-image installer.
       fileSystems."/" = {
         device = "/dev/disk/by-uuid/44444444-4444-4444-8888-888888888888";

@@ -25,9 +25,10 @@ in {
     };
     # Pinned past the PHP2Shell fix (php8.3-fpm 8.3.6-0ubuntu0.24.04.13); older 9.0.1 builds are
     # vulnerable. Bump domserver and judgehost together.
+    domserverDigest = "sha256:ae720873114e8abe09c1d81473c0ed4a287b74f1f9fceaa9be087baaeae309f4";
     domserverImage = pkgs.dockerTools.pullImage {
       imageName = "domjudge/domserver";
-      imageDigest = "sha256:ae720873114e8abe09c1d81473c0ed4a287b74f1f9fceaa9be087baaeae309f4";
+      imageDigest = domserverDigest;
       hash = "sha256-2yT5HjlK3qQ9XwOvfGpel3aVW+IahSnhndFtsb+IfJI=";
       finalImageName = "docker.io/domjudge/domserver";
       finalImageTag = "9.0.1";
@@ -139,7 +140,13 @@ in {
             MYSQL_DATABASE = "domjudge";
           };
           environmentFiles = [config.sops.templates."domjudge-domserver.env".path];
-          volumes = ["${./_files/start.ro}:/scripts/start.ro:ro"];
+          volumes = [
+            "${./_files/start.ro}:/scripts/start.ro:ro"
+            # The image's php8.3-ds predates its PHP build (undefined fast_add_function) and fails every PHP start.
+            (lib.warnIf (domserverDigest != "sha256:ae720873114e8abe09c1d81473c0ed4a287b74f1f9fceaa9be087baaeae309f4")
+              "domjudge: domserver image bumped; drop the ds.ini mask once its php8.3-ds loads again."
+              "${pkgs.writeText "ds.ini" ""}:/etc/php/8.3/mods-available/ds.ini:ro")
+          ];
         };
       };
 
