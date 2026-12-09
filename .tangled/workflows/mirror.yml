@@ -3,7 +3,7 @@ when:
   - event: push
     branch: "**"
     tag: "**"
-  # A deleted branch may start no push run; the daily run prunes it.
+  # Deleting a branch or tag starts no run; the daily run prunes it from GitHub.
   - event: schedule
     schedule:
       - cron: "H 4 * * *"
