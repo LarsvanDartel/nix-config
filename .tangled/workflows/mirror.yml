@@ -1,0 +1,37 @@
+# mirror — copies every branch and tag on the knot to github.com/LarsvanDartel/nix-config, deletions and force-pushes included.
+when:
+  - event: push
+    branch: "**"
+    tag: "**"
+  # A deleted branch may start no push run; the daily run prunes it.
+  - event: schedule
+    schedule:
+      - cron: "H 4 * * *"
+  - event: manual
+
+engine: microvm
+image: nixos
+
+# The guest image has no ssh client.
+dependencies:
+  - openssh
+
+# The default clone fetches only the triggering commit; the step mirrors every ref itself.
+clone:
+  skip: true
+
+# GITHUB_MIRROR_KEY is a repository secret: the base64 of the GitHub repo's write-access deploy key.
+steps:
+  - name: mirror to github
+    command: |
+      set -euo pipefail
+      ssh_dir=$(mktemp -d)
+      printf '%s' "$GITHUB_MIRROR_KEY" | base64 -d >"$ssh_dir/key"
+      chmod 600 "$ssh_dir/key"
+      # GitHub's published ed25519 host key (api.github.com/meta).
+      echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >"$ssh_dir/known_hosts"
+      export GIT_SSH_COMMAND="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes"
+
+      git clone --quiet --mirror "$TANGLED_REPO_URL" mirror.git
+      git -C mirror.git push --prune git@github.com:LarsvanDartel/nix-config.git \
+        '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
