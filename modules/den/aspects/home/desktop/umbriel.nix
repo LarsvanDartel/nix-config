@@ -5,7 +5,7 @@
   ...
 }: {
   den.aspects.home.umbriel = {
-    includes = [den.aspects.home.noctalia];
+    includes = [den.aspects.home.noctalia den.aspects.home.displays];
 
     homeManager = import ./_umbriel/home.nix {inherit cosmosStyling;};
   };

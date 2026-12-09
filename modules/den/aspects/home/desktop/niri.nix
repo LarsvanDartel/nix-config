@@ -5,7 +5,7 @@
   ...
 }: {
   den.aspects.home.niri = {
-    includes = [den.aspects.home.noctalia];
+    includes = [den.aspects.home.noctalia den.aspects.home.displays];
 
     homeManager = import ../../desktop/_niri/home.nix {inherit cosmosStyling;};
   };

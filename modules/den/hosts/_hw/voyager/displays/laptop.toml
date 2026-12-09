@@ -1,0 +1,10 @@
+# laptop — voyager display layout: the panel alone.
+
+[[profile]]
+name = "laptop"
+
+[[profile.output]]
+enable = true
+search = ["m=NV122WUM-N42", "s=", "v=BOE"]
+position = "0,0"
+scale = 1.0

@@ -77,7 +77,10 @@
           # RSA 2048: iDRAC's OpenSSH 6.6 can't parse ed25519, and iDRAC 7/8 rejects 4096-bit keys (Dell KB 000142481).
           cli.programs.ssh.identities = ["idrac"];
 
-          desktops.wallpapers.pinned = "frieren-26167512.jpg";
+          desktops = {
+            wallpapers.pinned = "frieren-26167512.jpg";
+            displays.profiles = lib.concatMap (f: (lib.importTOML f).profile) (lib.filesystem.listFilesRecursive ./_hw/voyager/displays);
+          };
 
           gaming.launchers.minecraft.mcsr.enable = true;
 

@@ -74,38 +74,6 @@
         tablet.map-to-output = "eDP-1";
       };
 
-      # Keep every output at scale 1: the pixel font is only crisp at whole multiples of its grid.
-      # The external monitors' positions match Umbriel's (home/desktop/_umbriel/home.nix).
-      outputs = {
-        "eDP-1" = {
-          scale = 1;
-          position = _: {
-            props = {
-              x = 0;
-              y = 0;
-            };
-          };
-        };
-        "Samsung Electric Company S24F350 H4ZJ601490" = {
-          scale = 1;
-          position = _: {
-            props = {
-              x = 1920;
-              y = 120;
-            };
-          };
-        };
-        "Samsung Electric Company S24R35x H4TN203183" = {
-          scale = 1;
-          position = _: {
-            props = {
-              x = 0;
-              y = -1080;
-            };
-          };
-        };
-      };
-
       # Tablet mode (desktop.tablet): wvkbd follows text focus (signal 35 resumes, 36 pauses and hides),
       # iio-niri rotates, the dock shows. switch-events only take argv `spawn`.
       switch-events = {

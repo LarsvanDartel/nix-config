@@ -173,22 +173,6 @@
       tablet.map_to_output = "eDP-1";
     };
 
-    # Integer scales only, as in niri (desktop/_niri/system.nix): the pixel font mangles at 0.8.
-    output = {
-      "eDP-1" = {
-        scale = 1.0;
-        position = [0 0];
-      };
-      "Samsung Electric Company S24F350 H4ZJ601490" = {
-        scale = 1.0;
-        position = [1920 120];
-      };
-      "Samsung Electric Company S24R35x H4TN203183" = {
-        scale = 1.0;
-        position = [0 (-1080)];
-      };
-    };
-
     # niri drops the closed panel by itself; Umbriel needs it spelled out.
     events = {
       lid_close = "${umbriel} msg output-disable eDP-1";

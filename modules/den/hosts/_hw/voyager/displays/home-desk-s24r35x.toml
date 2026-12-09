@@ -1,0 +1,16 @@
+# home-desk-s24r35x — voyager display layout: the panel with only the S24R35x, above it.
+
+[[profile]]
+name = "home desk S24R35x"
+
+[[profile.output]]
+enable = true
+search = ["m=NV122WUM-N42", "s=", "v=BOE"]
+position = "0,0"
+scale = 1.0
+
+[[profile.output]]
+enable = true
+search = ["m=S24R35x", "s=H4TN203183", "v=Samsung Electric Company"]
+position = "0,-1080"
+scale = 1.0

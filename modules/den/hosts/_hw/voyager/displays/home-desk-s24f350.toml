@@ -1,0 +1,16 @@
+# home-desk-s24f350 — voyager display layout: the panel with only the S24F350, to its right.
+
+[[profile]]
+name = "home desk S24F350"
+
+[[profile.output]]
+enable = true
+search = ["m=NV122WUM-N42", "s=", "v=BOE"]
+position = "0,0"
+scale = 1.0
+
+[[profile.output]]
+enable = true
+search = ["m=S24F350", "s=H4ZJ601490", "v=Samsung Electric Company"]
+position = "1920,120"
+scale = 1.0
