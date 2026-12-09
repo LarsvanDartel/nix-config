@@ -1,7 +1,7 @@
 # services.stalwart — Stalwart 1.x mail/CalDAV/CardDAV/JMAP server with kanidm logins and the JetEmail relay.
 {den, ...}: let
   defaultDavPort = 8089;
-  # A constant so mesh-dns-record stays static; inside *.lvdar.nl so the cert verifies.
+  # A constant so mesh-dns-record stays static; a SAN of the mail cert so the TLS relay verifies.
   relayDomain = "mail-relay.lvdar.nl";
 in {
   den.aspects.services.stalwart = {
@@ -234,8 +234,8 @@ in {
           credentials = {
             admin = config.sops.secrets."keys/stalwart/admin".path;
             jetemail-password = config.sops.secrets."keys/jetemail/password".path;
-            tls-cert = "/var/lib/acme/lvdar.nl/fullchain.pem";
-            tls-key = "/var/lib/acme/lvdar.nl/key.pem";
+            tls-cert = "/var/lib/acme/${cfg.hostname}/fullchain.pem";
+            tls-key = "/var/lib/acme/${cfg.hostname}/key.pem";
           };
 
           # Listener and role changes take effect only on the next stalwart restart.
@@ -356,7 +356,7 @@ in {
                   smtp = listener "smtp" "smtp" "[::]:25" {};
                   submissions = listener "submissions" "smtp" "[::]:465" implicit;
                   imaps = listener "imaps" "imap" "[::]:993" implicit;
-                  # Plaintext inside WireGuard. No STARTTLS: *.lvdar.nl doesn't
+                  # Plaintext inside WireGuard. No STARTTLS: the mail cert doesn't
                   # cover gaia.nb.lvdar.nl, so clients would fail verification.
                   mesh-relay = listener "mesh-relay" "smtp" "[::]:${toString cfg.relayPort}" plain;
                   mesh-relay-tls = listener "mesh-relay-tls" "smtp" "[::]:${toString cfg.relayTlsPort}" implicit;
@@ -452,16 +452,24 @@ in {
           };
         };
 
-        # The cert itself comes from nginx's netbird vhosts; including
-        # services.acme here would duplicate its extraDomainNames.
+        # Its key survives renewals so a DANE TLSA record can pin it (docs/src/hosts.md#gaia). A changed lego
+        # flag, keyType or dnsProvider moves lego to a fresh directory and a new key: update the TLSA first.
+        security.acme.certs.${cfg.hostname} = {
+          domain = cfg.hostname;
+          extraDomainNames = [relayDomain];
+          extraLegoRenewFlags = ["--reuse-key"];
+          # unbound answers relayDomain as a static mesh zone, which hides its challenge record.
+          dnsResolver = "1.1.1.1:53";
+          reloadServices = ["stalwart.service"];
+        };
+
         systemd.services.stalwart = {
-          wants = ["acme-lvdar.nl.service"];
-          after = ["acme-lvdar.nl.service"];
+          wants = ["acme-${cfg.hostname}.service"];
+          after = ["acme-${cfg.hostname}.service"];
           # Adds newer releases' permissions to the default role sets at each start; it never re-adds
           # a permission 1.0.0 already had and respects disabledPermissions.
           environment.STALWART_UPDATE_ROLE_PERMISSIONS = "true";
         };
-        security.acme.certs."lvdar.nl".reloadServices = ["stalwart.service"];
 
         # The reload validates the OIDC directory against kanidm over the mesh, up ~1.5 min after boot:
         # retries ride that out, and RestartMode=direct keeps notify-failure to real outages.
