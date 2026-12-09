@@ -101,9 +101,9 @@ in {
             DOMSERVER_BASEURL = "http://10.89.42.3/";
             JUDGEDAEMON_USERNAME = "judgehost";
             DAEMON_ID = toString id;
-            # One UID per container: RLIMIT_NPROC counts per UID kernel-wide, so a shared UID
-            # fails other judgehosts' fork/exec with EAGAIN.
-            RUN_USER_UID_GID = toString (62860 + id);
+            # A host UID per container that nothing else gets (RLIMIT_NPROC counts per UID kernel-wide):
+            # 60706-61183 is the block systemd leaves unused (UIDS-GIDS.md); DynamicUser takes 61184-65519.
+            RUN_USER_UID_GID = toString (60800 + id);
           };
           environmentFiles = [config.sops.templates."domjudge-judgehost.env".path];
         })
