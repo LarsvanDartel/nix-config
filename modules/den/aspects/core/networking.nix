@@ -14,7 +14,7 @@
       nameservers = mkOption {
         type = listOf str;
         default = ["9.9.9.9"];
-        description = "Global DNS nameservers (overridden to loopback by the dnscrypt feature).";
+        description = "Global DNS nameservers; a host running unbound resolves through its loopback resolver instead.";
       };
 
       edgeTerminated = mkOption {

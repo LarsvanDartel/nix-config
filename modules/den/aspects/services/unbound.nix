@@ -217,8 +217,8 @@ in {
             };
           })
           (mkIf cfg.mesh.enable {
-            # The mesh domain is unsigned under a signed lvdar.nl: without this
-            # every forwarded answer is bogus and the zone SERVFAILs.
+            # lvdar.nl is unsigned today; this keeps the unsigned mesh answers from
+            # going bogus (SERVFAIL) once lvdar.nl is signed.
             server = {
               domain-insecure = netbird.dnsDomain;
 
@@ -237,9 +237,11 @@ in {
             ];
           })
           (mkIf cfg.dns64.enable {
-            module-config = "dns64 validator iterator";
-            dns64-prefix = cfg.dns64.prefix;
-            server.do-nat64 = "yes";
+            server = {
+              module-config = ''"dns64 validator iterator"'';
+              dns64-prefix = cfg.dns64.prefix;
+              do-nat64 = "yes";
+            };
           })
         ];
       };
