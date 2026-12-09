@@ -6,6 +6,7 @@
       settings = {
         disableStartupPopups = true;
         gui.skipDiscardChangeWarning = true;
+        git.overrideGpg = true;
       };
     };
   };
