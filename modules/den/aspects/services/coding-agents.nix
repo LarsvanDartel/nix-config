@@ -28,6 +28,8 @@ in {
     '';
 
     devPorts = "20000:20999";
+    # Numeric, so a uid change rewrites the firewall script and reloads its rules.
+    agentUid = toString config.users.users.agent.uid;
 
     ompPkg = pkgs.omp;
 
@@ -170,6 +172,9 @@ in {
     # No wheel and no service groups: a prompt-injected agent gets this home
     # and nix builds, not the host's secrets or sudo.
     users.users.agent = {
+      # Fixed: the privileged DOMjudge containers have no user namespace, so their image users
+      # (ubuntu 1000, domjudge 1001 running judgedaemon) hold those host uids too.
+      uid = 2000;
       isNormalUser = true;
       description = "Coding agents";
       shell = "${agentShell}/bin/agent-shell";
@@ -236,8 +241,8 @@ in {
       extraCommands = ''
         ip46tables -N agent-egress 2>/dev/null || true
         ip46tables -F agent-egress
-        ip46tables -D OUTPUT -m owner --uid-owner agent -j agent-egress 2>/dev/null || true
-        ip46tables -A OUTPUT -m owner --uid-owner agent -j agent-egress
+        ip46tables -D OUTPUT -m owner --uid-owner ${agentUid} -j agent-egress 2>/dev/null || true
+        ip46tables -A OUTPUT -m owner --uid-owner ${agentUid} -j agent-egress
         ip46tables -A agent-egress -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
         ip46tables -A agent-egress -m addrtype --dst-type LOCAL -p udp --dport 53 -j RETURN
         ip46tables -A agent-egress -m addrtype --dst-type LOCAL -p tcp --dport 53 -j RETURN
@@ -248,7 +253,7 @@ in {
         ip6tables -w -A agent-egress -d fc00::/7,fe80::/10,ff00::/8 -j REJECT
       '';
       extraStopCommands = ''
-        ip46tables -D OUTPUT -m owner --uid-owner agent -j agent-egress 2>/dev/null || true
+        ip46tables -D OUTPUT -m owner --uid-owner ${agentUid} -j agent-egress 2>/dev/null || true
         ip46tables -F agent-egress 2>/dev/null || true
         ip46tables -X agent-egress 2>/dev/null || true
       '';
