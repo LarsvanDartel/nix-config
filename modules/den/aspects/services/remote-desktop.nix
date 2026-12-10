@@ -6,6 +6,19 @@ in {
   den.aspects.services.remote-desktop = {
     includes = [den.aspects.services.kanidm-login];
 
+    # Setup-key guests (contestants' laptops) may reach RDP and nothing else; see mesh.guests.
+    # deadnix: skip
+    netbird-mesh-guest = {host, ...}: {
+      rdp = {
+        peers = [host.name];
+        protocol = "tcp";
+        ports = {
+          start = port;
+          end = port;
+        };
+      };
+    };
+
     nixos = {
       lib,
       pkgs,

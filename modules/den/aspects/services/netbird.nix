@@ -32,6 +32,18 @@ in {
     ])
   ];
 
+  den.quirks.netbird-mesh-guest.description = "Mesh grants for setup-key guests (cosmos.services.netbird.mesh.guests entries), applied by the NetBird server";
+
+  # deadnix: skip
+  den.policies.netbird-mesh-guest = {host, ...}: [
+    (pipe.from "netbird-mesh-guest" [
+      (pipe.collect (
+        # deadnix: skip
+        {host, ...}: true
+      ))
+    ])
+  ];
+
   den.aspects.services.netbird.client.nixos = {
     config,
     lib,
@@ -471,7 +483,7 @@ in {
   den.aspects.services.netbird = {
     # Only the server collects: a fleet-wide collect would make each host's
     # evaluation pull in every other host's config.
-    includes = with den.aspects.services; [nginx netbird.client den.policies.netbird-service];
+    includes = with den.aspects.services; [nginx netbird.client den.policies.netbird-service den.policies.netbird-mesh-guest];
 
     scrape-target = {host, ...}: {
       job = "netbird";
@@ -514,6 +526,7 @@ in {
       lib,
       pkgs,
       netbird-service,
+      netbird-mesh-guest,
       ...
     }: let
       inherit (lib.options) mkOption mkEnableOption;
@@ -543,6 +556,18 @@ in {
           inherit (c.ports) start end;
         })
         cfg.mesh.operatorCallbacks;
+      guestGroup = name: "${managedPrefix}guest-${name}";
+      guestTargetGroup = name: "${managedPrefix}guest-${name}-targets";
+      guests =
+        lib.mapAttrsToList (name: g: {
+          inherit name;
+          group = guestGroup name;
+          targets = guestTargetGroup name;
+          policy = "${policyPrefix}guest-${name}";
+          inherit (g) protocol peers;
+          inherit (g.ports) start end;
+        })
+        cfg.mesh.guests;
 
       # Same-host read: the fleet resolvers serve these names (gaia runs one).
       # attrByPath, as this module must not require the unbound aspect.
@@ -870,6 +895,17 @@ in {
               ${lib.concatMapStrings (name: ''
               ensure_group ${callbackGroup name} "$(peer_ids '${builtins.toJSON cfg.mesh.operatorCallbacks.${name}.peers}')"
             '') (lib.attrNames cfg.mesh.operatorCallbacks)}
+              ${lib.concatMapStrings (g: ''
+                # Created empty and never passed to ensure_group: the setup key fills it, and ensure_group would empty it.
+                if [ -z "$(jq -r --arg n ${g.group} '.[] | select(.name == $n) | .id' <<<"$groups" | head -n1)" ]; then
+                  echo "netbird: creating guest group ${g.group}"
+                  req -X POST -d "$(jq -n --arg n ${g.group} '{name: $n, peers: []}')" "$api/groups" >/dev/null \
+                    || echo "netbird: WARNING guest group ${g.group} not created"
+                  groups="$(req "$api/groups")"
+                fi
+                ensure_group ${g.targets} "$(peer_ids '${builtins.toJSON g.peers}')"
+              '')
+              guests}
 
               gid() { jq -r --arg n "$1" '.[] | select(.name == $n) | .id' <<<"$groups" | head -n1; }
               fleet_gid="$(gid ${fleetGroup})"
@@ -883,6 +919,7 @@ in {
                 --arg fleet "$fleet_gid" --arg resolver "$resolver_gid" --arg all "$all_gid" \
                 --arg operator "${lib.optionalString (cfg.mesh.operators != []) "$operator_gid"}" \
                 --argjson groups "$groups" --argjson callbacks '${builtins.toJSON callbacks}' \
+                --argjson guests '${builtins.toJSON guests}' \
                 '[
                   { name: "${policyPrefix}fleet",
                     description: "The fleet'"'"'s own machines, freely",
@@ -919,7 +956,17 @@ in {
                                 bidirectional: false, protocol: $c.protocol,
                                 port_ranges: [{ start: $c.start, end: $c.end }],
                                 sources: [$src], destinations: [$operator] }] }
-                ] end')"
+                ] end
+                + [$guests[] as $g
+                  | ($groups[] | select(.name == $g.group) | .id) as $src
+                  | ($groups[] | select(.name == $g.targets) | .id) as $dst
+                  | { name: $g.policy,
+                      description: "Setup-key guests to \($g.targets), \($g.protocol) \($g.start)-\($g.end)",
+                      enabled: true,
+                      rules: [{ name: $g.policy, enabled: true, action: "accept",
+                                bidirectional: false, protocol: $g.protocol,
+                                port_ranges: [{ start: $g.start, end: $g.end }],
+                                sources: [$src], destinations: [$dst] }] }]')"
 
               existing_policies="$(req "$api/policies")"
 
@@ -967,6 +1014,22 @@ in {
                 req -X DELETE "$api/policies/$id" >/dev/null \
                   || echo "netbird: WARNING policy $name not removed"
               done
+
+              ${lib.concatMapStrings (g: ''
+                guest_gid="$(gid ${g.group})"
+                if [ -n "$guest_gid" ]; then
+                  jq -c --arg g "$guest_gid" '.[] | select(.approval_required == true)
+                    | select([.groups[]?.id] | index($g))' <<<"$peers" |
+                  while read -r peer; do
+                    echo "netbird: approving guest peer $(jq -r .name <<<"$peer") in ${g.group}"
+                    req -X PUT -d "$(jq -c '{name, ssh_enabled, login_expiration_enabled,
+                        inactivity_expiration_enabled, approval_required: false}' <<<"$peer")" \
+                      "$api/peers/$(jq -r .id <<<"$peer")" >/dev/null \
+                      || echo "netbird: WARNING could not approve guest peer $(jq -r .name <<<"$peer")"
+                  done
+                fi
+              '')
+              guests}
 
               ${
               if cfg.mesh.enforce
@@ -1531,6 +1594,40 @@ in {
             '';
           };
 
+          guests = mkOption {
+            type = attrsOf (submodule {
+              options = {
+                peers = mkOption {
+                  type = listOf str;
+                  example = ["endeavour"];
+                  description = "Fleet peers, by name, the guests may open connections to.";
+                };
+                protocol = mkOption {
+                  type = enum ["tcp" "udp"];
+                  description = "Protocol of the grant.";
+                };
+                ports = {
+                  start = mkOption {
+                    type = port;
+                    description = "First port of the range on the peers.";
+                  };
+                  end = mkOption {
+                    type = port;
+                    description = "Last port of the range on the peers.";
+                  };
+                };
+              };
+            });
+            default = {};
+            description = ''
+              Peers enrolled with a setup key that auto-assigns the group
+              `nix-guest-<name>`. They may open connections to `peers` on one
+              protocol and port range and reach nothing else; the fleet cannot
+              reach them. Their pending peer approval is lifted automatically,
+              since the setup key (usage limit, expiry) is the admission control.
+            '';
+          };
+
           enforce = mkOption {
             type = bool;
             default = false;
@@ -1585,6 +1682,7 @@ in {
 
       config = {
         cosmos.services.netbird.services = lib.mkMerge netbird-service;
+        cosmos.services.netbird.mesh.guests = lib.mkMerge netbird-mesh-guest;
 
         sops.secrets = {
           # coturn's preStart reads this as the service user; root-only gives EACCES.

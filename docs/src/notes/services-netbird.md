@@ -10,6 +10,8 @@ A person who logs in to a gated service gets a NetBird user record on their firs
 
 With peer approval on, the new peer exists but stays pending, with no access, until it is approved separately. Keep it on even with `mesh.enforce`: it is the only thing between "may use a published page" and "is a peer".
 
+The exception is `mesh.guests`: a peer that a setup key placed in `nix-guest-<name>` is approved by the reconciler, because the key's usage limit and expiry already admit it, and its only grant is that guest's port range.
+
 ## Mesh DNS scope
 
 The `nix-resolver` nameserver group answers only for `dnsDomain` and the mesh-only names (unbound `localRecords`, fed by the `mesh-dns-record` quirk). It is not `primary`.
