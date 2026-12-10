@@ -70,10 +70,9 @@ in {
           ln -sfn "$HOME/$link" "$home/$link"
         done
 
-        # endeavour's kernel has Landlock ABI v7; landrun asks for v9 (unix-socket rules) unless best-effort.
-        args=(${lib.warnIf (!(pkgs.linuxPackages_latest.${pkgs.zfs.kernelModuleAttribute}.meta.broken or true))
-          "aspects/services/coding-agents.nix: ZFS now builds for linuxPackages_latest; move endeavour to a >= 7.1 kernel (Landlock ABI v9), then drop --best-effort and update docs/src/networking.md"
-          "--best-effort"} --log-level error --ignore-missing --unrestricted-network
+        # Landlock ABI v9 also refuses path sockets created outside the sandbox; --unix lets these through.
+        args=(--log-level error --ignore-missing --unrestricted-network
+          --unix /nix/var/nix/daemon-socket/socket --unix /run/nscd/socket
           --rox /nix/store --rox /run/current-system --rox /etc
           --ro /proc --ro /sys --ro "$HOME/.config"
           --rw /dev
@@ -224,7 +223,7 @@ in {
           signal (send, receive) peer=agent-sandbox,
           signal (receive) peer=agent-session,
 
-          # Landlock ABI v7 can't stop connect() on path sockets; this keeps a sandboxed omp from driving the tmux server outside the sandbox.
+          # Behind Landlock's unix-socket rule: keeps a sandboxed omp from driving the tmux server outside the sandbox.
           # Plain deny: enforced and silent even in complain mode; `audit deny` is downgraded to allow+log there.
           deny /tmp/tmux-*/** rw,
           deny /run/user/*/tmux-*/** rw,

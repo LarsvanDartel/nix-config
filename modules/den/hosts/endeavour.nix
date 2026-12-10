@@ -320,6 +320,11 @@ in {
 
       boot = {
         kernelParams = ["nohibernate"];
+        # Landlock ABI v9 (unix-socket rules) for the coding-agent sandbox needs >= 7.1.
+        kernelPackages =
+          lib.warnIf (lib.versionAtLeast pkgs.linuxPackages.kernel.version "7.1")
+          "hosts/endeavour.nix: nixpkgs' default kernel is now >= 7.1; delete the linuxPackages_latest override"
+          pkgs.linuxPackages_latest;
 
         # Cap ARC at 16 GiB: fast builds outrun ARC eviction and the watchdog resets the host.
         extraModprobeConfig = ''
