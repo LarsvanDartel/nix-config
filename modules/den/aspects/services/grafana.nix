@@ -151,7 +151,7 @@ in {
             # Without an overrides file the dashboards page's quota banner 501s and logs an error
             # per visit. Empty means the default limit.
             unified_storage.overrides_path =
-              lib.warnIf (grafanaVersion != "13.3.1") ''
+              lib.warnIf (grafanaVersion != "13.3.2") ''
                 modules/den/aspects/services/grafana.nix: nixpkgs' grafana is now ${grafanaVersion}.
                 Check whether /dashboards still requests quotas.grafana.app usage without an overrides file; drop overrides_path or bump this guard.
               ''
@@ -161,7 +161,7 @@ in {
             # empty discovery source), so filter their logs.
             log.filters = lib.concatStringsSep " " [
               "cleanup:warn"
-              (lib.warnIf (grafanaVersion != "13.3.1") ''
+              (lib.warnIf (grafanaVersion != "13.3.2") ''
                   modules/den/aspects/services/grafana.nix: nixpkgs' grafana is now ${grafanaVersion}.
                   Check whether search-manifest-watcher still warns on zero manifests; drop its log filter or bump this guard.
                 ''
