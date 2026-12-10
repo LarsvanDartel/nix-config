@@ -70,6 +70,7 @@ in {
       };
 
       # GDM 51.2 gates CreateRemoteDisplay on manage-user-displays; g-r-d 51.0's rules file lacks it.
+      # User only: polkit 128 leaves subject.system_unit unset here, so upstream's unit check never matches.
       security.polkit.extraConfig =
         lib.warnIf (pkgs.gnome-remote-desktop.version != "51.0") ''
           modules/den/aspects/services/remote-desktop.nix: nixpkgs' gnome-remote-desktop moved off 51.0. If its
@@ -78,8 +79,7 @@ in {
         '' ''
           polkit.addRule(function(action, subject) {
             if (action.id === "org.gnome.displaymanager.displayfactory.manage-user-displays" &&
-                subject.user === "gnome-remote-desktop" &&
-                subject.system_unit === "gnome-remote-desktop.service")
+                subject.user === "gnome-remote-desktop")
               return polkit.Result.YES;
           });
         '';
