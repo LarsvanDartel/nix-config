@@ -68,6 +68,22 @@ in {
           fi
         '';
       };
+
+      # GDM 51.2 gates CreateRemoteDisplay on manage-user-displays; g-r-d 51.0's rules file lacks it.
+      security.polkit.extraConfig =
+        lib.warnIf (pkgs.gnome-remote-desktop.version != "51.0") ''
+          modules/den/aspects/services/remote-desktop.nix: nixpkgs' gnome-remote-desktop moved off 51.0. If its
+          share/polkit-1/rules.d/20-gnome-remote-desktop.rules grants manage-user-displays
+          (GNOME/gnome-remote-desktop@01d6d76), delete this polkit rule; else bump this guard.
+        '' ''
+          polkit.addRule(function(action, subject) {
+            if (action.id === "org.gnome.displaymanager.displayfactory.manage-user-displays" &&
+                subject.user === "gnome-remote-desktop" &&
+                subject.system_unit === "gnome-remote-desktop.service")
+              return polkit.Result.YES;
+          });
+        '';
+
       systemd.user.services.gnome-remote-desktop-handover.wantedBy = ["gnome-session.target"];
     };
   };
