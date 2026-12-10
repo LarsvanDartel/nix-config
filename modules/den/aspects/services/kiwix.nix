@@ -55,7 +55,12 @@ in {
         basicSecret = "keys/kiwix/oauth-client-secret";
         originUrl = map (d: "https://${d}/oauth2/callback") [docsDomain wikiDomain];
         originLanding = "https://${docsDomain}";
-        scopeMaps.kiwix-users = ["openid" "profile" "email" "groups_name"];
+        scopeMaps.kiwix-users = ["openid" "profile" "email"];
+        # Not groups_name: the full group list pushes the session cookie past 4 kB and nginx 502s the callback.
+        claimMaps.kiwix_groups = {
+          joinType = "array";
+          valuesByGroup.kiwix-wiki-users = ["kiwix-wiki-users"];
+        };
       };
     };
 
@@ -293,8 +298,7 @@ in {
                   --cookie-secret-file=%d/cookie-secret \
                   --upstream=static://202 \
                   --oidc-email-claim=preferred_username \
-                  "--scope=openid profile email groups_name" \
-                  --oidc-groups-claim=groups \
+                  --oidc-groups-claim=kiwix_groups \
                   --email-domain=* \
                   --whitelist-domain=${docsDomain} \
                   --whitelist-domain=${wikiDomain} \
