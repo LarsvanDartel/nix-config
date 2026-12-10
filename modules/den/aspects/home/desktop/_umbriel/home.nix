@@ -159,7 +159,7 @@
       keyboard = {
         layout = "us,us";
         variant = "dvp,intl";
-        options = "caps:escape,grp:win_space_toggle";
+        options = "caps:escape,grp:win_space_toggle,lv3:ralt_switch,compose:rctrl";
         repeat_delay = 300;
         repeat_rate = 20;
       };

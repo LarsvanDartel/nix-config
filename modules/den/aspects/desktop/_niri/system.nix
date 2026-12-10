@@ -52,7 +52,7 @@
           xkb = {
             layout = "us,us";
             variant = "dvp,intl";
-            options = "caps:escape,grp:win_space_toggle";
+            options = "caps:escape,grp:win_space_toggle,lv3:ralt_switch,compose:rctrl";
           };
           repeat-delay = 300;
           repeat-rate = 20;

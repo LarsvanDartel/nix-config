@@ -1,4 +1,4 @@
-# desktop.keyd — keyd below xkb: Mod tap/hold and layout-independent Mod + digit-row keys.
+# desktop.keyd — keyd below xkb: Mod and Caps tap/hold, the Caps nav layer, layout-independent Mod + digit-row keys.
 {...}: {
   den.aspects.desktop.keyd.nixos = {
     config,
@@ -109,6 +109,20 @@
         main = {
           # niri cannot bind a bare modifier tap, so keyd turns a lone Mod tap into `key`.
           leftmeta = "overload(meta, ${cfg.key})";
+          capslock = "overload(nav, esc)";
+        };
+        # Physical (qwerty) positions, so the arrows sit under the right hand in every layout.
+        nav = {
+          h = "left";
+          j = "down";
+          k = "up";
+          l = "right";
+          y = "home";
+          o = "end";
+          u = "pagedown";
+          i = "pageup";
+          n = "backspace";
+          m = "delete";
         };
         # A modifier layer's bindings drop its modifier, so name it again.
         meta = digitRow "M";

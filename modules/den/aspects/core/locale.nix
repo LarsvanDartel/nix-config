@@ -23,7 +23,7 @@
     services.xserver.xkb = {
       layout = "us";
       variant = "dvp";
-      options = "caps:escape";
+      options = "caps:escape,lv3:ralt_switch,compose:rctrl";
     };
   };
 }
