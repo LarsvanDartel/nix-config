@@ -72,6 +72,9 @@ in {
       services.unbound
       services.remote-builder
       services.kanidm
+      services.kanidm-login
+      services.remote-desktop
+      services.contest-desktop
       services.jellyfin
       services.kavita
       services.microbin

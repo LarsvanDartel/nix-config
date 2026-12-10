@@ -1,13 +1,11 @@
 # services.genix-boot — the GEHACK contest live system (genix) booted natively over the host's /nix, as a GRUB entry or a signed UKI.
-{inputs, ...}: let
-  # The self-hosted judge (services.domjudge.sso on endeavour). Trailing slash: submit
-  # concatenates "api/..." to it verbatim.
-  djUrl = "https://judge.lvdar.nl/";
-  # The judge languages' docs (services/kiwix.nix on endeavour), behind the same kanidm login.
-  docsDomain = "devdocs.lvdar.nl";
-  # gaia's public IPv4, the edge for the judge and its kanidm login. genix has no DNS,
-  # so a new gaia address must be updated here.
-  edgeAddress = "46.225.18.220";
+{
+  inputs,
+  lib,
+  ...
+}: let
+  genixBase = import ./_genix.nix {inherit inputs lib;};
+  inherit (genixBase) docsDomain edgeAddress;
 in {
   # Off all_follow: the contest system boots on genix's own nixpkgs, as upstream tests it.
   tack.inputs.genix = {
@@ -30,205 +28,172 @@ in {
 
     hostNix = config.fileSystems."/nix";
 
-    upstream = inputs.genix.nixosConfigurations.teammachine-iso;
-    # genix's team user trips HM's zsh dotDir warning, fatal under abort-on-warn.
-    # Pinning the legacy default leaves the system unchanged.
-    genix =
-      lib.warnIf (lib.versionAtLeast upstream.config.home-manager.users.team.home.stateVersion "26.05")
-      "services/genix-boot.nix: genix's team user is on HM stateVersion >= 26.05, so the zsh dotDir warning no longer fires; delete the dotDir pin"
-      (upstream.extendModules {
-        # dj_url is a specialArg, not an option: the NixOS value reaches only the greeter, and the
-        # HM tools read it through home-manager.extraSpecialArgs, so override both.
-        specialArgs.dj_url = djUrl;
-        modules = [
-          {home-manager.extraSpecialArgs.dj_url = djUrl;}
-          {
-            home-manager.users.team = {
-              config,
-              lib,
-              ...
-            }: {
-              programs.zsh.dotDir = lib.mkDefault config.home.homeDirectory;
+    genix = genixBase.extend [
+      {
+        home-manager.users.team = {lib, ...}: {
+          # genix's users/team/gnome.nix sets this key too, and freeform dconf lists concatenate at
+          # equal priority, so mkForce replaces rather than appends.
+          dconf.settings."org/gnome/desktop/input-sources" = lib.mkForce {
+            sources = [(lib.hm.gvariant.mkTuple ["xkb" "us+dvp"])];
+            xkb-options = ["caps:escape"];
+          };
+        };
+      }
+      {
+        # IDEs, VS Code and the ides editor set (nano/emacs/gedit/…) are
+        # not wanted here; editing happens in genix's nixvim nvim.
+        teammachine.users.team.ides.enable = lib.mkForce false;
+        home-manager.users.team.programs.vscode.enable = lib.mkForce false;
 
-              # genix's users/team/gnome.nix sets this key too, and freeform dconf lists concatenate at
-              # equal priority, so mkForce replaces rather than appends.
-              dconf.settings."org/gnome/desktop/input-sources" = lib.mkForce {
-                sources = [(lib.hm.gvariant.mkTuple ["xkb" "us+dvp"])];
-                xkb-options = ["caps:escape"];
-              };
-            };
+        # Security: genix's sshd allows password login with the documented team password.
+        services.openssh.enable = lib.mkForce false;
+
+        # Practice toolset: C++ and Python only; drops the Java/Kotlin
+        # JDKs, eclipse and netbeans.
+        teammachine.users.team.languages = {
+          c.enable = lib.mkForce false;
+          cpp.enable = lib.mkForce true;
+          python.enable = lib.mkForce true;
+          java.enable = lib.mkForce false;
+          kotlin.enable = lib.mkForce false;
+        };
+
+        # Security: the ISO's staff account has password "password" and passwordless sudo, i.e. root
+        # over the host's unlocked disk. Locked; there is no root in genix.
+        users.users.gehack = {
+          hashedPassword = lib.mkForce "!";
+          extraGroups = lib.mkForce [];
+        };
+
+        # genix denies NetworkManager actions to non-root users; let the team user join wifi.
+        # polkit takes the first rule that answers, so this one goes first.
+        security.polkit.extraConfig = lib.mkBefore ''
+          polkit.addRule(function(action, subject) {
+            if (action.id.indexOf("org.freedesktop.NetworkManager.") === 0 &&
+                subject.user === "team") {
+              return polkit.Result.YES;
+            }
+          });
+        '';
+
+        # genix's ruleset allows output only to geproxy (10.0.0.1). Off the contest network the
+        # only way out is HTTPS to the judge, its login and the docs, named in /etc/hosts.
+        networking.hosts.${edgeAddress} = ["judge.lvdar.nl" "auth.lvdar.nl" docsDomain];
+        networking.nftables.ruleset = lib.mkForce ''
+          flush ruleset
+          table inet filter {
+            chain input {
+              type filter hook input priority filter; policy drop;
+              iifname "lo" accept
+              ct state established,related accept
+              ct state invalid drop
+              meta l4proto { icmp, ipv6-icmp } accept
+              udp sport 67 udp dport 68 accept comment "dhcp"
+            }
+
+            chain forward {
+              type filter hook forward priority filter; policy drop;
+            }
+
+            chain output {
+              type filter hook output priority filter; policy drop;
+              oifname "lo" accept
+              ct state established,related accept
+              meta l4proto { icmp, ipv6-icmp } accept
+              udp sport 68 udp dport 67 accept comment "dhcp"
+              ip daddr ${edgeAddress} tcp dport 443 accept comment "judge, auth, docs"
+            }
           }
-          {
-            # IDEs, VS Code and the ides editor set (nano/emacs/gedit/…) are
-            # not wanted here; editing happens in genix's nixvim nvim.
-            teammachine.users.team.ides.enable = lib.mkForce false;
-            home-manager.users.team.programs.vscode.enable = lib.mkForce false;
+        '';
 
-            # Security: genix's sshd allows password login with the documented team password.
-            services.openssh.enable = lib.mkForce false;
+        # The host's primary user is its first normal user, uid 1000, so
+        # files in the shared subvolume belong to the same uid on both sides.
+        users.users.team.uid = lib.mkForce 1000;
 
-            # Practice toolset: C++ and Python only; drops the Java/Kotlin
-            # JDKs, eclipse and netbeans.
-            teammachine.users.team.languages = {
-              c.enable = lib.mkForce false;
-              cpp.enable = lib.mkForce true;
-              python.enable = lib.mkForce true;
-              java.enable = lib.mkForce false;
-              kotlin.enable = lib.mkForce false;
-            };
+        # The host's layout (us dvp) from the first prompt on: LUKS passphrase, console and GDM.
+        services.xserver.xkb = lib.mapAttrs (_: lib.mkForce) {
+          inherit (config.services.xserver.xkb) layout variant options;
+        };
+        console = lib.mapAttrs (_: lib.mkForce) {
+          useXkbConfig = true;
+          earlySetup = true;
+        };
+      }
+      {
+        # genix's own kernel (6.18) predates the Framework 12's Wildcat
+        # Lake (platform and Wi-Fi need >= 7.1); boot the host's.
+        boot.kernelPackages = lib.mkForce config.boot.kernelPackages;
+        boot.initrd.luks.devices =
+          lib.mapAttrs (_: d: {inherit (d) device allowDiscards crypttabExtraOpts;})
+          config.boot.initrd.luks.devices;
+        boot.initrd.supportedFilesystems.btrfs = true;
 
-            # genix's DevDocs bookmark (docs.gehack.nl) only resolves on the
-            # TU/e contest network; point it at the self-hosted docs.
-            home-manager.users.team.programs.firefox.policies.Bookmarks = lib.mkForce [
-              {
-                Title = "DOMjudge";
-                URL = djUrl;
-                Placement = "toolbar";
-              }
-              {
-                Title = "DevDocs";
-                URL = "https://${docsDomain}";
-                Placement = "toolbar";
-              }
-            ];
+        # The ISO's mounts, retargeted: /iso is the host's /nix
+        # subvolume, and its store/ is the overlay's lower layer.
+        fileSystems."/iso" = lib.mkForce {
+          inherit (hostNix) device;
+          fsType = "btrfs";
+          options = ["subvol=${subvol hostNix}" "ro"];
+          neededForBoot = true;
+        };
 
-            # Security: the ISO's staff account has password "password" and passwordless sudo, i.e. root
-            # over the host's unlocked disk. Locked; there is no root in genix.
-            users.users.gehack = {
-              hashedPassword = lib.mkForce "!";
-              extraGroups = lib.mkForce [];
-            };
+        # Writable. nofail: the host creates it on its first boot with
+        # this module (tmpfiles below).
+        fileSystems."/home/team/shared" = {
+          inherit (hostNix) device;
+          fsType = "btrfs";
+          options = ["subvol=${subvol config.fileSystems."/persist"}/genix" "compress=zstd" "noatime" "nofail"];
+        };
 
-            # genix denies NetworkManager actions to non-root users; let the team user join wifi.
-            # polkit takes the first rule that answers, so this one goes first.
-            security.polkit.extraConfig = lib.mkBefore ''
-              polkit.addRule(function(action, subject) {
-                if (action.id.indexOf("org.freedesktop.NetworkManager.") === 0 &&
-                    subject.user === "team") {
-                  return polkit.Result.YES;
-                }
-              });
-            '';
+        # Wifi networks joined in genix; NetworkManager reads them only at start.
+        fileSystems."/etc/NetworkManager/system-connections" = {
+          inherit (hostNix) device;
+          fsType = "btrfs";
+          options = ["subvol=${subvol config.fileSystems."/persist"}/genix-nm" "noatime" "nofail" "x-systemd.before=NetworkManager.service"];
+        };
 
-            # genix's ruleset allows output only to geproxy (10.0.0.1). Off the contest network the
-            # only way out is HTTPS to the judge, its login and the docs, named in /etc/hosts.
-            networking.hosts.${edgeAddress} = ["judge.lvdar.nl" "auth.lvdar.nl" docsDomain];
-            networking.nftables.ruleset = lib.mkForce ''
-              flush ruleset
-              table inet filter {
-                chain input {
-                  type filter hook input priority filter; policy drop;
-                  iifname "lo" accept
-                  ct state established,related accept
-                  ct state invalid drop
-                  meta l4proto { icmp, ipv6-icmp } accept
-                  udp sport 67 udp dport 68 accept comment "dhcp"
-                }
-
-                chain forward {
-                  type filter hook forward priority filter; policy drop;
-                }
-
-                chain output {
-                  type filter hook output priority filter; policy drop;
-                  oifname "lo" accept
-                  ct state established,related accept
-                  meta l4proto { icmp, ipv6-icmp } accept
-                  udp sport 68 udp dport 67 accept comment "dhcp"
-                  ip daddr ${edgeAddress} tcp dport 443 accept comment "judge, auth, docs"
-                }
-              }
-            '';
-
-            # The host's primary user is its first normal user, uid 1000, so
-            # files in the shared subvolume belong to the same uid on both sides.
-            users.users.team.uid = lib.mkForce 1000;
-
-            # The host's layout (us dvp) from the first prompt on: LUKS passphrase, console and GDM.
-            services.xserver.xkb = lib.mapAttrs (_: lib.mkForce) {
-              inherit (config.services.xserver.xkb) layout variant options;
-            };
-            console = lib.mapAttrs (_: lib.mkForce) {
-              useXkbConfig = true;
-              earlySetup = true;
-            };
-          }
-          {
-            # genix's own kernel (6.18) predates the Framework 12's Wildcat
-            # Lake (platform and Wi-Fi need >= 7.1); boot the host's.
-            boot.kernelPackages = lib.mkForce config.boot.kernelPackages;
-            boot.initrd.luks.devices =
-              lib.mapAttrs (_: d: {inherit (d) device allowDiscards crypttabExtraOpts;})
-              config.boot.initrd.luks.devices;
-            boot.initrd.supportedFilesystems.btrfs = true;
-
-            # The ISO's mounts, retargeted: /iso is the host's /nix
-            # subvolume, and its store/ is the overlay's lower layer.
-            fileSystems."/iso" = lib.mkForce {
-              inherit (hostNix) device;
-              fsType = "btrfs";
-              options = ["subvol=${subvol hostNix}" "ro"];
-              neededForBoot = true;
-            };
-
-            # Writable. nofail: the host creates it on its first boot with
-            # this module (tmpfiles below).
-            fileSystems."/home/team/shared" = {
-              inherit (hostNix) device;
-              fsType = "btrfs";
-              options = ["subvol=${subvol config.fileSystems."/persist"}/genix" "compress=zstd" "noatime" "nofail"];
-            };
-
-            # Wifi networks joined in genix; NetworkManager reads them only at start.
-            fileSystems."/etc/NetworkManager/system-connections" = {
-              inherit (hostNix) device;
-              fsType = "btrfs";
-              options = ["subvol=${subvol config.fileSystems."/persist"}/genix-nm" "noatime" "nofail" "x-systemd.before=NetworkManager.service"];
-            };
-
-            # Any write to a hibernated host's filesystem corrupts it on resume; systemd keeps the
-            # hibernation image in this EFI variable until the host resumes.
-            boot.initrd.systemd.services.genix-hibernation-guard = {
-              description = "Refuse to boot while the host is hibernated";
-              requiredBy = ["sysroot-iso.mount"];
-              before = ["sysroot-iso.mount"];
-              unitConfig.DefaultDependencies = false;
-              serviceConfig.Type = "oneshot";
-              script = ''
-                if [ -e /sys/firmware/efi/efivars/HibernateLocation-8cf2644b-4b0b-428f-9387-6d876050dc67 ]; then
-                  echo "genix: the host is hibernated; boot it, resume and shut down first" >/dev/console
-                  exit 1
-                fi
-              '';
-            };
-            fileSystems."/nix/.ro-store" = lib.mkForce {
-              # Not /sysroot/iso/store, unlike the squashfs it replaces: the
-              # initrd's fstab generator prefixes bind sources with /sysroot.
-              device = "/iso/store";
-              fsType = "none";
-              options = ["bind"];
-              depends = ["/iso"];
-              neededForBoot = true;
-            };
-          }
-          ({
-            config,
-            lib,
-            ...
-          }: {
-            # The host's store has no nix-path-registration, so the GRUB entry passes the closure's;
-            # without it the store is empty to Nix and home-manager-team fails.
-            systemd.services.register-nix-paths.script = lib.mkForce ''
-              for o in $(</proc/cmdline); do
-                case $o in genix.registration=*) registration=''${o#*=} ;; esac
-              done
-              ${lib.getExe' config.nix.package.out "nix-store"} --load-db <"$registration"
-              touch /etc/NIXOS
-              ${lib.getExe' config.nix.package.out "nix-env"} -p /nix/var/nix/profiles/system --set /run/current-system
-            '';
-          })
-        ];
-      }).config;
+        # Any write to a hibernated host's filesystem corrupts it on resume; systemd keeps the
+        # hibernation image in this EFI variable until the host resumes.
+        boot.initrd.systemd.services.genix-hibernation-guard = {
+          description = "Refuse to boot while the host is hibernated";
+          requiredBy = ["sysroot-iso.mount"];
+          before = ["sysroot-iso.mount"];
+          unitConfig.DefaultDependencies = false;
+          serviceConfig.Type = "oneshot";
+          script = ''
+            if [ -e /sys/firmware/efi/efivars/HibernateLocation-8cf2644b-4b0b-428f-9387-6d876050dc67 ]; then
+              echo "genix: the host is hibernated; boot it, resume and shut down first" >/dev/console
+              exit 1
+            fi
+          '';
+        };
+        fileSystems."/nix/.ro-store" = lib.mkForce {
+          # Not /sysroot/iso/store, unlike the squashfs it replaces: the
+          # initrd's fstab generator prefixes bind sources with /sysroot.
+          device = "/iso/store";
+          fsType = "none";
+          options = ["bind"];
+          depends = ["/iso"];
+          neededForBoot = true;
+        };
+      }
+      ({
+        config,
+        lib,
+        ...
+      }: {
+        # The host's store has no nix-path-registration, so the GRUB entry passes the closure's;
+        # without it the store is empty to Nix and home-manager-team fails.
+        systemd.services.register-nix-paths.script = lib.mkForce ''
+          for o in $(</proc/cmdline); do
+            case $o in genix.registration=*) registration=''${o#*=} ;; esac
+          done
+          ${lib.getExe' config.nix.package.out "nix-store"} --load-db <"$registration"
+          touch /etc/NIXOS
+          ${lib.getExe' config.nix.package.out "nix-env"} -p /nix/var/nix/profiles/system --set /run/current-system
+        '';
+      })
+    ];
     registration = pkgs.closureInfo {rootPaths = [genix.system.build.toplevel];};
 
     kernel = "${genix.boot.kernelPackages.kernel}/${genix.system.boot.loader.kernelFile}";

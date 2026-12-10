@@ -10,7 +10,7 @@
   docsBackendPort = 8102;
   wikiBackendPort = 8103;
 
-  # docsDomain is hand-synced with services/genix-boot.nix, which names it in genix's /etc/hosts.
+  # docsDomain is hand-synced with services/_genix.nix, which names it in genix's /etc/hosts.
   docsDomain = "devdocs.lvdar.nl";
   wikiDomain = "wiki.lvdar.nl";
 in {
@@ -44,13 +44,18 @@ in {
         overwriteMembers = false;
         members = ["lvdar"];
       };
+      # Wikipedia only; contest-users reach devdocs through kiwix-users but not this.
+      groups.kiwix-wiki-users = {
+        overwriteMembers = false;
+        members = ["lvdar"];
+      };
 
       oauth2.kiwix = {
         displayName = "Kiwix";
         basicSecret = "keys/kiwix/oauth-client-secret";
         originUrl = map (d: "https://${d}/oauth2/callback") [docsDomain wikiDomain];
         originLanding = "https://${docsDomain}";
-        scopeMaps.kiwix-users = ["openid" "profile" "email"];
+        scopeMaps.kiwix-users = ["openid" "profile" "email" "groups_name"];
       };
     };
 
@@ -288,6 +293,8 @@ in {
                   --cookie-secret-file=%d/cookie-secret \
                   --upstream=static://202 \
                   --oidc-email-claim=preferred_username \
+                  "--scope=openid profile email groups_name" \
+                  --oidc-groups-claim=groups \
                   --email-domain=* \
                   --whitelist-domain=${docsDomain} \
                   --whitelist-domain=${wikiDomain} \
@@ -316,7 +323,7 @@ in {
         };
 
         services.nginx.virtualHosts = let
-          vhost = listenPort: backendPort: {
+          vhost = listenPort: backendPort: authQuery: {
             listen = [
               {
                 addr = "0.0.0.0";
@@ -334,7 +341,7 @@ in {
               "/".proxyPass = "http://127.0.0.1:${toString backendPort}";
 
               "= /oauth2/auth" = {
-                proxyPass = "http://127.0.0.1:${toString oauthPort}/oauth2/auth";
+                proxyPass = "http://127.0.0.1:${toString oauthPort}/oauth2/auth${authQuery}";
                 extraConfig = ''
                   auth_request off;
                   proxy_set_header Content-Length "";
@@ -362,8 +369,9 @@ in {
             };
           };
         in {
-          ${docsDomain} = vhost cfg.docs.port docsBackendPort;
-          ${wikiDomain} = vhost cfg.wiki.port wikiBackendPort;
+          ${docsDomain} = vhost cfg.docs.port docsBackendPort "";
+          # 403 for anyone outside kiwix-wiki-users (contest-users among them).
+          ${wikiDomain} = vhost cfg.wiki.port wikiBackendPort "?allowed_groups=kiwix-wiki-users";
         };
       };
     };
