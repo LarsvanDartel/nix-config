@@ -6,8 +6,8 @@
   ...
 }: let
   group = "contest-users";
-  # Set by hand in kanidm (`group posix set --gidnumber`); the firewall and the daemon ACL match it.
-  gid = toString 65600;
+  gidNumber = 65600;
+  gid = toString gidNumber;
   genixBase = import ./_genix.nix {inherit inputs lib;};
   # team's other dotfiles hard-code /home/team.
   seeded = [".config/Code" ".vscode" ".config/mozilla" ".mozilla" ".config/nvim" ".config/autostart"];
@@ -15,6 +15,7 @@ in {
   den.aspects.services.contest-desktop = {
     includes = [den.aspects.services.remote-desktop];
 
+    kanidm-provision.posixGroups.${group} = gidNumber;
     kanidm-provision.groups = {
       ${group}.overwriteMembers = false;
       # Nested: the judge and devdocs, not wiki (kiwix-wiki-users).

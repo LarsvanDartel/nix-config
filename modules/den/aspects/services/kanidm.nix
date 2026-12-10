@@ -10,9 +10,9 @@
   # (cosmos.services.netbird.oidc.idp).
   port = 8443;
 in {
-  # Entries take services.kanidm.provision.{groups,systems.oauth2} values, except a confidential client names
-  # a sops key as `basicSecret`; that key must be in hosts/common, the one file both hosts can decrypt.
-  den.quirks.kanidm-provision.description = "kanidm groups and OAuth2 clients, provisioned wherever kanidm runs";
+  # Entries take services.kanidm.provision.{groups,systems.oauth2} values and `posixGroups.<group> = <gid or null>`; a confidential
+  # client names a sops key as `basicSecret`, which must be in hosts/common, the one file both hosts can decrypt.
+  den.quirks.kanidm-provision.description = "kanidm groups, their POSIX gids and OAuth2 clients, provisioned wherever kanidm runs";
 
   # den reads these argument names; deadnix must not strip them.
   # deadnix: skip
@@ -71,6 +71,8 @@ in {
             restartUnits = ["kanidm.service"];
           })
         (confidential entry);
+
+      posixGroups = lib.foldl' (acc: entry: acc // (entry.posixGroups or {})) {} kanidm-provision;
     in {
       options.cosmos.services.kanidm.expose = mkOption {
         type = bool;
@@ -154,6 +156,41 @@ in {
             ProtectHome = true;
             PrivateTmp = true;
           };
+        };
+
+        # kanidm-provision cannot set POSIX attributes. kanidm is active only after its ExecStartPost provisioned the groups.
+        systemd.services.kanidm-posix-groups = mkIf (posixGroups != {}) {
+          description = "POSIX attributes of provisioned kanidm groups";
+          after = ["kanidm.service"];
+          requires = ["kanidm.service"];
+          partOf = ["kanidm.service"];
+          wantedBy = ["kanidm.service"];
+          environment =
+            {
+              KANIDM_URL = config.services.kanidm.provision.instanceUrl;
+              KANIDM_NAME = "idm_admin";
+              KANIDM_TOKEN_CACHE_PATH = "/run/kanidm-posix-groups/tokens";
+              RUST_LOG = "error";
+            }
+            // optionalAttrs config.services.kanidm.provision.acceptInvalidCerts {
+              KANIDM_ACCEPT_INVALID_CERTS = "true";
+            };
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            User = "kanidm";
+            Group = "kanidm";
+            RuntimeDirectory = "kanidm-posix-groups";
+          };
+          script = let
+            kanidm = "${config.services.kanidm.package}/bin/kanidm";
+          in ''
+            KANIDM_PASSWORD="$(< ${config.services.kanidm.provision.idmAdminPasswordFile})" ${kanidm} login
+            ${lib.concatStrings (lib.mapAttrsToList (name: gidNumber: ''
+                ${kanidm} group posix set ${lib.escapeShellArg name}${lib.optionalString (gidNumber != null) " --gidnumber ${toString gidNumber}"}
+              '')
+              posixGroups)}
+          '';
         };
 
         users.users.kanidm.extraGroups = ["acme"];

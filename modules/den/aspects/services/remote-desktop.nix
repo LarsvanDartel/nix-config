@@ -1,6 +1,8 @@
 # services.remote-desktop — GNOME remote login over RDP on the mesh: g-r-d system daemon, GDM greeter, kanidm via PAM.
 {den, ...}: let
   port = 3389;
+  # Mesh-only; one host per name, as the record points at the host that runs this.
+  domain = "desktop.lvdar.nl";
   grdHome = "/var/lib/gnome-remote-desktop";
 in {
   den.aspects.services.remote-desktop = {
@@ -19,7 +21,10 @@ in {
       };
     };
 
+    mesh-dns-record = {host, ...}: {${domain} = host.meshAddress;};
+
     nixos = {
+      config,
       lib,
       pkgs,
       ...
@@ -72,11 +77,13 @@ in {
       # NixOS ignores the units' [Install] sections.
       systemd.services.gnome-remote-desktop = {
         wantedBy = ["graphical.target"];
-        # Self-signed pair for grdctl --system rdp set-tls-*; Remmina pins it on first use.
+        # Self-signed pair for grdctl --system rdp set-tls-*; regenerated once when it lacks the domain.
         preStart = ''
-          if [ ! -s ${grdHome}/tls.key ] || [ ! -s ${grdHome}/tls.crt ]; then
+          if [ ! -s ${grdHome}/tls.key ] || [ ! -s ${grdHome}/tls.crt ] \
+            || ! ${lib.getExe pkgs.openssl} x509 -noout -ext subjectAltName -in ${grdHome}/tls.crt | grep -qF DNS:${domain}; then
             ${lib.getExe pkgs.openssl} req -x509 -newkey rsa:4096 -sha256 -nodes -days 3650 \
-              -subj /CN=endeavour.nb.lvdar.nl -keyout ${grdHome}/tls.key -out ${grdHome}/tls.crt
+              -subj /CN=${domain} -addext subjectAltName=DNS:${domain},DNS:${config.networking.hostName}.${config.cosmos.services.netbird.dnsDomain} \
+              -keyout ${grdHome}/tls.key -out ${grdHome}/tls.crt
             chmod 0600 ${grdHome}/tls.key
           fi
         '';

@@ -72,15 +72,15 @@
         };
       };
 
-      xdg.dataFile."remmina/fleet_rdp_endeavour_endeavour.nb.lvdar.nl.remmina" = {
+      xdg.dataFile."remmina/fleet_rdp_endeavour_desktop.lvdar.nl.remmina" = {
         force = true;
         text = lib.generators.toINI {} {
           remmina = {
             name = "endeavour";
             group = "fleet";
             protocol = "RDP";
-            # Mesh only. GDM's greeter then asks for the kanidm login.
-            server = "endeavour.nb.lvdar.nl";
+            # Mesh only (services.remote-desktop). GDM's greeter then asks for the kanidm login.
+            server = "desktop.lvdar.nl";
             # endeavour's shared g-r-d credential (grdctl --system), not a kanidm account.
             username = "rdp";
             scale = 2;

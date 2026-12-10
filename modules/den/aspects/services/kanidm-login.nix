@@ -3,6 +3,7 @@
   den.aspects.services.kanidm-login = {
     # deadnix: skip
     kanidm-provision = {host, ...}: {
+      posixGroups."${host.name}-login" = null;
       groups."${host.name}-login" = {
         overwriteMembers = false;
         members = ["lvdar"];
