@@ -1015,22 +1015,6 @@ in {
                   || echo "netbird: WARNING policy $name not removed"
               done
 
-              ${lib.concatMapStrings (g: ''
-                guest_gid="$(gid ${g.group})"
-                if [ -n "$guest_gid" ]; then
-                  jq -c --arg g "$guest_gid" '.[] | select(.approval_required == true)
-                    | select([.groups[]?.id] | index($g))' <<<"$peers" |
-                  while read -r peer; do
-                    echo "netbird: approving guest peer $(jq -r .name <<<"$peer") in ${g.group}"
-                    req -X PUT -d "$(jq -c '{name, ssh_enabled, login_expiration_enabled,
-                        inactivity_expiration_enabled, approval_required: false}' <<<"$peer")" \
-                      "$api/peers/$(jq -r .id <<<"$peer")" >/dev/null \
-                      || echo "netbird: WARNING could not approve guest peer $(jq -r .name <<<"$peer")"
-                  done
-                fi
-              '')
-              guests}
-
               ${
               if cfg.mesh.enforce
               then ''
@@ -1623,8 +1607,8 @@ in {
               Peers enrolled with a setup key that auto-assigns the group
               `nix-guest-<name>`. They may open connections to `peers` on one
               protocol and port range and reach nothing else; the fleet cannot
-              reach them. Their pending peer approval is lifted automatically,
-              since the setup key (usage limit, expiry) is the admission control.
+              reach them. Setup-key peers skip peer approval, so the key (usage
+              limit, expiry) is the admission control.
             '';
           };
 
