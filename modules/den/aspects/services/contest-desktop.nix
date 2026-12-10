@@ -9,8 +9,10 @@
   gidNumber = 65600;
   gid = toString gidNumber;
   genixBase = import ./_genix.nix {inherit inputs lib;};
-  # team's other dotfiles hard-code /home/team.
-  seeded = [".config/Code" ".vscode" ".config/mozilla" ".mozilla" ".config/nvim" ".config/autostart"];
+  # team's other dotfiles hard-code /home/team. Copied: the apps rewrite them (VS Code's settings,
+  # Firefox's profile). .vscode only links the 1.4 GB read-only extensions.
+  copied = [".config/Code" ".mozilla" ".config/nvim" ".config/autostart"];
+  linked = [".vscode"];
 in {
   den.aspects.services.contest-desktop = {
     includes = [den.aspects.services.remote-desktop];
@@ -24,9 +26,22 @@ in {
     };
 
     nixos = {pkgs, ...}: let
-      team = (genixBase.extend []).home-manager.users.team;
+      team =
+        (genixBase.extend [
+          # genix's XDG path differs from HM's legacy default, so the wrapper pins MOZ_APP_DATA to /home/team.
+          {home-manager.users.team.programs.firefox.configPath = lib.mkForce ".mozilla/firefox";}
+        ])
+        .home-manager
+        .users
+        .team;
       seed = pkgs.writeShellScript "contest-home" ''
-        for p in ${lib.escapeShellArgs seeded}; do
+        for p in ${lib.escapeShellArgs copied}; do
+          [ -e "${team.home-files}/$p" ] || continue
+          mkdir -p "$(dirname "$HOME/$p")"
+          [ -d "$HOME/$p" ] && find "$HOME/$p" -type l -lname '/nix/store/*' -delete
+          cp -rLT --update=none --no-preserve=mode,ownership "${team.home-files}/$p" "$HOME/$p"
+        done
+        for p in ${lib.escapeShellArgs linked}; do
           [ -e "${team.home-files}/$p" ] || continue
           mkdir -p "$(dirname "$HOME/$p")"
           cp -rsfT "${team.home-files}/$p" "$HOME/$p"

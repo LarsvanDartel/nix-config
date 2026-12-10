@@ -48,6 +48,11 @@ in {
       ];
 
       services.desktopManager.gnome.enable = true;
+      # keyd on voyager turns a lone Super tap into F19 (desktop/keyd.nix), so F19 opens the overview too.
+      services.desktopManager.gnome.extraGSettingsOverrides = ''
+        [org.gnome.shell.keybindings]
+        toggle-overview=['<Super>s','F19']
+      '';
       services.displayManager.gdm = {
         enable = true;
         # The greeter would suspend the whole server when idle.
