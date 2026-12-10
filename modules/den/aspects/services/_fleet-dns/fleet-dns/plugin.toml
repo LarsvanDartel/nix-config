@@ -1,0 +1,15 @@
+# cosmos/fleet-dns — bar widget for services.fleet-dns: resolver status and the captive-portal bypass.
+
+id = "cosmos/fleet-dns"
+name = "Fleet DNS"
+version = "1.0.0"
+plugin_api = 31
+author = "cosmos"
+icon = "shield-check"
+description = "Whether DNS goes through the fleet's resolvers; click toggles the captive-portal bypass."
+dependencies = ["fleet-dns"]
+tags = ["network", "dns", "bar"]
+
+[[widget]]
+id = "status"
+entry = "widget.luau"

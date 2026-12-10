@@ -39,17 +39,22 @@ in {
           shadow = false;
           start = ["workspaces" "active_window" "media" "privacy"];
           center = ["clock"];
-          end = [
-            "volume"
-            "brightness"
-            "network"
-            "bluetooth"
-            "phone"
-            "netbird"
-            "battery"
-            "tray"
-            "notifications"
-            "control-center"
+          # Two halves, so host aspects slot widgets in between at the default order (fleet-dns).
+          end = lib.mkMerge [
+            (lib.mkOrder 900 [
+              "volume"
+              "brightness"
+              "network"
+              "bluetooth"
+              "phone"
+              "netbird"
+            ])
+            (lib.mkOrder 1100 [
+              "battery"
+              "tray"
+              "notifications"
+              "control-center"
+            ])
           ];
         };
 

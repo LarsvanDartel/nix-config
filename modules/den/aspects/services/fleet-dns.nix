@@ -1,9 +1,30 @@
 # services.fleet-dns — resolves every name through a local unbound that forwards to the fleet's resolvers.
 {den, ...}: let
-  fleet = map (name: den.hosts.x86_64-linux.${name}.meshAddress) ["endeavour" "gaia"];
+  forwarders = ["endeavour" "gaia"];
+  meshAddress = name: den.hosts.x86_64-linux.${name}.meshAddress;
 in {
   den.aspects.services.fleet-dns = {
     includes = [den.aspects.services.netbird.client];
+
+    # Host-scope homeManager is dropped by den; to-users is the edge into homes.
+    provides.to-users.homeManager = {
+      programs.noctalia.settings = {
+        plugins = {
+          source = [
+            {
+              name = "cosmos";
+              kind = "path";
+              location = "${./_fleet-dns}";
+              enabled = true;
+            }
+          ];
+          enabled = ["cosmos/fleet-dns"];
+        };
+        widget.dns.type = "cosmos/fleet-dns:status";
+        # Default order: between home.noctalia's two halves of the bar's end, after netbird.
+        bar.default.end = ["dns"];
+      };
+    };
 
     nixos = {
       config,
@@ -16,8 +37,9 @@ in {
 
       cfg = config.cosmos.services.fleet-dns;
       unbound = config.services.unbound;
-      resolvectl = "${config.systemd.package}/bin/resolvectl";
-      bypass = "/run/systemd/resolved.conf.d/fleet-dns-bypass.conf";
+      systemd = config.systemd.package;
+      resolvectl = "${systemd}/bin/resolvectl";
+      dropin = "/run/systemd/resolved.conf.d/fleet-dns-bypass.conf";
 
       # A link claiming ~. ties with the global scope; see docs/src/notes/services-fleet-dns.md#links-claiming-everything.
       narrowLinks = pkgs.writeShellScript "fleet-dns-links" ''
@@ -44,21 +66,54 @@ in {
       '';
 
       # Captive portals; see docs/src/notes/services-fleet-dns.md#captive-portals.
+      bypass = pkgs.writeShellScript "fleet-dns-bypass" ''
+        if [ "$1" = on ]; then
+          mkdir -p ${builtins.dirOf dropin}
+          printf '[Resolve]\nDNS=\nDomains=\n' >${dropin}
+        else
+          rm -f ${dropin}
+        fi
+        exec ${systemd}/bin/systemctl reload systemd-resolved.service
+      '';
+
       cli = pkgs.writeShellApplication {
         name = "fleet-dns";
+        runtimeInputs = [pkgs.dnsutils pkgs.jq systemd];
         text = ''
+          # Milliseconds a server takes to answer `. NS`, or null when it does not.
+          probe() {
+            local out ms
+            out="$(dig +time="$3" +tries=1 -p "$2" @"$1" . NS 2>/dev/null)" || {
+              echo null
+              return
+            }
+            case "$out" in
+              *"status: NOERROR"*) ms="$(sed -n 's/^;; Query time: \([0-9]*\) msec$/\1/p' <<<"$out")" ;;
+              *) ms="" ;;
+            esac
+            echo "''${ms:-null}"
+          }
+
           case "''${1-}" in
-            bypass)
-              mkdir -p ${builtins.dirOf bypass}
-              printf '[Resolve]\nDNS=\nDomains=\n' >${bypass}
+            status)
+              bypass=false
+              systemctl is-active --quiet fleet-dns-bypass.service && bypass=true
+              unbound=false
+              [ "$(probe 127.0.0.1 ${toString cfg.port} 2)" != null ] && unbound=true
+              {
+                ${lib.concatMapStrings (name: ''
+              jq -n --arg name ${name} --argjson ms "$(probe ${meshAddress name} 53 1)" '{$name, $ms}'
+            '')
+            forwarders}
+              } | jq -cs --argjson bypass "$bypass" --argjson unbound "$unbound" '{$bypass, $unbound, forwarders: .}'
               ;;
-            restore) rm -f ${bypass} ;;
+            bypass) exec systemctl start fleet-dns-bypass.service ;;
+            restore) exec systemctl stop fleet-dns-bypass.service ;;
             *)
-              echo "usage: fleet-dns bypass|restore" >&2
+              echo "usage: fleet-dns status|bypass|restore" >&2
               exit 2
               ;;
           esac
-          exec ${config.systemd.package}/bin/systemctl reload systemd-resolved.service
         '';
       };
     in {
@@ -107,6 +162,28 @@ in {
           pathConfig.PathChanged = "/run/systemd/resolve/netif";
         };
 
+        # Wanted by nothing: a boot always starts on the fleet's resolvers.
+        systemd.services.fleet-dns-bypass = {
+          description = "Hand DNS back to the network's resolvers";
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = "${bypass} on";
+            ExecStop = "${bypass} off";
+          };
+        };
+        # The bar widget toggles the bypass without a password prompt.
+        security.polkit.extraConfig = ''
+          polkit.addRule(function(action, subject) {
+            if (action.id === "org.freedesktop.systemd1.manage-units" &&
+                action.lookup("unit") === "fleet-dns-bypass.service" &&
+                (action.lookup("verb") === "start" || action.lookup("verb") === "stop") &&
+                subject.isInGroup("wheel")) {
+              return polkit.Result.YES;
+            }
+          });
+        '';
+
         cosmos.system.impermanence.persist.directories = [
           {
             directory = unbound.stateDir;
@@ -137,7 +214,7 @@ in {
               [
                 {
                   name = ".";
-                  forward-addr = fleet;
+                  forward-addr = map meshAddress forwarders;
                   # Mesh down: recurse from this network instead of failing.
                   forward-first = "yes";
                 }
