@@ -1,7 +1,9 @@
 # desktop.power — upower, power-profiles-daemon, lid close without suspend and user write access to the battery charge limit.
 {...}: {
   den.aspects.desktop.power.nixos = {
+    config,
     lib,
+    modulesPath,
     pkgs,
     ...
   }: let
@@ -18,6 +20,12 @@
       HandleLidSwitch = "ignore";
       HandleLidSwitchExternalPower = "ignore";
     };
+    # nixpkgs leaves logind's trigger commented out, so a switch never applied logind.conf.
+    # Its reloadIfChanged makes this a reload, not a session-killing restart.
+    systemd.services.systemd-logind.restartTriggers =
+      lib.warnIf (!lib.hasInfix "#systemd.services.systemd-logind.restartTriggers" (builtins.readFile (modulesPath + "/system/boot/systemd/logind.nix")))
+      "desktop/power.nix: nixpkgs' logind module changed its restart trigger; delete the systemd-logind restartTriggers if it now reloads on logind.conf changes"
+      [config.environment.etc."systemd/logind.conf".source];
 
     # noctalia's battery-threshold plugin writes the limit as the user. udev re-applies the
     # permissions on every battery hotplug/resume; a one-off chmod does not stick.
