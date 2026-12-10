@@ -30,15 +30,15 @@ in {
         # then leaves the new system running under the old profile.
         activationTimeout = 1200;
         confirmTimeout = 120;
-        # Building the uncached rpi kernel on the Pi takes ~a day and OOMs.
-        remoteBuild = false;
+        # endeavour is the builder: building in place skips the copy to voyager and back.
+        # The Pi would build its uncached rpi kernel for ~a day and OOM.
+        remoteBuild = name == "endeavour";
         path = inputs.deploy-rs.lib.${host.system}.activate.nixos config.flake.nixosConfigurations.${name};
       };
     })
     servers;
 
-  # Only deployByDefault servers: deploy-rs runs `nix flake check` before every deploy, and
-  # pioneer's closure would make even `deploy .#gaia` slow.
+  # Only deployByDefault servers: pioneer's aarch64 closure would make every `nix flake check` slow.
   flake.checks =
     lib.mapAttrs
     (system: deployLib:
@@ -46,8 +46,8 @@ in {
         // {nodes = lib.filterAttrs (name: _: servers.${name}.deployByDefault) config.flake.deploy.nodes;}))
     inputs.deploy-rs.lib;
 
-  # deploy-rs from the lock, not github:serokell/deploy-rs: the nodes' `activate` comes from this
-  # input and must match the CLI. Without a flake argument it deploys only deployByDefault servers.
+  # deploy-rs from the lock: the nodes' `activate` comes from this input and must match the CLI.
+  # Bare: only deployByDefault servers. --skip-checks: `nix flake check` re-evaluates every host.
   perSystem = {
     inputs',
     pkgs,
@@ -59,10 +59,10 @@ in {
         text = ''
           for arg in "$@"; do
             case "$arg" in
-              .* | *"#"*) exec ${lib.getExe' inputs'.deploy-rs.packages.deploy-rs "deploy"} "$@" ;;
+              .* | *"#"*) exec ${lib.getExe' inputs'.deploy-rs.packages.deploy-rs "deploy"} --skip-checks "$@" ;;
             esac
           done
-          exec ${lib.getExe' inputs'.deploy-rs.packages.deploy-rs "deploy"} "$@" --targets ${defaultTargets}
+          exec ${lib.getExe' inputs'.deploy-rs.packages.deploy-rs "deploy"} --skip-checks "$@" --targets ${defaultTargets}
         '';
       })
     ];
