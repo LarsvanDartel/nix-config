@@ -242,7 +242,7 @@ in {
           provision = {
             enable = true;
             urls = ["http://127.0.0.1:${toString cfg.adminPort}"];
-            # MtaRoute.authUsername is a plain string, without a File variant.
+            # MtaRelayAuthBasic.username is a plain string, without a File variant.
             secretFiles.jetemail-username = config.sops.secrets."keys/jetemail/username".path;
 
             singletons = {
@@ -448,8 +448,11 @@ in {
                   protocol = "smtp";
                   implicitTls = false;
                   allowInvalidCerts = false;
-                  authUsername = "@@jetemail-username@@";
-                  authSecret = cred "jetemail-password";
+                  auth = {
+                    "@type" = "Basic";
+                    username = "@@jetemail-username@@";
+                    secret = cred "jetemail-password";
+                  };
                 };
               };
             };
