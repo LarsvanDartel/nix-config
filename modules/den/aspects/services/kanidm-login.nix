@@ -32,6 +32,11 @@
         Match Group ${loginGroup}
           KbdInteractiveAuthentication yes
       '';
+
+      # pam_kanidm in sshd-session talks to unixd's socket, which apparmor.d's profile lacks.
+      security.apparmor.includes."local/sshd-session" = ''
+        @{att}/@{run}/kanidm-unixd/sock rw,
+      '';
     };
   };
 }
