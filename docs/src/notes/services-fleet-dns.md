@@ -1,0 +1,23 @@
+# services.fleet-dns
+
+Source: `modules/den/aspects/services/fleet-dns.nix`.
+
+## The global scope
+
+On every network, voyager resolves public names through the fleet's unbound instead of the network's resolvers. The fleet's resolvers validate DNSSEC and block the oisd list, and the network sees only WireGuard traffic instead of every name voyager looks up. resolved's global DNS is the local forwarder, `127.0.0.1:<port>`, with `Domains=~.`. The global `~.` takes every name that no link claims more specifically. Mesh names therefore still go to `wt0`, GEWIS names to `nb-gewis`, and names under the uplink's own search domain (`home` on the home LAN) to the uplink's resolvers.
+
+## Links claiming everything
+
+A link that also claims `~.` ties with the global scope. On a tie, resolved asks both and takes the first answer. Two links do: the `eduVPN` profile eduvpn-client creates (`ipv4.dns-search ~.,tue.nl`), and `nb-gewis`, because GEWIS's nameserver group is primary ([services.netbird-gewis](services-netbird-gewis.md#gewis-names-only)). `fleet-dns-links` drops `~.` from every link and keeps the link's other domains. eduVPN keeps `tue.nl` on TU/e's resolvers through the tunnel. A path unit on `/run/systemd/resolve/netif` reruns it, because resolved rewrites a link's file there whenever the link's DNS changes.
+
+## Why a local forwarder
+
+resolved cannot fail over between scopes. If the global scope pointed straight at the mesh resolvers, a mesh outage would take down all DNS. NetBird deploys no relay, so the mesh drops on any network that blocks UDP 51820. The local unbound forwards to endeavour and gaia with `forward-first`, so when both fail, it recurses on its own from the current network. It goes back to forwarding once its infra cache probes them again. `fast-server-permil` makes it pick the lowest-RTT forwarder rather than a random one within its 400 ms band, and from home and campus that is endeavour. Measured from campus, endeavour's answers pick CDN servers as close as TU/e's do, and gaia's sometimes pick farther ones.
+
+## Campus-only answers
+
+Web traffic keeps its campus source whichever resolver answered, because routing does not depend on DNS. What can depend on the resolver is the answer itself, when a zone gives campus resolvers a different view. `campusDomains` (`tue.nl`) therefore always go to TU/e's resolvers. Off campus, those resolvers still answer `tue.nl` authoritatively but do not recurse, so the zones also use `forward-first`. They are `domain-insecure`, because a campus-only answer need not be covered by the public zone's signatures.
+
+## Captive portals
+
+Before a captive portal's login, the mesh is down and the network often blocks recursion, so nothing resolves, not even the portal's own name. `sudo fleet-dns bypass` writes `/run/systemd/resolved.conf.d/fleet-dns-bypass.conf`, which resets the global `DNS=` and `Domains=`, and reloads resolved. Names then go to the network's resolvers through its default-route link. `sudo fleet-dns restore` removes the drop-in. A reboot also clears it, because it lives in `/run`.

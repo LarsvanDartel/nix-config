@@ -30,7 +30,7 @@
       services.netbird.client
       services.netbird-gewis
       services.eduvpn
-      services.campus-dns
+      services.fleet-dns
       # Not node-exporter: a sleeping laptop would sit permanently "target down".
       services.alloy
       services.remote-builder.client
@@ -222,11 +222,7 @@
       zramSwap.enable = true;
       boot.kernel.sysctl."vm.swappiness" = 100;
 
-      # Empty: NM owns DNS (services.campus-dns redirects it on TU/e networks). The global
-      # default (9.9.9.9) breaks on TU/e's tue-wpa2, where Quad9's :53 is filtered.
-      cosmos.networking.nameservers = [];
-
-      # ...and dhcpcd must not also lease wlp0s20f3. Not via
+      # NM owns the uplink, so dhcpcd must not also lease wlp0s20f3. Not via
       # networking.useDHCP: facter sets per-interface useDHCP, which dhcpcd ORs in.
       networking.dhcpcd.enable = false;
 
