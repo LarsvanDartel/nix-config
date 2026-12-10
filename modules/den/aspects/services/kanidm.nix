@@ -169,6 +169,8 @@ in {
             {
               KANIDM_URL = config.services.kanidm.provision.instanceUrl;
               KANIDM_NAME = "idm_admin";
+              # The CLI creates ~/.cache even with a token path set; kanidm's home is /var/empty.
+              HOME = "/run/kanidm-posix-groups";
               KANIDM_TOKEN_CACHE_PATH = "/run/kanidm-posix-groups/tokens";
               RUST_LOG = "error";
             }
