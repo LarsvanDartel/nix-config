@@ -23,6 +23,7 @@
       desktop.greetd.noctalia
       desktop.luciole
       desktop.tablet
+      desktop.input-focus
       desktop.wifi
       services.containers
       services.genix-boot

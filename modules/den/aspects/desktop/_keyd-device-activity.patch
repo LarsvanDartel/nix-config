@@ -1,0 +1,105 @@
+# keyd-device-activity.patch — keyd: `keyd listen` also prints "@<id> <path>" when input moves to another physical device (desktop.input-focus).
+
+--- a/src/daemon.c
++++ b/src/daemon.c
+@@ -15,6 +15,7 @@
+ static int listeners[32];
+ static size_t nr_listeners = 0;
+ static struct keyboard *active_kbd = NULL;
++static char active_device[sizeof(((struct device *)0)->path)];
+ 
+ static void free_configs(void)
+ {
+@@ -130,6 +131,8 @@
+ 		}
+ 	}
+ 
++	/* Report the next input device to the new listener even if it has not changed. */
++	active_device[0] = 0;
+ 	listeners[nr_listeners++] = con;
+ 	return;
+ fail:
+@@ -137,15 +140,51 @@
+ 	return;
+ }
+ 
++static void broadcast(const char *buf, ssize_t bufsz)
++{
++	size_t i;
++	int keep[ARRAY_SIZE(listeners)];
++	size_t n = 0;
++
++	for (i = 0; i < nr_listeners; i++) {
++		ssize_t nw = write(listeners[i], buf, bufsz);
++
++		if (nw == bufsz)
++			keep[n++] = listeners[i];
++		else
++			close(listeners[i]);
++	}
++
++	if (n != nr_listeners) {
++		nr_listeners = n;
++		memcpy(listeners, keep, n * sizeof(int));
++	}
++}
++
++/* Tell listeners "@<id> <path>" whenever input starts coming from a different physical device. */
++static void on_device_activity(const struct device *dev, const struct device_event *devev)
++{
++	char buf[sizeof dev->id + sizeof dev->path + 3];
++
++	if (!nr_listeners || dev->is_virtual)
++		return;
++
++	if (devev->type == DEV_LED || devev->type == DEV_REMOVED || (devev->type == DEV_KEY && !devev->pressed))
++		return;
++
++	if (!strcmp(active_device, dev->path))
++		return;
++
++	strcpy(active_device, dev->path);
++	broadcast(buf, snprintf(buf, sizeof buf, "@%s %s\n", dev->id, dev->path));
++}
++
+ static void on_layer_change(const struct keyboard *kbd, const struct layer *layer, uint8_t state)
+ {
+ 	size_t i;
+ 	char buf[MAX_LAYER_NAME_LEN+2];
+ 	ssize_t bufsz;
+ 
+-	int keep[ARRAY_SIZE(listeners)];
+-	size_t n = 0;
+-
+ 	if (kbd->config.layer_indicator) {
+ 		int active_layers = 0;
+ 
+@@ -168,19 +207,7 @@
+ 	else
+ 		bufsz = snprintf(buf, sizeof(buf), "%c%s\n", state ? '+' : '-', layer->name);
+ 
+-	for (i = 0; i < nr_listeners; i++) {
+-		ssize_t nw = write(listeners[i], buf, bufsz);
+-
+-		if (nw == bufsz)
+-			keep[n++] = listeners[i];
+-		else
+-			close(listeners[i]);
+-	}
+-
+-	if (n != nr_listeners) {
+-		nr_listeners = n;
+-		memcpy(listeners, keep, n * sizeof(int));
+-	}
++	broadcast(buf, bufsz);
+ }
+ 
+ static void load_configs(void)
+@@ -509,6 +536,7 @@
+ 		timeout = kbd_process_events(active_kbd, &kev, 1);
+ 		break;
+ 	case EV_DEV_EVENT:
++		on_device_activity(ev->dev, ev->devev);
+ 		if (ev->dev->data) {
+ 			struct keyboard *kbd = ev->dev->data;
+ 			active_kbd = ev->dev->data;
