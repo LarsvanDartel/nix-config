@@ -1,4 +1,4 @@
-# desktop.power — upower, power-profiles-daemon and user write access to the battery charge limit.
+# desktop.power — upower, power-profiles-daemon, lid close without suspend and user write access to the battery charge limit.
 {...}: {
   den.aspects.desktop.power.nixos = {
     lib,
@@ -12,6 +12,12 @@
   in {
     services.upower.enable = true;
     services.power-profiles-daemon.enable = true;
+
+    # Closing the lid only turns the panel off (the compositor's lid handling); suspend is manual.
+    services.logind.settings.Login = {
+      HandleLidSwitch = "ignore";
+      HandleLidSwitchExternalPower = "ignore";
+    };
 
     # noctalia's battery-threshold plugin writes the limit as the user. udev re-applies the
     # permissions on every battery hotplug/resume; a one-off chmod does not stick.
