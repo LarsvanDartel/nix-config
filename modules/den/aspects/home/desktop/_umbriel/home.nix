@@ -254,9 +254,9 @@
         default_floating = true;
       }
       # Thunderbird's calendar picker leaves its list blank until resized off its own size.
-      (lib.warnIf (osConfig.programs.umbriel.package.version != "0-unstable-2026-11-18") ''
+      (lib.warnIf (osConfig.programs.umbriel.package.version != "0-unstable-2026-12-01") ''
           modules/den/aspects/home/desktop/_umbriel/home.nix: umbriel moved off
-          0-unstable-2026-11-18, the version the "Select Calendar" rule was written
+          0-unstable-2026-12-01, the version the "Select Calendar" rule was checked
           against. Drop the rule, copy an event in Thunderbird and paste it; if the
           calendar list shows without a resize, delete the rule, else bump this guard.
         '' {
