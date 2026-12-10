@@ -4,6 +4,7 @@
     includes = [den.aspects.services.acme];
     nixos = {
       config,
+      lib,
       pkgs,
       ...
     }: {
@@ -57,6 +58,7 @@
             /var/lib/acme/*/{cert,chain,fullchain,key}.pem r,
             /run/phpfpm/*.sock rw,
             # Rendered at runtime by services.netbird.proxy-target (services/netbird.nix).
+            /var/lib/netbird-proxy-trust/ r,
             /var/lib/netbird-proxy-trust/*.conf r,
 
             signal (send, receive) peer=nginx,
@@ -76,7 +78,7 @@
       # invalid map variables that kill every vhost.
       system.checks = [
         (pkgs.runCommand "nginx-config-${config.networking.hostName}" {
-            nativeBuildInputs = [config.services.nginx.package pkgs.openssl];
+            nativeBuildInputs = [pkgs.openssl];
           } ''
             # Certificates load during the parse but ACME writes them at runtime: point every acme path
             # at a throwaway pair. Runtime-rendered includes under /var/lib parse as an empty file.
@@ -89,8 +91,11 @@
                 -e "s#include /var/lib/[^;]*;#include $PWD/empty.conf;#g" \
               ${config.environment.etc."nginx/nginx.conf".source} > test.conf
 
+            # A copy: the store path attaches the host's nginx AppArmor profile, which can't read /build.
+            install -m755 ${lib.getExe config.services.nginx.package} nginx
+
             # Not the exit status: pid-file and access-log failures outside the sandbox follow the parse.
-            result="$(nginx -t -c "$PWD/test.conf" 2>&1 || true)"
+            result="$(./nginx -t -c "$PWD/test.conf" 2>&1 || true)"
             echo "$result"
 
             if ! grep -q "syntax is ok" <<<"$result"; then

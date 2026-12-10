@@ -109,6 +109,7 @@ in {
       network unix stream,
       network unix dgram,
 
+      /nix/store/ r,
       /nix/store/** mrix,
       /run/current-system/** r,
       /etc/** r,
@@ -131,15 +132,19 @@ in {
       /dev/tty rw,
 
       @{PROC}/ r,
-      @{PROC}/{loadavg,meminfo,stat,uptime,cpuinfo,version,mounts} r,
+      @{PROC}/{loadavg,meminfo,stat,uptime,cpuinfo,version,mounts,locks} r,
+      @{PROC}/tty/drivers r,
       @{PROC}/sys/** r,
-      @{PROC}/@{pids}/{stat,status,cmdline,comm} r,
+      @{PROC}/@{pids}/{,stat,status,cmdline,comm,cgroup} r,
       owner @{PROC}/@{pids}/** rw,
       @{sys}/devices/system/cpu/** r,
+      @{sys}/devices/virtual/dmi/id/{bios_vendor,sys_vendor} r,
       @{sys}/fs/cgroup/user.slice/** r,
 
+      /run/wrappers/wrappers.*/ r,
       /run/wrappers/wrappers.*/utempter ix,
       /run/utmp rwk,
+      /var/log/wtmp wk,
 
       deny /run/wrappers/wrappers.*/{su,sudo,sudoedit,sg,newgrp,mount,umount,newuidmap,newgidmap,unix_chkpwd,fusermount,fusermount3,pkexec} x,
       deny userns,

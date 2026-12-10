@@ -89,6 +89,12 @@
 
       environment.systemPackages = [pkgs.smartmontools];
 
+      # Alerts leave through nixpkgs' smartd-notify.sh and this module's mailer, unconfined as before AppArmor.
+      security.apparmor.includes."local/smartd" = ''
+        /nix/store/*-smartd-notify.sh rUx,
+        @{sys}/devices/**/scsi_host/host@{int}/proc_name r,
+      '';
+
       services.smartd = {
         enable = true;
 

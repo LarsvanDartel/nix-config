@@ -131,6 +131,7 @@ in {
               /var/lib/{,private/}ntfy-sh/** rwkl,
               /run/ntfy-sh/ rw,
               /run/ntfy-sh/** rwk,
+              @{PROC}/sys/net/core/somaxconn r,
               owner @{PROC}/@{pid}/{cgroup,mountinfo,stat,status,limits} r,
               @{sys}/fs/cgroup/** r,
               @{sys}/kernel/mm/transparent_hugepage/hpage_pmd_size r,

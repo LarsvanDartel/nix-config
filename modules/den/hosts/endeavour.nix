@@ -163,7 +163,22 @@ in {
         ./_hw/endeavour/disko.nix
       ];
 
-      cosmos.security.apparmor.profiles = import ./_apparmor/endeavour.nix;
+      cosmos.security.apparmor = {
+        profiles = import ./_apparmor/endeavour.nix;
+        # docker stays unconfined (docs/src/apparmor.md#pieces); these profiles only half-attach to it.
+        disabledProfiles = ["containerd" "docker" "dockerd"];
+      };
+      # The arr VPN namespace (ip netns add/exec), and zfs-share's exportfs for sharenfs datasets.
+      security.apparmor.includes = {
+        "local/ip" = ''
+          mount options=(rw, rprivate) -> @{run}/netns/,
+          @{bin}/xtables-nft-multi rPUx,
+          @{bin}/wg rPUx,
+        '';
+        "local/zfs" = ''
+          @{bin}/exportfs rPUx,
+        '';
+      };
 
       # Keep the UEFI boot defaults; gaia's legacy settings don't apply here
       # (no bios_grub partition, and /dev/sda is a tank SAS member).

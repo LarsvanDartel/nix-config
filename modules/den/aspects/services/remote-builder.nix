@@ -38,6 +38,12 @@ in {
       };
 
       boot.binfmt.emulatedSystems = ["aarch64-linux"];
+
+      # Emulated builds run aarch64 store binaries that attach x86 profiles (kmod, udevadm); qemu runs inside them.
+      security.apparmor.includes."abstractions/base-strict.d/binfmt" = ''
+        /nix/store/*-qemu-user-*/bin/qemu-* rix,
+        @{PROC}/sys/vm/mmap_min_addr r,
+      '';
     };
   };
 
@@ -80,6 +86,11 @@ in {
           Port 2222
           ConnectTimeout 5
           IdentitiesOnly yes
+      '';
+
+      # The daemon's ssh authenticates with the host key, which apparmor.d's ssh profile doesn't know.
+      security.apparmor.includes."local/ssh" = ''
+        ${(lib.head config.services.openssh.hostKeys).path} r,
       '';
     };
   };

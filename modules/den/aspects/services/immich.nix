@@ -71,6 +71,10 @@ in {
 
       config = {
         systemd.tmpfiles.rules = ["d '${cfg.mediaDir}' 0775 immich media - -"];
+        security.apparmor.includes."local/systemd-tmpfiles" = ''
+          ${cfg.mediaDir}/ rw,
+        '';
+
         cosmos.system.impermanence.persist.directories = [
           {
             directory = "/var/lib/immich";

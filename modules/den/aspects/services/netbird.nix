@@ -287,6 +287,11 @@ in {
     config = {
       sops.secrets."keys/netbird/setup-key" = {};
 
+      # The agent runs resolvconf with /var/lib/netbird as its working directory.
+      security.apparmor.includes."local/resolvconf" = ''
+        /var/lib/netbird/ r,
+      '';
+
       networking.firewall.interfaces.${config.services.netbird.clients.default.interface} = {
         allowedTCPPorts = cfg.client.exposedPorts;
         allowedUDPPorts = cfg.client.exposedUdpPorts;
@@ -1969,6 +1974,7 @@ in {
               network inet dgram,
               network inet6 dgram,
               network netlink raw,
+              network netlink dgram,
 
               ${lib.getExe pkgs.netbird-proxy} mr,
 
@@ -1984,6 +1990,16 @@ in {
               @{sys}/devices/**/net/** r,
               @{sys}/fs/cgroup/** r,
               /dev/net/tun rw,
+
+              # The system-info report sent to management: kernel, machine id, disks, DMI.
+              /etc/machine-id r,
+              @{PROC}/sys/kernel/{hostname,osrelease} r,
+              @{run}/udev/data/b@{int}:@{int} r,
+              @{sys}/block/ r,
+              @{sys}/devices/**/block/*/{dev,size} r,
+              @{sys}/devices/**/{model,type,vendor} r,
+              @{sys}/devices/virtual/dmi/id/* r,
+              @{sys}/firmware/dmi/tables/DMI r,
 
               deny capability dac_override,
               deny capability dac_read_search,

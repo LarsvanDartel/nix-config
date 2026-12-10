@@ -58,6 +58,11 @@
       "wechat-universal"
       "xdg-email"
       "xdg-open"
+      # Store-path attachment confines nix build sandboxes, where these write /build and their own outputs.
+      # git also backs knot/spindle repos, which its user-repo profile doesn't know.
+      "git"
+      "systemd-hwdb"
+      "update-mime-database"
     ];
 
     # One parallel apparmor_parser call per mode instead of nixpkgs' one per policy; uncached on purpose.
@@ -68,6 +73,16 @@
       ${pkgs.apparmor-parser}/bin/apparmor_parser "$1" --verbose -j auto ${lib.optionalString (state == "complain") "--Complain"} \
         ${lib.concatMapStringsSep " " (n: "${policyDir}/${n}") names}
     '') (lib.groupBy (n: enabledPolicies.${n}.state) (lib.attrNames enabledPolicies))));
+
+    # podman loads containers-default-* itself; dropping it breaks exec and healthchecks in running containers.
+    removeUnknown = pkgs.writeShellScript "apparmor-remove-unknown" ''
+      ${pkgs.apparmor-utils}/bin/aa-remove-unknown -n \
+        | ${pkgs.gnused}/bin/sed -n "s/^Would remove '\(.*\)'$/\1/p" \
+        | { ${pkgs.gnugrep}/bin/grep -v '^containers-default-' || true; } \
+        | while IFS= read -r profile; do
+          printf '%s' "$profile" > /sys/kernel/security/apparmor/.remove
+        done
+    '';
   in {
     options.cosmos.security.apparmor = {
       state = mkOption {
@@ -99,7 +114,7 @@
       {
         systemd.services.apparmor.serviceConfig = {
           ExecStart = lib.mkForce ["${loadPolicies} --add"];
-          ExecReload = lib.mkForce ["${loadPolicies} --replace" "${pkgs.apparmor-utils}/bin/aa-remove-unknown"];
+          ExecReload = lib.mkForce ["${loadPolicies} --replace" "${removeUnknown}"];
         };
       }
     ];
@@ -114,18 +129,97 @@
           path = "${pkgs.apparmor-d}/etc/apparmor.d/${name}";
         });
         includes = {
-          # Complain mode still enforces explicit deny rules; these only widen.
+          # Only widens (complain still enforces denies). coreutils is one binary, so `@{bin}/<util>` rules miss it;
+          # the package's plain attach_disconnected sees systemd's sockets as /systemd/... .
           "abstractions/base-strict.d/nixos" = ''
             /nix/store/** r,
             /nix/store/*/{bin,sbin,lib,lib64,libexec}/** mr,
             /nix/store/*/{bin,sbin,libexec}/{,**/}.*-wrapped{,_} mrix,
+            /nix/store/*-coreutils{,-full}-[0-9]*/bin/coreutils mrix,
+            /systemd/notify w,
+            /systemd/journal/{socket,dev-log} w,
+            /systemd/journal/stdout rw,
+          '';
+          # Every NSS lookup goes through nscd's socket; apparmor.d only knows nscd's cache files.
+          "abstractions/nameservice-strict.d/nixos" = ''
+            @{run}/nscd/socket rw,
+          '';
+          "abstractions/attached/nameservice-strict.d/nixos" = ''
+            @{att}@{run}/nscd/socket rw,
+            @{att}@{run}/systemd/userdb/io.systemd.Machine rw,
+          '';
+          # PAM runs the setuid wrapper, which execs the store unix_chkpwd inside the same profile.
+          "abstractions/authentication.d/nixos" = ''
+            /run/wrappers/wrappers.*/unix_chkpwd Px -> unix-chkpwd,
+          '';
+          "local/unix-chkpwd" = ''
+            /run/wrappers/wrappers.*/unix_chkpwd mr,
+            @{bin}/unix_chkpwd rix,
           '';
           "local/sshd" = ''
             ${openssh}/libexec/sshd-session px -> sshd-session,
+            ${lib.concatMapStrings (k: "${k.path} r,\n${k.path}.pub r,\n") config.services.openssh.hostKeys}
           '';
           "local/sshd-session" = ''
             ${openssh}/libexec/sshd-auth px -> sshd-auth,
             ${openssh}/libexec/sftp-server px -> sftp-server,
+            @{att}@{run}/systemd/io.systemd.Login rw,
+            signal send set=term peer=sshd-auth,
+          '';
+          "local/sshd-auth" = ''
+            signal receive set=term peer=sshd-session,
+          '';
+          "local/login" = ''
+            @{att}@{run}/systemd/io.systemd.Login rw,
+          '';
+          "local/systemd-logind" = ''
+            @{run}/systemd/io.systemd.Login rw,
+          '';
+          # NoNewPrivileges unit: px/cx are refused, so the hooks, openresolv and systemctl stay here (ix).
+          "local/dhcpcd" = ''
+            priority=2 /nix/store/*-dhcpcd-*/libexec/dhcpcd-run-hooks rix,
+            priority=2 @{sbin}/resolvconf rix,
+            @{bin}/systemctl rix,
+            include <abstractions/app/systemctl>
+            capability sys_ptrace,
+            / r,
+            /etc/resolvconf.conf r,
+            @{run}/resolvconf/{,**} rwk,
+            @{sys}/devices/**/net/*/uevent r,
+            @{sys}/devices/virtual/net/*/bridge/bridge_id r,
+          '';
+          # Called as root on files dhcpcd's user owns; upstream's rules are owner-only.
+          "local/resolvconf" = ''
+            capability sys_resource,
+            @{run}/resolvconf/{,**} rwk,
+          '';
+          # NoNewPrivileges unit: the systemctl child profile is refused. The build-time config check reads /build.
+          "local/logrotate" = ''
+            priority=2 @{bin}/systemctl rix,
+            include <abstractions/app/systemctl>
+            capability sys_ptrace,
+            /build/logrotate.conf rk,
+          '';
+          "local/systemd-tmpfiles" = ''
+            /nix/var/nix/builds/{,**} rw,
+          '';
+          # networking.tempAddresses' udev rule.
+          "local/systemd-udevd" = ''
+            @{PROC}/sys/net/ipv6/conf/*/use_tempaddr rw,
+          '';
+          "local/systemd-journald" = ''
+            @{run}/udev/data/+hwmon:hwmon@{int} r,
+          '';
+          "local/systemd-stdio-bridge" = ''
+            unix bind type=stream,
+          '';
+          "local/machinectl" = ''
+            /dev/ptmx rw,
+          '';
+          "local/btop" = ''
+            @{sys}/devices/**/net/*/statistics/{rx,tx}_bytes r,
+            @{sys}/devices/**/block/**/stat r,
+            @{sys}/fs/cgroup/cpuset.cpus.effective r,
           '';
           # podman's containers-default parses only if tunables/global exists, and apparmor.d ships none.
           # See docs/src/apparmor.md#pieces.

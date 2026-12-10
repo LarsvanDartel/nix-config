@@ -201,8 +201,9 @@ in {
               @{sys}/kernel/mm/transparent_hugepage/** r,
               @{sys}/devices/system/cpu/{online,possible} r,
               @{sys}/fs/cgroup/** r,
-              owner @{PROC}/@{pid}/{cgroup,mountinfo,stat,statm,status,limits} r,
+              owner @{PROC}/@{pid}/{cgroup,mountinfo,smaps,stat,statm,status,limits} r,
               owner @{PROC}/@{pid}/task/ r,
+              owner @{PROC}/@{pid}/task/@{tid}/comm w,
               /tmp/ r,
               owner /tmp/** rwk,
 

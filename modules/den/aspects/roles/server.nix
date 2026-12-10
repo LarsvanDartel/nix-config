@@ -4,6 +4,7 @@
   den.aspects.roles.server.includes = [
     den.aspects.core.notify-failure
     den.aspects.core.reboot-required
+    den.aspects.core.apparmor-review
     den.aspects.services.node-exporter
   ];
 

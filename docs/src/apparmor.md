@@ -21,10 +21,16 @@
   - `agent-session` and its child `agent-sandbox` in `services/coding-agents.nix` (see [Networking & SSH](networking.md#coding-agents-on-endeavour)).
 
   These units run with `NoNewPrivileges`, so the profiles have no exec transitions: under NNP, a `Px` to another profile is refused.
+- **NixOS drop-ins** (`core/apparmor.nix`, widening only):
+  - `abstractions/base-strict.d/nixos`: store reads, `.*-wrapped` execs, and `bin/coreutils`. coreutils is one binary here, so upstream's `@{bin}/mkdir rix`-style rules never match. It also allows `/systemd/notify` and `/systemd/journal/*`, which is how a plain `attach_disconnected` profile sees systemd's sockets.
+  - `abstractions/{,attached/}nameservice-strict.d/nixos`: nscd's socket. Every NSS lookup on NixOS goes through it, and apparmor.d only knows nscd's cache files.
+  - `abstractions/authentication.d/nixos`: PAM runs `unix_chkpwd` through its setuid wrapper in `/run/wrappers`, so login, sudo and sshd-session reach `unix-chkpwd` by an explicit `Px`.
+  - `local/<profile>` files for NixOS paths: the sshd host keys under `/persist`, dhcpcd's hooks, logind's varlink socket and similar. Rules for one service's paths sit in that service's module (restic's ssh key, immich and opencloud's tmpfiles dirs, smartd's mailer, endeavour's netns and NFS exports).
 - **Other policies:**
   - transmission keeps nixpkgs' own `bin.transmission-daemon` policy, but its mode follows `state`.
   - podman containers get podman's `containers-default`. It is always enforced, and podman applies it only because core puts `apparmor_parser` on each oci-container unit's `path`. podman generates the profile itself and includes `<tunables/global>` only if `/etc/apparmor.d/tunables/global` exists, so core forwards that file to apparmor-profiles' (apparmor.d ships only `tunables/*.d`). Without it, the profile fails to parse and every container fails to start.
-  - docker (endeavour) stays unconfined: moby only looks for `/sbin/apparmor_parser`.
+    - Core's `ExecReload` runs `aa-remove-unknown` but keeps `containers-default-*`. Before that change, every switch that touched a policy unloaded it, and `podman exec` and healthchecks failed in running containers (`change_onexec … label not found`).
+  - docker (endeavour) stays unconfined: moby only looks for `/sbin/apparmor_parser`. endeavour also disables apparmor.d's `docker`, `dockerd` and `containerd` profiles. They only half-attach: the store's `bin/dockerd` wrapper execs `libexec/docker/dockerd`, which no rule covers.
 
 ## Traps
 
@@ -34,12 +40,18 @@
   - It stays uncached. Store mtimes are constant, so the parser's cache can't tell when a profile changed. The parser also refuses to cache `--Complain`, which is how the mode is applied.
   - A cache was tried and reverted (2026-11-17: 2.2 s on pioneer). It needed every complain policy rewritten at build time, which wasn't worth it on servers that rarely reboot.
 - **ssh reaches its child profiles by name.** NixOS has no `libexec/openssh/`, so `sshd-session`, `sshd-auth` and `sftp-server` attach through `px` rules in `local/sshd` and `local/sshd-session`, not by path.
+- **NoNewPrivileges units refuse `px` and `cx` too.** dhcpcd and logrotate run with NNP, so their `local/` files pull the hooks, openresolv and `systemctl` into the profile with `ix`. In complain mode the refused transition only shows as `info="no new privs"`.
+- **Store-path attachment reaches nix builds.** A store binary run inside a build sandbox attaches its profile like anywhere else. Enforce would then fail builds that write `/build` or their own output.
+  - `git`, `systemd-hwdb` and `update-mime-database` are excluded.
+  - nginx's config check runs a copy of the binary, so the profile doesn't attach. logrotate's check is allowed `/build/logrotate.conf`.
+  - Emulated aarch64 builds on endeavour run qemu inside kmod and udevadm's profiles; `services/remote-builder.nix` adds a `base-strict.d/binfmt` drop-in for it.
 - **Profiles core never loads:**
   - `systemd`, `systemd-user` and `sd*` are full-system policy.
   - `dbus-*` is pointless: dbus-broker is built without AppArmor.
   - `orca` collides with an unrelated binary.
   - `apparmor_parser` would confine the parser itself.
   - A set of desktop profiles still fails to compile on store paths.
+  - `git`, `systemd-hwdb` and `update-mime-database` mostly run inside nix builds (see above). git also backs knot's and spindle's repos, which its user-repo profile doesn't know.
 
   The list is `excluded` in `core/apparmor.nix`.
 
@@ -56,4 +68,5 @@
   - apparmor.d profile: add its name to `cosmos.security.apparmor.disabledProfiles` in the host's `nixos` body.
   - Hand-written profile: add the missing allow rule, or drop the `deny` line it hit.
 - **New software:** profiles are matched by attachment path against what is installed or running. To regenerate the lists, follow the procedure in the header of `core/_apparmor/match.py` (it uses `collect.sh` per host).
+- **Review reminder:** `core.apparmor-review` (in `roles.server`) posts each host's 7-day `ALLOWED`/`DENIED` summary to ntfy on 2026-12-17. Delete the aspect after the review. Once a host enforces, it warns, and the warning fails the build.
 - **Won't boot:** pick the previous generation in the boot menu. On GRUB/extlinux hosts, adding `apparmor=0` to the kernel cmdline also works.

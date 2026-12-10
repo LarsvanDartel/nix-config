@@ -34,8 +34,13 @@
       '';
 
       # pam_kanidm in sshd-session talks to unixd's socket, which apparmor.d's profile lacks.
+      # AuthorizedKeysCommand runs the kanidm_ssh_authorizedkeys wrapper, which execs the store binary.
       security.apparmor.includes."local/sshd-session" = ''
         @{att}/@{run}/kanidm-unixd/sock rw,
+        /run/wrappers/wrappers.*/kanidm_ssh_authorizedkeys mrix,
+        /nix/store/*/bin/kanidm_ssh_authorizedkeys rix,
+        /run/kanidm-unixd/sock r,
+        owner @{PROC}/@{pid}/maps r,
       '';
     };
   };

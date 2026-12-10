@@ -141,6 +141,11 @@ in {
       config = {
         cosmos.services.netbird.client.exposedPorts = [cfg.port cfg.wopiPort cfg.docsPort];
 
+        # nixpkgs' tmpfiles rule fixes dataDir's mode on every boot.
+        security.apparmor.includes."local/systemd-tmpfiles" = ''
+          ${cfg.dataDir}/ rw,
+        '';
+
         cosmos.system.impermanence.persist = {
           # JWT key, machine-auth key, service credentials: lose this and
           # everything under dataDir is orphaned.
