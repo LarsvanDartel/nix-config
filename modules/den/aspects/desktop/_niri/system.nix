@@ -67,6 +67,8 @@
           accel-profile = "flat";
           accel-speed = 0.0;
         };
+        # logind owns the power key (desktop.power): short press locks and suspends, a 5 s hold powers off.
+        disable-power-key-handling = _: {};
         # No focus-follows-mouse: niri has no detached follow mode.
 
         # Inert without a touchscreen or stylus.

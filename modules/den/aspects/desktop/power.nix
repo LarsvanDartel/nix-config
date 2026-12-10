@@ -1,4 +1,4 @@
-# desktop.power — upower, power-profiles-daemon, lid close without suspend and user write access to the battery charge limit.
+# desktop.power — upower, power-profiles-daemon, lid close without suspend, a power key that only powers off on a long hold and user write access to the battery charge limit.
 {...}: {
   den.aspects.desktop.power.nixos = {
     config,
@@ -16,9 +16,12 @@
     services.power-profiles-daemon.enable = true;
 
     # Closing the lid only turns the panel off (the compositor's lid handling); suspend is manual.
+    # A brushed power key locks and suspends (noctalia locks on PrepareForSleep); powering off needs logind's fixed 5 s hold.
     services.logind.settings.Login = {
       HandleLidSwitch = "ignore";
       HandleLidSwitchExternalPower = "ignore";
+      HandlePowerKey = "suspend";
+      HandlePowerKeyLongPress = "poweroff";
     };
     # nixpkgs leaves logind's trigger commented out, so a switch never applied logind.conf.
     # Its reloadIfChanged makes this a reload, not a session-killing restart.

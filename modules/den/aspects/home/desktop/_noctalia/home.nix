@@ -148,6 +148,8 @@ in {
 
         lockscreen = {
           allow_empty_password = true;
+          # The power key's suspend (desktop.power) relies on this to lock first.
+          lock_before_suspend = true;
         };
 
         audio.enable_sounds = false;
