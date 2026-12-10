@@ -28,6 +28,27 @@
         esac
         exec ${config.systemd.package}/bin/systemctl "$action" --no-block ${client.service.name}.service
       '';
+      # GEWIS's nameserver group is primary; see docs/src/notes/services-netbird-gewis.md#gewis-names-only.
+      narrowDns = pkgs.writeShellScript "netbird-gewis-dns" ''
+        set -eu
+        resolvectl=${config.systemd.package}/bin/resolvectl
+        iface=${client.interface}
+        [ -e "/sys/class/net/$iface" ] || exit 0
+
+        domains="$($resolvectl domain "$iface" | cut -d: -f2-)"
+        case " $domains " in
+          *" ~. "*) ;;
+          *) exit 0 ;;
+        esac
+
+        keep=""
+        for d in $domains; do
+          [ "$d" = "~." ] || keep="$keep $d"
+        done
+        # shellcheck disable=SC2086
+        $resolvectl domain "$iface" ''${keep:-""}
+        $resolvectl default-route "$iface" false
+      '';
     in {
       assertions = [
         {
@@ -42,6 +63,19 @@
       # openresolv gives resolv.conf to whichever agent starts last; resolved
       # gives each agent split DNS on its own link.
       services.resolved.enable = true;
+
+      systemd.services.netbird-gewis-dns = {
+        description = "Keep GEWIS's NetBird DNS to GEWIS's own domains";
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = narrowDns;
+        };
+      };
+      # resolved rewrites a link's file here whenever that link's DNS settings change.
+      systemd.paths.netbird-gewis-dns = {
+        wantedBy = ["paths.target"];
+        pathConfig.PathChanged = "/run/systemd/resolve/netif";
+      };
 
       services.netbird.clients.gewis = {
         port = 51821;

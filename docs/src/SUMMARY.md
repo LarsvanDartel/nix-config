@@ -19,6 +19,7 @@
   - [firefly-classify](notes/firefly-classify.md)
   - [gewis-minutes-watcher](notes/gewis-minutes-watcher.md)
   - [git-remote-tino](notes/git-remote-tino.md)
+  - [services.campus-dns](notes/services-campus-dns.md)
   - [services.eduvpn](notes/services-eduvpn.md)
   - [services.netbird-gewis](notes/services-netbird-gewis.md)
   - [services.netbird](notes/services-netbird.md)
