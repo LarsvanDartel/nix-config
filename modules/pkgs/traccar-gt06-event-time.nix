@@ -3,7 +3,7 @@
   nixpkgs.overlays = [
     (_final: prev: {
       traccar =
-        prev.lib.warnIf (prev.traccar.version != "6.17.0") ''
+        prev.lib.warnIf (prev.traccar.version != "6.18.0") ''
           modules/pkgs/traccar-gt06-event-time.nix: nixpkgs' traccar is now ${prev.traccar.version}.
           Check whether Gt06ProtocolDecoder's MSG_GPS_MODULAR 0x34 block still discards the event time; drop the patch or bump this guard.
         ''
