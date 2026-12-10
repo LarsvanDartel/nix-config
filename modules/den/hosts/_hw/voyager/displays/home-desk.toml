@@ -12,7 +12,7 @@ scale = 1.0
 [[profile.output]]
 enable = true
 search = ["m=S24F350", "s=H4ZJ601490", "v=Samsung Electric Company"]
-position = "1920,120"
+position = "1920,-674"
 scale = 1.0
 
 [[profile.output]]
