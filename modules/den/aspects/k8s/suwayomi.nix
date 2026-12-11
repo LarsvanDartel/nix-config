@@ -7,7 +7,8 @@
 
   # The owner of both data dirs on the host.
   uid = 970;
-  port = 4567;
+  # server.conf's own port (and the one the host's download-retry timer calls): unset, the copied file wins.
+  port = 8080;
 in {
   den.aspects.k8s.suwayomi = {
     includes = [den.aspects.services.k3s];
@@ -57,6 +58,7 @@ in {
           };
 
           env = {
+            BIND_PORT = toString port;
             AUTH_MODE = "basic_auth";
             AUTH_USERNAME = "lvdar";
 

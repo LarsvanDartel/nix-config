@@ -21,6 +21,8 @@ spec:
               value: basic_auth
             - name: AUTH_USERNAME
               value: lvdar
+            - name: BIND_PORT
+              value: "8080"
             - name: DOWNLOAD_AS_CBZ
               value: "true"
             - name: EXTENSION_STORES
@@ -37,7 +39,7 @@ spec:
           image: ghcr.io/suwayomi/suwayomi-server:v2.4.2373-stable
           name: suwayomi
           ports:
-            - containerPort: 4567
+            - containerPort: 8080
               name: http
           volumeMounts:
             - mountPath: /home/suwayomi/.local/share/Tachidesk
