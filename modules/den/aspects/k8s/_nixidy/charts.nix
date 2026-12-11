@@ -48,4 +48,11 @@
     version = "0.2.1";
     chartHash = "sha256-JK1JlgpUN+wVHNsY9xs6/NIB6eXSmcQpSCrh+zUEr3c=";
   };
+
+  immich = {
+    repo = "oci://ghcr.io/immich-app/immich-charts";
+    chart = "immich";
+    version = "0.13.4";
+    chartHash = "sha256-Nj9kifEjGhulJ2+9ktv58wAFYiCLuxH9Q04TOyKC4x8=";
+  };
 }

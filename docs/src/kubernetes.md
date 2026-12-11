@@ -68,7 +68,7 @@ flowchart LR
 |suwayomi, prowlarr, radarr, sonarr, lidarr, bazarr, lingarr, sabnzbd|the NetBird gate|
 |Argo CD|its own OIDC login against kanidm (group `argocd-admins`)|
 |seerr, pds, taskchampion|their own auth|
-|every `-k8s` test domain|the NetBird gate `netbird-k8s-test`|
+|every `-k8s` test domain|the NetBird gate `netbird-k8s-test`, except endpoints prod also leaves ungated because servers call them (opencloud's `docs-k8s` and `wopi-k8s`)|
 
 oauth2-proxy is not used in the cluster.
 

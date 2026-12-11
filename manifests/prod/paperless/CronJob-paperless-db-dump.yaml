@@ -1,0 +1,39 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: paperless-db-dump
+  namespace: paperless
+spec:
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - command:
+                - sh
+                - -c
+                - pg_dump -Fc "$uri" > /backup/paperless.dump.tmp && mv /backup/paperless.dump.tmp /backup/paperless.dump
+              env:
+                - name: uri
+                  valueFrom:
+                    secretKeyRef:
+                      key: uri
+                      name: paperless-db-app
+              image: ghcr.io/cloudnative-pg/postgresql:17.12-system-trixie
+              name: dump
+              volumeMounts:
+                - mountPath: /backup
+                  name: backup
+          hostUsers: false
+          restartPolicy: OnFailure
+          securityContext:
+            runAsGroup: 0
+            runAsUser: 0
+            seccompProfile:
+              type: RuntimeDefault
+          volumes:
+            - name: backup
+              persistentVolumeClaim:
+                claimName: paperless-db-dump-54905d5d
+  schedule: 30 1 * * *

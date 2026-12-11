@@ -1,0 +1,29 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  labels:
+    app.kubernetes.io/instance: immich
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: server
+    app.kubernetes.io/version: v3.2.0
+    helm.sh/chart: immich-0.13.4
+  name: immich-server
+  namespace: immich
+spec:
+  hostnames:
+    - immich-k8s.lvdar.nl
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: edge
+      namespace: envoy-gateway-system
+  rules:
+    - backendRefs:
+        - group: ""
+          kind: Service
+          name: immich-server
+          namespace: immich
+          port: 2283
+          weight: 1
+      timeouts:
+        request: 0s

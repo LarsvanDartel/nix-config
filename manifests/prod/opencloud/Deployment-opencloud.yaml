@@ -1,0 +1,112 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opencloud
+  namespace: opencloud
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: opencloud
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        checksum/config: 6117b444418646f3d18ff89f7517a4517dfc962a1a9acca39a3e138314f60044
+      labels:
+        app.kubernetes.io/name: opencloud
+    spec:
+      containers:
+        - env:
+            - name: COLLABORATION_HTTP_ADDR
+              value: 0.0.0.0:9300
+            - name: NOTIFICATIONS_SMTP_AUTHENTICATION
+              value: none
+            - name: NOTIFICATIONS_SMTP_ENCRYPTION
+              value: none
+            - name: NOTIFICATIONS_SMTP_HOST
+              value: gaia.nb.lvdar.nl
+            - name: NOTIFICATIONS_SMTP_PORT
+              value: "2525"
+            - name: NOTIFICATIONS_SMTP_SENDER
+              value: OpenCloud <cloud@lvdar.nl>
+            - name: OC_ADD_RUN_SERVICES
+              value: collaboration
+            - name: OC_BASE_DATA_PATH
+              value: /var/lib/opencloud
+            - name: OC_CONFIG_DIR
+              value: /etc/opencloud
+            - name: OC_EXCLUDE_RUN_SERVICES
+              value: idp
+            - name: OC_INSECURE
+              value: "true"
+            - name: OC_LOG_LEVEL
+              value: warn
+            - name: OC_OIDC_CLIENT_ID
+              value: opencloud
+            - name: OC_OIDC_ISSUER
+              value: https://auth.lvdar.nl/oauth2/openid/opencloud
+            - name: OC_URL
+              value: https://cloud-k8s.lvdar.nl
+            - name: PROXY_HTTP_ADDR
+              value: 0.0.0.0:9200
+            - name: PROXY_INSECURE_BACKENDS
+              value: "true"
+            - name: PROXY_TLS
+              value: "false"
+            - name: SEARCH_EXTRACTOR_TIKA_TIKA_URL
+              value: http://tika.opencloud.svc:9998
+            - name: SEARCH_EXTRACTOR_TYPE
+              value: tika
+          image: opencloudeu/opencloud-rolling:9.2.0
+          name: opencloud
+          ports:
+            - containerPort: 9200
+              name: http
+            - containerPort: 9300
+              name: wopi
+          volumeMounts:
+            - mountPath: /etc/opencloud
+              name: config
+              readOnly: false
+            - mountPath: /etc/opencloud/collaboration.yaml
+              name: settings
+              readOnly: true
+              subPath: collaboration.yaml
+            - mountPath: /etc/opencloud/csp.yaml
+              name: settings
+              readOnly: true
+              subPath: csp.yaml
+            - mountPath: /etc/opencloud/graph.yaml
+              name: settings
+              readOnly: true
+              subPath: graph.yaml
+            - mountPath: /etc/opencloud/proxy.yaml
+              name: settings
+              readOnly: true
+              subPath: proxy.yaml
+            - mountPath: /etc/opencloud/web.yaml
+              name: settings
+              readOnly: true
+              subPath: web.yaml
+            - mountPath: /var/lib/opencloud
+              name: data
+              readOnly: false
+      enableServiceLinks: false
+      hostUsers: false
+      securityContext:
+        runAsGroup: 979
+        runAsUser: 978
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: opencloud-config-e6e7e470
+        - name: data
+          persistentVolumeClaim:
+            claimName: opencloud-data-665f6e92
+        - configMap:
+            name: opencloud-config
+          name: settings

@@ -80,7 +80,9 @@ in {
       services.kavita
       k8s.microbin
       services.paperless
+      k8s.paperless
       services.immich
+      k8s.immich
       services.firefly
       services.traccar
       services.tile-traccar
@@ -92,6 +94,7 @@ in {
       services.ddns
       services.crowdsec.remote
       services.opencloud
+      k8s.opencloud
       services.typstnique
       services.gewisAoc
       services.tino

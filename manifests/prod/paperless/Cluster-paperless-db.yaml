@@ -1,0 +1,17 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: paperless-db
+  namespace: paperless
+spec:
+  bootstrap:
+    initdb:
+      database: paperless
+      owner: paperless
+  imageName: ghcr.io/cloudnative-pg/postgresql:17.12-system-trixie
+  instances: 1
+  monitoring:
+    enablePodMonitor: true
+  storage:
+    size: 20Gi
+    storageClass: local-path

@@ -34,7 +34,7 @@ in {
         displayName = "Paperless";
         basicSecret = "keys/paperless/oauth-client-secret";
         # Must match the nixos module's providerId ("kanidm").
-        originUrl = "https://${cfg.domain}/accounts/oidc/kanidm/login/callback/";
+        originUrl = ["https://${cfg.domain}/accounts/oidc/kanidm/login/callback/"];
         originLanding = "https://${cfg.domain}";
         scopeMaps.paperless-users = ["openid" "profile" "email"];
 

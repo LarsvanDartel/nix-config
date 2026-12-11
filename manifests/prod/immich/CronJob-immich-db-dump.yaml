@@ -1,0 +1,39 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: immich-db-dump
+  namespace: immich
+spec:
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - command:
+                - sh
+                - -c
+                - pg_dump -Fc "$uri" > /backup/immich.dump.tmp && mv /backup/immich.dump.tmp /backup/immich.dump
+              env:
+                - name: uri
+                  valueFrom:
+                    secretKeyRef:
+                      key: uri
+                      name: immich-db-app
+              image: ghcr.io/tensorchord/cloudnative-vectorchord:18-1.1.1
+              name: dump
+              volumeMounts:
+                - mountPath: /backup
+                  name: backup
+          hostUsers: false
+          restartPolicy: OnFailure
+          securityContext:
+            runAsGroup: 0
+            runAsUser: 0
+            seccompProfile:
+              type: RuntimeDefault
+          volumes:
+            - name: backup
+              persistentVolumeClaim:
+                claimName: immich-db-dump-54905d5d
+  schedule: 30 1 * * *

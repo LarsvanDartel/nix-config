@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tika
+  namespace: opencloud
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tika
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tika
+    spec:
+      containers:
+        - image: apache/tika:3.4.0.0
+          name: tika
+          ports:
+            - containerPort: 9998
+              name: http
+      enableServiceLinks: false
+      hostUsers: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
