@@ -13,7 +13,8 @@ metadata:
   namespace: monitoring
 spec:
   endpoints:
-    - port: http
+    - honorLabels: true
+      port: http
   jobLabel: app.kubernetes.io/name
   selector:
     matchLabels:

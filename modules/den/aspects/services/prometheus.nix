@@ -298,7 +298,11 @@ in {
                   rules = [
                     {
                       alert = "KubePodNotReady";
-                      expr = ''sum by (namespace, pod) (kube_pod_status_ready{condition="false"}) > 0'';
+                      # Running and not ready, or stuck before running; a finished Job's pod is never ready.
+                      expr = ''
+                        sum by (namespace, pod) (kube_pod_status_ready{condition="false"} * on(uid) kube_pod_status_phase{phase="Running"}) > 0
+                          or sum by (namespace, pod) (kube_pod_status_phase{phase=~"Pending|Unknown|Failed"}) > 0
+                      '';
                       for = "15m";
                       labels.severity = "warning";
                       annotations = {

@@ -28,7 +28,11 @@ in {
           annotations."argocd.argoproj.io/sync-wave" = "20";
           helm.releases.kube-state-metrics = {
             chart = lib.helm.downloadHelmChart charts.kubeStateMetrics;
-            values.prometheus.monitor.enabled = true;
+            # honorLabels: its metrics' namespace and pod are the object's, not the exporter's own.
+            values.prometheus.monitor = {
+              enabled = true;
+              http.honorLabels = true;
+            };
           };
         };
 
