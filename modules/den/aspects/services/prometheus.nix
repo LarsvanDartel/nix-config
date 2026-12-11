@@ -326,7 +326,7 @@ in {
                       labels.severity = "warning";
                       annotations = {
                         summary = "Argo CD application {{ $labels.name }} is {{ $labels.sync_status }}";
-                        description = "The cluster differs from manifests/prod on main for an hour; the Argo UI on endeavour:8110 shows why.";
+                        description = "The cluster differs from manifests/prod on main for an hour; argocd.lvdar.nl shows why.";
                       };
                     }
                     {
@@ -336,7 +336,7 @@ in {
                       labels.severity = "warning";
                       annotations = {
                         summary = "Argo CD application {{ $labels.name }} is {{ $labels.health_status }}";
-                        description = "Unhealthy for 30 minutes; the Argo UI on endeavour:8110 shows which resource.";
+                        description = "Unhealthy for 30 minutes; argocd.lvdar.nl shows which resource.";
                       };
                     }
                     {

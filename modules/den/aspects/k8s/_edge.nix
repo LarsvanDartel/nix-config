@@ -2,6 +2,11 @@
 rec {
   gatewayPort = 8120;
 
+  parentRef = {
+    name = "edge";
+    namespace = "envoy-gateway-system";
+  };
+
   # One label under lvdar.nl: the shape netbird-proxy accepts and the public wildcard covers.
   testDomain = name: "${name}-k8s.lvdar.nl";
 

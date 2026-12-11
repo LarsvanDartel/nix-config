@@ -21,7 +21,7 @@ flowchart LR
 
 |where|what|
 |---|---|
-|`services/k3s.nix`|k3s itself, the `cosmos.k8s.*` options, Argo CD (a k3s auto-deploy chart), the root Application `apps`, and the Secrets rendered from sops|
+|`services/k3s.nix`|k3s itself, the `cosmos.k8s.*` options, Argo CD (a k3s auto-deploy chart) with its kanidm login and route, the root Application `apps`, and the Secrets rendered from sops|
 |`k8s/*.nix`|one aspect per application set: the platform (`envoy-gateway`, `cnpg`, `gpu`, `monitoring`, `cluster-config`) and, later, each app. Each sets `cosmos.k8s.applications.<name>` to a nixidy application module|
 |`k8s/_nixidy/`|the nixidy environment: target (`target.nix`), chart pins (`charts.nix`), typed CRDs, the `webApp` template (`web-app.nix`), node facts (`node.nix`)|
 |`k8s/_edge.nix`|the gateway port and the `netbird-service`/`kanidm-provision` shapes of k8s apps|
@@ -41,7 +41,7 @@ flowchart LR
 ## Design
 
 - **HTTP**: every app has a ClusterIP Service and an `HTTPRoute` on Gateway `edge` (namespace `envoy-gateway-system`, listener `http`, port 8080). Envoy's Service is NodePort **8120** with `externalTrafficPolicy: Local`, set through the `EnvoyProxy` resource. A k8s app's `netbird-service` targets `_edge.targets` (port 8120) and keeps the Host header.
-- **NodePorts** bind only to mesh and LAN addresses (`nodeport-addresses=100.64.0.0/10,192.168.2.0/24`), range `1024-32767`, always set explicitly. They carry L4 (minecraft), host helpers on an app's old port, and the Argo UI (8110). One reached over the mesh must be `externalTrafficPolicy: Local`, and k3s runs without its network policy controller, so NetworkPolicy objects do nothing: NetBird's forward filter drops a mesh packet whose ACL mark kube-proxy or kube-router changed ([notes](notes/kubernetes.md#platform-choices)).
+- **NodePorts** bind only to mesh and LAN addresses (`nodeport-addresses=100.64.0.0/10,192.168.2.0/24`), range `1024-32767`, always set explicitly. They carry L4 (minecraft) and host helpers on an app's old port. One reached over the mesh must be `externalTrafficPolicy: Local`, and k3s runs without its network policy controller, so NetworkPolicy objects do nothing: NetBird's forward filter drops a mesh packet whose ACL mark kube-proxy or kube-router changed ([notes](notes/kubernetes.md#platform-choices)).
 - **Client IP**: a `ClientTrafficPolicy` trusts one `X-Forwarded-For` hop, netbird-proxy; only mesh and LAN reach 8120. Apps trust `10.42.0.0/16`.
 - **State stays in place**: static `local` PVs (storageClass `static`, `Retain`, node affinity `endeavour`) on the existing paths, so restic and sanoid are unchanged. Media and download paths are mounted at the same path in the container, because the arr apps and download clients store absolute paths. CNPG uses k3s's local-path provisioner under `/tank/k8s`.
 - **Host helpers** of an app stay in its k8s aspect's `nixos` block and reach the app through a helper NodePort on its old port, or through its files.
@@ -55,7 +55,7 @@ flowchart LR
 |---|---|
 |10|`prometheus-operator-crds`|
 |20|`envoy-gateway`, `cnpg`, `gpu`, `kube-state-metrics`|
-|30|`edge`, `cluster-config` (PriorityClass `critical-apps`), `alloy` (+ the argocd ServiceMonitor)|
+|30|`edge`, `cluster-config` (PriorityClass `critical-apps`), `alloy` (+ the argocd ServiceMonitor), `argocd` (Argo's HTTPRoute)|
 |40|shared services (flaresolverr)|
 |50|apps (the default)|
 
@@ -66,6 +66,7 @@ flowchart LR
 |immich, paperless, vaultwarden, librechat, kavita, opencloud, jellyfin|the app's native OIDC/SSO (existing kanidm clients)|
 |microbin|Envoy OIDC on the catch-all route; public read routes open|
 |suwayomi, prowlarr, radarr, sonarr, lidarr, bazarr, lingarr, sabnzbd|the NetBird gate|
+|Argo CD|its own OIDC login against kanidm (group `argocd-admins`)|
 |seerr, pds, taskchampion|their own auth|
 |every `-k8s` test domain|the NetBird gate `netbird-k8s-test`|
 
@@ -111,8 +112,8 @@ Rollback is `git revert` of the merge, `nixidy switch .#prod`, commit, push, `de
 
 ## Operating
 
-- **Argo UI**: `http://endeavour.nb.lvdar.nl:8110`, user `admin`, password from `k3s kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d` on endeavour.
-- **kubectl**: `k3s kubectl …` as root on endeavour.
+- **Argo UI**: `https://argocd.lvdar.nl`, logging in with kanidm (public client `argocd`, PKCE). Members of the kanidm group `argocd-admins` get Argo's `role:admin` through the `argocd_roles` claim; nobody else gets a token. The local `admin` account is off: with kanidm down, use `k3s kubectl` as root on endeavour (`ssh -p 2222 root@endeavour.nb.lvdar.nl`). Argo itself is installed by k3s (`services/k3s.nix`), its HTTPRoute by the nixidy application `argocd`.
+- **kubectl**: `k3s kubectl …` as root on endeavour; `k3s` is not on voyager, so run it over `ssh -p 2222 root@endeavour.nb.lvdar.nl '…'`.
 - **Debugging a route**: `curl -I https://<domain>` (DNS → edge TLS → netbird-proxy → Envoy); on endeavour `curl -sI -H 'Host: <domain>' http://100.68.151.172:8120/` skips gaia; then `k3s kubectl -n X get pods,events,httproute`. An unknown Host answers 404 from Envoy.
 - **Logs and metrics**: Loki `{job="kubernetes", namespace="X"}`; cluster metrics are in the host's Prometheus with the usual labels.
 - **Alerts** (Prometheus group `kubernetes`): `KubePodNotReady`, `KubeContainerRestarting`, `ArgoAppOutOfSync`, `ArgoAppUnhealthy`, `KubeMetricsAbsent`.

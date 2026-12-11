@@ -1,9 +1,38 @@
 # services.k3s — single-node k3s on endeavour; Argo CD syncs manifests/prod from main.
-{inputs, ...}: let
+{
+  inputs,
+  lib,
+  ...
+}: let
   target = import ../k8s/_nixidy/target.nix;
+  edge = import ../k8s/_edge.nix;
+  argoUrl = "https://argocd.lvdar.nl";
 in {
   den.aspects.services.k3s = {
-    kanidm-provision = import ./_netbird-groups.nix "netbird-k8s-test";
+    kanidm-provision = lib.recursiveUpdate (import ./_netbird-groups.nix "netbird-k8s-test") {
+      groups.argocd-admins = {
+        overwriteMembers = false;
+        members = ["lvdar"];
+      };
+      # Public client: Argo's UI does the code exchange with PKCE, so there is no secret.
+      oauth2.argocd = {
+        displayName = "Argo CD";
+        public = true;
+        originUrl = ["${argoUrl}/auth/callback"];
+        originLanding = argoUrl;
+        preferShortUsername = true;
+        scopeMaps.argocd-admins = ["openid" "profile" "email" "argocd_roles"];
+        claimMaps.argocd_roles.valuesByGroup.argocd-admins = ["admin"];
+      };
+    };
+
+    # Ungated like every app with its own login; without the scope map kanidm issues no token.
+    netbird-service = {host, ...}: {
+      argocd = {
+        bearerAuth.enable = false;
+        targets = edge.targets {inherit host;};
+      };
+    };
 
     nixos = {
       config,
@@ -128,29 +157,62 @@ in {
               notifications.enabled = false;
               configs = {
                 params."server.insecure" = true;
-                # Argo assesses no Application health by default; the app of apps needs it to order sync waves.
-                cm."resource.customizations.health.argoproj.io_Application" = ''
-                  hs = {}
-                  hs.status = "Progressing"
-                  hs.message = ""
-                  if obj.status ~= nil then
-                    if obj.status.health ~= nil then
-                      hs.status = obj.status.health.status
-                      if obj.status.health.message ~= nil then
-                        hs.message = obj.status.health.message
+                cm = {
+                  url = argoUrl;
+                  # kanidm is the only login; break-glass is `k3s kubectl` on endeavour.
+                  "admin.enabled" = false;
+                  "oidc.config" = builtins.toJSON {
+                    name = "kanidm";
+                    issuer = "https://auth.lvdar.nl/oauth2/openid/argocd";
+                    clientID = "argocd";
+                    enablePKCEAuthentication = true;
+                    requestedScopes = ["openid" "profile" "email" "argocd_roles"];
+                  };
+                  # Argo assesses no Application health by default; the app of apps needs it to order sync waves.
+                  "resource.customizations.health.argoproj.io_Application" = ''
+                    hs = {}
+                    hs.status = "Progressing"
+                    hs.message = ""
+                    if obj.status ~= nil then
+                      if obj.status.health ~= nil then
+                        hs.status = obj.status.health.status
+                        if obj.status.health.message ~= nil then
+                          hs.message = obj.status.health.message
+                        end
                       end
                     end
-                  end
-                  return hs
-                '';
+                    return hs
+                  '';
+                };
+                rbac = {
+                  scopes = "[argocd_roles]";
+                  "policy.csv" = "g, admin, role:admin";
+                };
               };
-              server.service = {
-                type = "NodePort";
-                nodePortHttp = 8110;
-                externalTrafficPolicy = "Local";
-              };
+              # Reached through Gateway `edge` at argocd.lvdar.nl.
+              server.service.type = "ClusterIP";
               controller.metrics.enabled = true;
             };
+          };
+        };
+
+        # The chart is k3s's, so Argo's own route is a nixidy application of its own.
+        cosmos.k8s.applications.argocd = {
+          createNamespace = false;
+          annotations."argocd.argoproj.io/sync-wave" = "30";
+          resources.httpRoutes.argocd.spec = {
+            parentRefs = [edge.parentRef];
+            hostnames = ["argocd.lvdar.nl"];
+            rules = [
+              {
+                backendRefs = [
+                  {
+                    name = "argo-cd-argocd-server";
+                    port = 80;
+                  }
+                ];
+              }
+            ];
           };
         };
 
