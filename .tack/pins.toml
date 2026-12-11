@@ -100,6 +100,10 @@ url = "github:oddlama/nix-topology"
 group = "infra"
 url = "github:nix-community/nix-wrapper-modules"
 
+[inputs.nixidy]
+group = "infra"
+url = "github:arnarg/nixidy"
+
 [inputs.nixos-facter-modules]
 group = "system"
 url = "github:nix-community/nixos-facter-modules"

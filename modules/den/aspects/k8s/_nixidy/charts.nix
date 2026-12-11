@@ -1,0 +1,44 @@
+# charts — the Helm charts the k8s applications render, as lib.helm.downloadHelmChart arguments.
+{
+  envoyGateway = {
+    repo = "oci://docker.io/envoyproxy";
+    chart = "gateway-helm";
+    version = "v1.10.1";
+    chartHash = "sha256-nlhmZkfkOpZxaCJ136YApyiDeBlaZWZgGxb3Ru24Y4w=";
+  };
+
+  cnpg = {
+    repo = "https://cloudnative-pg.github.io/charts";
+    chart = "cloudnative-pg";
+    version = "0.30.0";
+    chartHash = "sha256-D9yTQtX2760EGI2pER91AaVtvy6GyUL1O1tF0fjoVsA=";
+  };
+
+  prometheusOperatorCrds = {
+    repo = "https://prometheus-community.github.io/helm-charts";
+    chart = "prometheus-operator-crds";
+    version = "33.0.2";
+    chartHash = "sha256-bQpYEZXSzbdqfdhY7cxdOFDfppU8TFSI4nbt9GS+3pE=";
+  };
+
+  kubeStateMetrics = {
+    repo = "https://prometheus-community.github.io/helm-charts";
+    chart = "kube-state-metrics";
+    version = "9.2.0";
+    chartHash = "sha256-JNvrrDpAIGfjC9H35SLe7Nc1HdNX87Br8urNZcEsYgk=";
+  };
+
+  alloy = {
+    repo = "https://grafana.github.io/helm-charts";
+    chart = "alloy";
+    version = "1.16.1";
+    chartHash = "sha256-bGGp68oL0e+IiEDx8R26KPP00YBRotdGw45QAVpls4k=";
+  };
+
+  genericDevicePlugin = {
+    repo = "oci://ghcr.io/squat/charts";
+    chart = "generic-device-plugin";
+    version = "0.2.0";
+    chartHash = "sha256-CtDjoyjrT2VRdNxq0GVKBZdEEdRb25Y5NOpuT029f8s=";
+  };
+}

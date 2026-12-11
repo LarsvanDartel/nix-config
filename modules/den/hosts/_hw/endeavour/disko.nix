@@ -170,6 +170,16 @@
               sync = "disabled";
             };
           };
+
+          # k3s's containerd images and layers: re-pulled, never backed up. sync=disabled as atticd.
+          k3s-agent = {
+            type = "zfs_fs";
+            options = {
+              mountpoint = "/var/lib/rancher/k3s/agent";
+              sync = "disabled";
+              atime = "off";
+            };
+          };
         };
       };
     };

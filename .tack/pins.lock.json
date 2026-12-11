@@ -20,6 +20,7 @@
     "nix-secrets": "git+ssh://git@github.com/LarsvanDartel/nix-secrets.git",
     "nix-topology": "github:oddlama/nix-topology",
     "nix-wrapper-modules": "github:nix-community/nix-wrapper-modules",
+    "nixidy": "github:arnarg/nixidy",
     "nixos-facter-modules": "github:nix-community/nixos-facter-modules",
     "nixos-hardware": "github:nixos/nixos-hardware",
     "nixpkgs": "github:nixos/nixpkgs/nixos-unstable",
@@ -254,6 +255,15 @@
     "rev": "04fdf55b4aaadff729e506ad4ead2809afb6ab96",
     "narHash": "sha256-0prVQM1fEStnxrBCAERG3LbcqnL9bqAspq660bJvx48=",
     "lastModified": 1796728926,
+    "public": true
+  },
+  "nixidy": {
+    "type": "github",
+    "owner": "arnarg",
+    "repo": "nixidy",
+    "rev": "f54e74f1e1426f8a28f2377cbe5bb4ba743156cf",
+    "narHash": "sha256-n+ghDem3IJcCZGNT7x5xDwI2DuVZaZtDZzxeng1HMwY=",
+    "lastModified": 1796426071,
     "public": true
   },
   "nixos-facter-modules": {

@@ -30,6 +30,7 @@
   - transmission keeps nixpkgs' own `bin.transmission-daemon` policy, but its mode follows `state`.
   - podman containers get podman's `containers-default`. It is always enforced, and podman applies it only because core puts `apparmor_parser` on each oci-container unit's `path`. podman generates the profile itself and includes `<tunables/global>` only if `/etc/apparmor.d/tunables/global` exists, so core forwards that file to apparmor-profiles' (apparmor.d ships only `tunables/*.d`). Without it, the profile fails to parse and every container fails to start.
     - Core's `ExecReload` runs `aa-remove-unknown` but keeps `containers-default-*`. Before that change, every switch that touched a policy unloaded it, and `podman exec` and healthchecks failed in running containers (`change_onexec … label not found`).
+  - k3s's pods (endeavour) get containerd's `cri-containerd.apparmor.d`, which containerd generates and loads itself with `apparmor_parser`. `services.k3s` puts the parser on the k3s unit's `path`, or no pod starts, and core's `aa-remove-unknown` keeps that profile as it keeps podman's.
   - docker (endeavour) stays unconfined: moby only looks for `/sbin/apparmor_parser`. endeavour also disables apparmor.d's `docker`, `dockerd` and `containerd` profiles. They only half-attach: the store's `bin/dockerd` wrapper execs `libexec/docker/dockerd`, which no rule covers.
 
 ## Traps

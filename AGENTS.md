@@ -14,6 +14,7 @@ The handbook is the mdBook in `docs/` (`nix build .#docs`). Read the relevant pa
 |[`pins.md`](docs/src/pins.md)|tack pins instead of flake inputs, `tack.inputs`, `write-tack`, groups, all_follow, tags, patches, keyless builds|
 |[`deployment.md`](docs/src/deployment.md)|manual deploy-rs from voyager, DeployBehind/NixpkgsStale alerts, vulnix CVE scans and the whitelist, knot, the blog bypass|
 |[`networking.md`](docs/src/networking.md)|NetBird mesh, publishing and gating services, `localVhosts`, `edgeTerminated`, SSH|
+|[`kubernetes.md`](docs/src/kubernetes.md)|endeavour's k3s: nixidy, `manifests/prod` and `nixidy switch .#prod`, Argo CD, Envoy Gateway and the auth matrix, `cosmos.k8s.secrets`, sync waves, adding an app (test and live merges), what stays on NixOS|
 |[`secrets.md`](docs/src/secrets.md)|sops-nix, adding a secret, the nix-secrets stub|
 |[`apparmor.md`](docs/src/apparmor.md)|AppArmor with apparmor.d, complain/enforce state, per-host coverage lists, hand-written service profiles, log review, disabling a profile|
 |[`conventions.md`](docs/src/conventions.md)|comment policy, code conventions, aspect and option shapes, priority discipline, wrapped programs, nvim/launchpad, tooling, important files|
@@ -33,6 +34,7 @@ The handbook is the mdBook in `docs/` (`nix build .#docs`). Read the relevant pa
 ## Hard rules
 
 - Inputs are tack pins: declare `tack.inputs.<name>` in the module that uses it, run `nix run .#write-tack -- <name>`, `git add .tack`; never edit `.tack/pins.toml` by hand ([pins](docs/src/pins.md)).
+- k8s apps are den aspects in `modules/den/aspects/k8s/`; after changing one run `nixidy switch .#prod` in the dev shell and `git add manifests`; never edit `manifests/` by hand ([kubernetes](docs/src/kubernetes.md#changing-the-cluster)).
 - `git add` new files before building ([conventions](docs/src/conventions.md#tooling)).
 - `abort-on-warn`: any eval warning fails the build ([conventions](docs/src/conventions.md#tooling)).
 - Keyless builds use `nix build -f .tangled/ci.nix --option abort-on-warn true <attr>` ([pins](docs/src/pins.md#keyless-builds)).

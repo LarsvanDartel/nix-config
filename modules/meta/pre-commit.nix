@@ -12,9 +12,9 @@
     pkgs,
     ...
   }: let
-    # Vendored oisd blocklists, patches and tack's hash-checked diffs must stay byte-for-byte;
-    # a patch's blank context lines are a single space. Keep every rewriting hook off them.
-    vendored = ["\\.unbound$" "\\.patch$" "^\\.tack/diffs/"];
+    # Vendored oisd blocklists, patches, tack's hash-checked diffs and nixidy's rendered manifests must stay
+    # byte-for-byte (k8s-manifests diffs the latter). Keep every rewriting hook off them.
+    vendored = ["\\.unbound$" "\\.patch$" "^\\.tack/diffs/" "^manifests/"];
   in {
     pre-commit.settings.hooks = {
       check-added-large-files = {
@@ -58,7 +58,7 @@
         description = "one-line headers, comment blocks of at most two lines, no dates, live docs pointers";
         entry = "${pkgs.python3.interpreter} ${./_comment-policy.py}";
         types_or = ["nix" "python" "shell" "yaml"];
-        excludes = ["^\\.tack/"];
+        excludes = ["^\\.tack/" "^manifests/"];
       };
 
       shellcheck = {

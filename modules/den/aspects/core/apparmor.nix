@@ -74,11 +74,11 @@
         ${lib.concatMapStringsSep " " (n: "${policyDir}/${n}") names}
     '') (lib.groupBy (n: enabledPolicies.${n}.state) (lib.attrNames enabledPolicies))));
 
-    # podman loads containers-default-* itself; dropping it breaks exec and healthchecks in running containers.
+    # podman and k3s's containerd load their default profiles themselves; dropping one breaks exec in running containers.
     removeUnknown = pkgs.writeShellScript "apparmor-remove-unknown" ''
       ${pkgs.apparmor-utils}/bin/aa-remove-unknown -n \
         | ${pkgs.gnused}/bin/sed -n "s/^Would remove '\(.*\)'$/\1/p" \
-        | { ${pkgs.gnugrep}/bin/grep -v '^containers-default-' || true; } \
+        | { ${pkgs.gnugrep}/bin/grep -v -e '^containers-default-' -e '^cri-containerd\.apparmor\.d$' || true; } \
         | while IFS= read -r profile; do
           printf '%s' "$profile" > /sys/kernel/security/apparmor/.remove
         done

@@ -1,0 +1,129 @@
+# Kubernetes
+
+endeavour runs a single-node k3s for its app workloads; everything host-bound stays on NixOS, and gaia and pioneer are plain NixOS. The apps are den aspects next to the host aspects, rendered by [nixidy](https://github.com/arnarg/nixidy) into `manifests/prod/` and synced from `main` by Argo CD. Why it is built this way, and what was rejected: [notes](notes/kubernetes.md).
+
+```mermaid
+flowchart LR
+  inet((internet)) --> gaia[gaia netbird-proxy<br/>TLS, optional NetBird gate]
+  gaia -- "HTTP: endeavour:8120" --> envoy[Envoy Gateway 'edge'<br/>Host routing, OIDC]
+  gaia -- "L4" --> np[mesh NodePorts]
+  envoy --> pods[app pods, a namespace per app]
+  np --> pods
+  hosth[host helpers: timers, transcode] -- "helper NodePorts / files" --> pods
+  pods -- static local PVs --> host[(existing /persist/var/lib/*, /tank/*)]
+  pods --> pg[(a CNPG Cluster per app<br/>local-path /tank/k8s)]
+  sops[sops-nix templates] -- services.k3s.manifests --> secrets[Secrets]
+  main[knot: main, manifests/prod] -- pull --> argo[Argo CD] --> pods
+  alloy[Alloy DaemonSet] -- remote-write / push --> hostobs[(host Prometheus + Loki)]
+```
+
+## Pieces
+
+|where|what|
+|---|---|
+|`services/k3s.nix`|k3s itself, the `cosmos.k8s.*` options, Argo CD (a k3s auto-deploy chart), the root Application `apps`, and the Secrets rendered from sops|
+|`k8s/*.nix`|one aspect per application set: the platform (`envoy-gateway`, `cnpg`, `gpu`, `monitoring`, `cluster-config`) and, later, each app. Each sets `cosmos.k8s.applications.<name>` to a nixidy application module|
+|`k8s/_nixidy/`|the nixidy environment: target (`target.nix`), chart pins (`charts.nix`), typed CRDs, the `webApp` template (`web-app.nix`), node facts (`node.nix`)|
+|`k8s/_edge.nix`|the gateway port and the `netbird-service`/`kanidm-provision` shapes of k8s apps|
+|`modules/meta/nixidy.nix`|`nixidyEnvs.x86_64-linux.prod`, the `nixidy` CLI in the dev shell, `checks.k8s-manifests`|
+|`manifests/prod/`|the rendered manifests Argo applies; generated, never edited|
+
+## Changing the cluster
+
+1. Edit the k8s aspect (or `_nixidy/`).
+2. In the dev shell: `nixidy switch .#prod`, then `git add manifests`. `git diff manifests` is exactly what Argo will apply.
+3. Build endeavour (and gaia when a `netbird-service` entry changed), commit, then push `main`: Argo syncs within minutes. A host-side change (a NixOS unit, a Secret, a quirk) still needs `deploy`.
+
+`nix build .#checks.x86_64-linux.k8s-manifests` fails when `manifests/prod` is stale. It needs network access to fetch the charts, so it runs locally, not in CI.
+
+**Images and charts** are upstream with explicit version tags, bumped by hand like other literals, next to the routine `write-tack` update. A chart bump means a new `version` and `chartHash` in `_nixidy/charts.nix` (build once with the old hash; nix prints the new one). Upstream images are outside vulnix.
+
+## Design
+
+- **HTTP**: every app has a ClusterIP Service and an `HTTPRoute` on Gateway `edge` (namespace `envoy-gateway-system`, listener `http`, port 8080). Envoy's Service is NodePort **8120** with `externalTrafficPolicy: Local`, set through the `EnvoyProxy` resource. A k8s app's `netbird-service` targets `_edge.targets` (port 8120) and keeps the Host header.
+- **NodePorts** bind only to mesh and LAN addresses (`nodeport-addresses=100.64.0.0/10,192.168.2.0/24`), range `1024-32767`, always set explicitly. They carry L4 (minecraft), host helpers on an app's old port, and the Argo UI (8110).
+- **Client IP**: a `ClientTrafficPolicy` trusts one `X-Forwarded-For` hop, netbird-proxy; only mesh and LAN reach 8120. Apps trust `10.42.0.0/16`.
+- **State stays in place**: static `local` PVs (storageClass `static`, `Retain`, node affinity `endeavour`) on the existing paths, so restic and sanoid are unchanged. Media and download paths are mounted at the same path in the container, because the arr apps and download clients store absolute paths. CNPG uses k3s's local-path provisioner under `/tank/k8s`.
+- **Host helpers** of an app stay in its k8s aspect's `nixos` block and reach the app through a helper NodePort on its old port, or through its files.
+- **Namespaces**: one per app, labelled `pod-security.kubernetes.io/enforce: baseline`; `privileged` only where a pod needs host access (`monitoring` for Alloy's hostPath; later `downloads` and `opencloud`). The device plugin runs in `kube-system`.
+- **Pods** run with `hostUsers: false` except GPU pods and the few that need host privileges.
+- **DNS**: pods resolve through CoreDNS, which forwards to unbound on `cni0` (10.42.0.1).
+
+### Sync waves
+
+|wave|applications|
+|---|---|
+|10|`prometheus-operator-crds`|
+|20|`envoy-gateway`, `cnpg`, `gpu`, `kube-state-metrics`|
+|30|`edge`, `cluster-config` (PriorityClass `critical-apps`), `alloy` (+ the argocd ServiceMonitor)|
+|40|shared services (flaresolverr)|
+|50|apps (the default)|
+
+### Auth
+
+|apps|gate|
+|---|---|
+|immich, paperless, vaultwarden, librechat, kavita, opencloud, jellyfin|the app's native OIDC/SSO (existing kanidm clients)|
+|microbin|Envoy OIDC on the catch-all route; public read routes open|
+|suwayomi, prowlarr, radarr, sonarr, lidarr, bazarr, lingarr, sabnzbd|the NetBird gate|
+|seerr, pds, taskchampion|their own auth|
+|every `-k8s` test domain|the NetBird gate `netbird-k8s-test`|
+
+oauth2-proxy is not used in the cluster.
+
+## Secrets
+
+sops-nix is the only secret store. An app declares its Secret by namespace and name:
+
+```nix
+cosmos.k8s.secrets.<ns>.<secret>.data.<k8sKey> = {
+  key = "keys/<app>/<name>";
+  file = "common";   # or "host" (the default): hosts/endeavour
+};
+```
+
+`services.k3s` turns each into a sops secret `k8s/<ns>/<secret>/<k8sKey>` and a sops template holding a `List` of the Namespace and the Secret, linked into k3s's auto-deploy manifests. k3s applies it and re-applies it when the value changes, before Argo creates the namespace. OAuth client secrets stay in sops because kanidm on the host reads the same value. CNPG generates every database credential (`<app>-db-app`) and Envoy its OIDC cookie keys.
+
+Removing a Secret's declaration makes k3s delete what it applied, the Namespace included: retire an app's Secret only together with the app.
+
+## Adding an app
+
+An app `X` moves in two merges, each pushed and deployed. The arr apps, `downloads` and minecraft have side effects outside the cluster and go live directly, with a revert as rollback.
+
+**Test merge**: `modules/den/aspects/k8s/X.nix` (header `# k8s.X — <description>, on endeavour's k3s.`) with a top-level `stage = "test";` from which everything stage-dependent derives; `services.X` stays included.
+
+1. Quirks: `netbird-service = _edge.testService "X";` per HTTP domain, and for apps with a kanidm client `kanidm-provision = _edge.testOrigin { client = "X"; urls = <the client's originUrl with domains → testDomain>; };`.
+2. `cosmos.k8s.applications.X`: the upstream chart, or `templates.webApp.X`. Hostnames, external URLs and redirects are the real domains in `live` and `_edge.testDomain` in `test`. Volumes are the prod path in `live` and `/tank/k8s-test/X/<volume>` in `test`; media is the prod path in both, read-only in test. Secrets come from `envFrom`/`secretKeyRef` on Secret `X`.
+3. `cosmos.k8s.secrets.X.X.data` maps the sops keys.
+4. Ownership: `stat -c '%u %g' <prod path>` on endeavour is the uid/gid to run as (`runAs`, or `PUID`/`PGID` on linuxserver images); add `supplementalGroups = [987]` (`media`) for `/tank/media`. An image that cannot run as an arbitrary uid keeps the app on NixOS.
+5. Include `k8s.X` in endeavour.
+6. After deploy, seed the copy: `systemctl stop <units> && mkdir -p /tank/k8s-test/X && cp -a <prod path> /tank/k8s-test/X/<volume> && systemctl start <units> && k3s kubectl -n X rollout restart deploy/X`. CNPG apps also restore a dump: `sudo -u postgres pg_dump -Fc X > /root/X.dump`, scale `deploy/X` to 0, `k3s kubectl -n X exec -i X-db-1 -- pg_restore -U postgres --clean --if-exists --no-owner --role=X -d X < /root/X.dump`, scale back to 1, `rm /root/X.dump`.
+
+**Live merge**: `stage = "live";`.
+
+1. Quirks: the host aspect's `netbird-service` block with domains and gates unchanged and HTTP targets → `_edge.targets`; its `kanidm-provision` block unchanged.
+2. Host-level `cosmos.services.X.*` overrides move into the k8s aspect or go.
+3. Host helpers and helper NodePorts.
+4. `services.X` leaves endeavour's includes; `services/X.nix` and any `_`-file only it used are deleted.
+5. Before push: `systemctl stop <units>` (CNPG apps also dump). After deploy: the CNPG restore; once the live checks pass, `rm -rf /tank/k8s-test/X`.
+
+Rollback is `git revert` of the merge, `nixidy switch .#prod`, commit, push, `deploy`: the NixOS service returns on its untouched data.
+
+## Operating
+
+- **Argo UI**: `http://endeavour.nb.lvdar.nl:8110`, user `admin`, password from `k3s kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d` on endeavour.
+- **kubectl**: `k3s kubectl …` as root on endeavour.
+- **Debugging a route**: `curl -I https://<domain>` (DNS → edge TLS → netbird-proxy → Envoy); on endeavour `curl -sI -H 'Host: <domain>' http://100.68.151.172:8120/` skips gaia; then `k3s kubectl -n X get pods,events,httproute`. An unknown Host answers 404 from Envoy.
+- **Logs and metrics**: Loki `{job="kubernetes", namespace="X"}`; cluster metrics are in the host's Prometheus with the usual labels.
+- **Alerts** (Prometheus group `kubernetes`): `KubePodNotReady`, `KubeContainerRestarting`, `ArgoAppOutOfSync`, `ArgoAppUnhealthy`, `KubeMetricsAbsent`.
+- **Database dumps**: each CNPG app's `<app>-db-dump` CronJob writes `/persist/var/backup/cnpg/<app>.dump` at 01:30, which restic backs up.
+
+## What stays on NixOS
+
+- **Identity and bootstrap**: kanidm and kanidm-login, attic, the knot and spindle (Argo's git source), prometheus, grafana, loki, the host alloy, unbound (the pods' DNS), postgresql for firefly.
+- **Coupled or host-bound**: firefly (+ importer, timers), traccar and tile-traccar, DOMjudge, transcode (nightly, GPU, in place on `/tank/media`), sanoid, smartd, zed, restic, ipmi.
+- **Own-flake modules**: site, typstnique, gewisAoc, tino, gewisMinutesWatcher.
+- **Shared host pieces**: kiwix, regexr, minecraft-packs (serves the pack the server installs).
+- **Host roles**: remote-builder, coding-agents, the remote and contest desktops, ddns, the crowdsec agent, deploy-drift, cdrom, the netbird client and proxy target, nginx, the `services.arr` base.
+
+Apps that were meant to move but stayed are listed in the [notes](notes/kubernetes.md#stayed-on-nixos).

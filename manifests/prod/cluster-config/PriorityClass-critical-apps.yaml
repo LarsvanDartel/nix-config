@@ -1,0 +1,6 @@
+apiVersion: scheduling.k8s.io/v1
+description: 'Apps whose loss locks people out (passwords, the PDS): scheduled first, evicted last.'
+kind: PriorityClass
+metadata:
+  name: critical-apps
+value: 1000000

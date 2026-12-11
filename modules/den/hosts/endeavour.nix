@@ -5,6 +5,7 @@
   lib,
   ...
 }: let
+  meshAddress = "100.68.151.172";
   createPort = 25565;
   # Simple Voice Chat (in the create pack).
   voicePort = 24454;
@@ -18,7 +19,7 @@
 in {
   den.hosts.x86_64-linux.endeavour = {
     users.nixos = {};
-    meshAddress = "100.68.151.172";
+    inherit meshAddress;
     server = true;
     sshHostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN8dP163K/E3NFCJNu0xw4OS1JPGRq5bs5O07bn+6oif";
   };
@@ -134,6 +135,12 @@ in {
       services.domjudge.sso
       services.domjudge.languages
       services.domjudge.contests
+      services.k3s
+      k8s.envoy-gateway
+      k8s.cnpg
+      k8s.gpu
+      k8s.monitoring
+      k8s.cluster-config
       services.kiwix
       services.regexr
     ];
@@ -143,11 +150,17 @@ in {
       lib,
       pkgs,
       ...
-    }: let
-      # By PCI slot, not renderD12x: render node numbers follow probe order and can move between boots.
-      arcRenderNode = "/dev/dri/by-path/pci-0000:07:00.0-render";
-    in {
+    }: {
       imports = [
+        {
+          options.cosmos.hardware.arcRenderNode = lib.mkOption {
+            type = lib.types.str;
+            readOnly = true;
+            # By PCI slot, not renderD12x: render node numbers follow probe order and can move between boots.
+            default = "/dev/dri/by-path/pci-0000:07:00.0-render";
+            description = "The Arc A310's render node.";
+          };
+        }
         inputs.nixos-facter-modules.nixosModules.facter
         {
           facter.reportPath = ./_facter/endeavour.facter.json;
@@ -176,6 +189,11 @@ in {
 
       # DID of @lvdar.nl on this host's own PDS.
       cosmos.services.tangled.owner = "did:plc:wj6rsizbzc7fruoopsxg2k2a";
+
+      cosmos.k8s.nodeAddress = meshAddress;
+
+      # The allocated gid, pinned: k8s pods add it as a supplemental group.
+      users.groups.media.gid = 987;
 
       # Generations churn fast here; the fleet's 30d retention outgrows the system disk.
       cosmos.system.nix.gcOlderThan = "7d";
@@ -347,13 +365,13 @@ in {
 
         jellyfin = {
           openFirewall = true;
-          vaapiDevice = arcRenderNode;
+          vaapiDevice = config.cosmos.hardware.arcRenderNode;
         };
 
         paperless.ai.enable = true;
         immich = {
           mediaDir = "/tank/media/library/images";
-          accelerationDevices = [arcRenderNode];
+          accelerationDevices = [config.cosmos.hardware.arcRenderNode];
         };
 
         suwayomi = {
@@ -378,7 +396,7 @@ in {
           dryRun = false;
           maxPerRun = 24;
           parallel = 2;
-          device = arcRenderNode;
+          device = config.cosmos.hardware.arcRenderNode;
         };
 
         arr = {

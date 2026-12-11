@@ -1,0 +1,29 @@
+# _edge — the k3s gateway's NodePort and the netbird-service/kanidm-provision shapes of k8s apps.
+rec {
+  gatewayPort = 8120;
+
+  # One label under lvdar.nl: the shape netbird-proxy accepts and the public wildcard covers.
+  testDomain = name: "${name}-k8s.lvdar.nl";
+
+  targets = {host, ...}: [
+    {
+      peer = host.name;
+      port = gatewayPort;
+    }
+  ];
+
+  testService = name: {host, ...}: {
+    "${name}-k8s" = {
+      domain = testDomain name;
+      bearerAuth.groups = ["netbird-k8s-test"];
+      targets = targets {inherit host;};
+    };
+  };
+
+  testOrigin = {
+    client,
+    urls,
+  }: {
+    oauth2.${client}.originUrl = urls;
+  };
+}

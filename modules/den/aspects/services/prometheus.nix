@@ -100,6 +100,8 @@ in {
           enable = true;
           inherit (cfg) port;
           retentionTime = cfg.retention;
+          # k8s.monitoring's Alloy pushes cluster metrics here.
+          extraFlags = ["--web.enable-remote-write-receiver"];
 
           globalConfig = {
             scrape_interval = "30s";
@@ -287,6 +289,61 @@ in {
                       annotations = {
                         summary = "crowdsec on {{ $labels.instance }} stopped reading {{ $labels.source }}";
                         description = "No lines for 3 hours: rotated away, wrong path, or lost permission.";
+                      };
+                    }
+                  ];
+                }
+                {
+                  name = "kubernetes";
+                  rules = [
+                    {
+                      alert = "KubePodNotReady";
+                      expr = ''sum by (namespace, pod) (kube_pod_status_ready{condition="false"}) > 0'';
+                      for = "15m";
+                      labels.severity = "warning";
+                      annotations = {
+                        summary = "{{ $labels.namespace }}/{{ $labels.pod }} is not ready";
+                        description = "Not ready for 15 minutes: `k3s kubectl -n {{ $labels.namespace }} describe pod {{ $labels.pod }}` on endeavour.";
+                      };
+                    }
+                    {
+                      alert = "KubeContainerRestarting";
+                      expr = "increase(kube_pod_container_status_restarts_total[1h]) > 3";
+                      labels.severity = "warning";
+                      annotations = {
+                        summary = "{{ $labels.namespace }}/{{ $labels.pod }}: {{ $labels.container }} keeps restarting";
+                        description = "{{ $value | printf \"%.0f\" }} restarts in the last hour.";
+                      };
+                    }
+                    {
+                      alert = "ArgoAppOutOfSync";
+                      expr = ''argocd_app_info{sync_status!="Synced"} == 1'';
+                      for = "1h";
+                      labels.severity = "warning";
+                      annotations = {
+                        summary = "Argo CD application {{ $labels.name }} is {{ $labels.sync_status }}";
+                        description = "The cluster differs from manifests/prod on main for an hour; the Argo UI on endeavour:8110 shows why.";
+                      };
+                    }
+                    {
+                      alert = "ArgoAppUnhealthy";
+                      expr = ''argocd_app_info{health_status!~"Healthy|Progressing"} == 1'';
+                      for = "30m";
+                      labels.severity = "warning";
+                      annotations = {
+                        summary = "Argo CD application {{ $labels.name }} is {{ $labels.health_status }}";
+                        description = "Unhealthy for 30 minutes; the Argo UI on endeavour:8110 shows which resource.";
+                      };
+                    }
+                    {
+                      # Alloy or kube-state-metrics down silences every other rule in this group.
+                      alert = "KubeMetricsAbsent";
+                      expr = "absent(kube_node_info)";
+                      for = "15m";
+                      labels.severity = "warning";
+                      annotations = {
+                        summary = "No kube-state-metrics from endeavour's k3s";
+                        description = "Alloy's remote-write or kube-state-metrics stopped; check the monitoring namespace.";
                       };
                     }
                   ];

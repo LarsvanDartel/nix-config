@@ -95,7 +95,7 @@ restic restore latest --target /mnt/restore
 Then place the rest: `/persist/var/lib/{kanidm,traccar,arr,grafana,pds,
 librechat,typstnique,taskchampion-sync-server,nixos,suwayomi-server}`,
 `/persist/var/db/mongodb`, `/persist/var/backup/vaultwarden`, `/persist/home`,
-`/var/backup/postgresql`, and the `/tank/*` trees.
+`/var/backup/postgresql`, `/persist/var/backup/cnpg`, and the `/tank/*` trees.
 
 - **`/persist/var/lib/nixos`** is the uid/gid map. Restore it *before* starting
   services, or restored files get owners that no longer match.
@@ -111,6 +111,10 @@ librechat,typstnique,taskchampion-sync-server,nixos,suwayomi-server}`,
   replay, empty it while keeping the `cache` row, which holds the signing
   keypair: `psql -d atticd -c 'TRUNCATE object, nar, chunkref, chunk'`.
   Otherwise atticd serves narinfos for NARs that no longer exist.
+
+### The cluster
+
+k3s's state (`/persist/var/lib/rancher/k3s/server`) is not backed up and does not need to be. After `deploy`, k3s starts empty, installs Argo CD and the Secrets from sops, and Argo re-syncs every application from `main`; app data is on the static volumes restored above. CNPG databases come back empty: restore each from its nightly dump in `/persist/var/backup/cnpg/<app>.dump` (`k3s kubectl -n <app> scale deploy/<app> --replicas=0`, then `k3s kubectl -n <app> exec -i <app>-db-1 -- pg_restore -U postgres --clean --if-exists --no-owner --role=<app> -d <app> < /persist/var/backup/cnpg/<app>.dump`, then scale back to 1). `fast/k3s-agent` holds only re-pulled images: recreate it as in [Hosts](hosts.md#endeavour).
 
 ### 4. Verify before declaring success
 

@@ -1,6 +1,6 @@
 # Deployment
 
-The servers are deployed by hand from voyager with deploy-rs; pushing to `main` deploys nothing. A bare `deploy` covers the servers whose `deployByDefault` fact is true (endeavour, gaia); pioneer is deployed on its own, because copying a closure to its SD card takes far longer than everything else.
+The servers are deployed by hand from voyager with deploy-rs. Pushing to `main` deploys only endeavour's cluster workloads: Argo CD syncs `manifests/prod` from `main` within minutes ([Kubernetes](kubernetes.md)); hosts, including k3s and the Secrets it applies, still change only with `deploy`. A bare `deploy` covers the servers whose `deployByDefault` fact is true (endeavour, gaia); pioneer is deployed on its own, because copying a closure to its SD card takes far longer than everything else.
 
 ```bash
 git pull                             # main is what the fleet should run
@@ -17,6 +17,7 @@ Commit before deploying: a host records the revision it was built from, and a di
   - `DeployBehind`: a default-deployed server has run something other than `main` for an hour, either pushed but not deployed, or deployed from an unpushed or dirty tree. pioneer is left out: it trails `main` after every push.
   - `NixpkgsStale`: a server's nixpkgs is more than a week old, so it is time for the update line above. This one covers pioneer too, and is its reminder to run `deploy .#pioneer`.
 - **The knot runs on endeavour** (knot2, `services.tangled`; a repo `did:plc:abcdef…` lives at `/tank/knot/repos/plc/ab/cdef…`) and is published through gaia. Deploys do not depend on it; pulls and pushes do. If pushes are refused, check the pusher's `org.tangled.key.sshKey` record on their PDS (knot2 caches keys for an hour). knot2 serves git and XRPC but no repository pages: its only HTML is `/`, the static `services/_tangled/homepage.html`, which links to tangled.org and the blog post about the setup.
+- **Cluster drift is an alert too**: `ArgoAppOutOfSync` (an application differs from `main` for an hour) and `ArgoAppUnhealthy` (unhealthy for 30 minutes), with `KubePodNotReady`, `KubeContainerRestarting` and `KubeMetricsAbsent` beside them. A change touching both sides (a new app with a Secret) converges once both the push and the deploy happened, in either order.
 - voyager switches itself with `nh os switch`; it is not a deploy-rs node.
 - **The blog bypasses all of this**: `services.site` polls its own content repository and recompiles when it moves, so publishing a post is a push, not a deploy. Only the site's *code* arrives through the flake input.
 
