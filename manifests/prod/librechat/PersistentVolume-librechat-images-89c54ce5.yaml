@@ -1,14 +1,14 @@
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: librechat-data-eed40f2c
+  name: librechat-images-89c54ce5
 spec:
   accessModes:
     - ReadWriteOnce
   capacity:
     storage: 1Ti
   local:
-    path: /tank/k8s-test/librechat/data
+    path: /persist/var/lib/librechat/images
   nodeAffinity:
     required:
       nodeSelectorTerms:

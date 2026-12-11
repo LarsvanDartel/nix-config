@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: librechat-data-eed40f2c
+  name: librechat-mongodb-50134599
   namespace: librechat
 spec:
   accessModes:
@@ -10,4 +10,4 @@ spec:
     requests:
       storage: 1Ti
   storageClassName: static
-  volumeName: librechat-data-eed40f2c
+  volumeName: librechat-mongodb-50134599

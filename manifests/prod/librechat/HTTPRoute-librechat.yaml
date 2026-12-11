@@ -5,7 +5,7 @@ metadata:
   namespace: librechat
 spec:
   hostnames:
-    - chat-k8s.lvdar.nl
+    - chat.lvdar.nl
   parentRefs:
     - name: edge
       namespace: envoy-gateway-system

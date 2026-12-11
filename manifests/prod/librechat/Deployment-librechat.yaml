@@ -24,9 +24,9 @@ spec:
             - name: CONFIG_PATH
               value: /etc/librechat/librechat.yaml
             - name: DOMAIN_CLIENT
-              value: https://chat-k8s.lvdar.nl
+              value: https://chat.lvdar.nl
             - name: DOMAIN_SERVER
-              value: https://chat-k8s.lvdar.nl
+              value: https://chat.lvdar.nl
             - name: LIBRECHAT_LOG_DIR
               value: /app/logs
             - name: MONGO_URI
@@ -84,13 +84,13 @@ spec:
           name: config
         - name: data
           persistentVolumeClaim:
-            claimName: librechat-data-eed40f2c
+            claimName: librechat-data-38c036f6
         - name: images
           persistentVolumeClaim:
-            claimName: librechat-images-31d502a4
+            claimName: librechat-images-89c54ce5
         - name: logs
           persistentVolumeClaim:
-            claimName: librechat-logs-40c71c27
+            claimName: librechat-logs-992c0712
         - name: uploads
           persistentVolumeClaim:
-            claimName: librechat-uploads-208cb031
+            claimName: librechat-uploads-14303c10

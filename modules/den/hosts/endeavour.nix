@@ -128,7 +128,6 @@ in {
       services.minecraft
       services.minecraft.control
       services.minecraft.packs
-      services.librechat
       k8s.librechat
       k8s.taskchampion
       k8s.vaultwarden

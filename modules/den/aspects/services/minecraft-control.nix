@@ -216,7 +216,7 @@ in {
         port = mkOption {
           type = port;
           default = defaultPort;
-          description = "nginx port serving the page and API. Not 8080 (suwayomi) or 8084 (librechat).";
+          description = "nginx port serving the page and API. Not 8080 (suwayomi's helper NodePort).";
         };
 
         webhookPort = mkOption {

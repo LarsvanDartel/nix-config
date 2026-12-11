@@ -1,14 +1,14 @@
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: librechat-mongodb-2864b003
+  name: librechat-data-38c036f6
 spec:
   accessModes:
     - ReadWriteOnce
   capacity:
     storage: 1Ti
   local:
-    path: /tank/k8s-test/librechat/mongodb
+    path: /persist/var/lib/librechat/data
   nodeAffinity:
     required:
       nodeSelectorTerms:

@@ -35,4 +35,4 @@ spec:
       volumes:
         - name: data
           persistentVolumeClaim:
-            claimName: librechat-mongodb-2864b003
+            claimName: librechat-mongodb-50134599

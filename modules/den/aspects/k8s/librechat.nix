@@ -1,6 +1,6 @@
 # k8s.librechat — LibreChat at chat.lvdar.nl on OpenRouter with a standalone MongoDB, login through kanidm, on endeavour's k3s.
 {den, ...}: let
-  stage = "test";
+  stage = "live";
   live = stage == "live";
 
   edge = import ./_edge.nix;
@@ -39,11 +39,29 @@ in {
   den.aspects.k8s.librechat = {
     includes = [den.aspects.services.k3s];
 
-    netbird-service = edge.testService "chat";
+    # SSE streams can't follow a lapsed gate's 302; own OIDC.
+    netbird-service = {host, ...}: {
+      chat = {
+        bearerAuth.enable = false;
+        targets = edge.targets {inherit host;};
+      };
+    };
 
-    kanidm-provision = edge.testOrigin {
-      client = "librechat";
-      urls = ["https://${domain}/oauth/openid/callback"];
+    # The first OIDC login becomes LibreChat's ADMIN account.
+    kanidm-provision = {
+      groups.librechat-users = {
+        overwriteMembers = false;
+        members = ["lvdar"];
+      };
+
+      oauth2.librechat = {
+        displayName = "LibreChat";
+        basicSecret = "keys/librechat/oauth-client-secret";
+        originUrl = ["https://${domain}/oauth/openid/callback"];
+        originLanding = "https://${domain}";
+        scopeMaps.librechat-users = ["openid" "email" "profile"];
+        preferShortUsername = true;
+      };
     };
 
     nixos = {lib, ...}: {

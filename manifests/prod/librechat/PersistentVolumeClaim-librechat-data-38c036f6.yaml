@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: librechat-uploads-208cb031
+  name: librechat-data-38c036f6
   namespace: librechat
 spec:
   accessModes:
@@ -10,4 +10,4 @@ spec:
     requests:
       storage: 1Ti
   storageClassName: static
-  volumeName: librechat-uploads-208cb031
+  volumeName: librechat-data-38c036f6
