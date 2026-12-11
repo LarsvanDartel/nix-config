@@ -41,4 +41,11 @@
     version = "0.2.0";
     chartHash = "sha256-CtDjoyjrT2VRdNxq0GVKBZdEEdRb25Y5NOpuT029f8s=";
   };
+
+  taskchampion = {
+    repo = "https://gothenburgbitfactory.github.io/taskchampion-sync-server";
+    chart = "taskchampion-sync-server";
+    version = "0.2.1";
+    chartHash = "sha256-JK1JlgpUN+wVHNsY9xs6/NIB6eXSmcQpSCrh+zUEr3c=";
+  };
 }

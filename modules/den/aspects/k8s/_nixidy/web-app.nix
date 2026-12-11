@@ -4,39 +4,10 @@
   inherit (lib.attrsets) mapAttrs mapAttrs' mapAttrsToList nameValuePair;
 
   node = import ./node.nix;
+  static = import ./static-volume.nix;
+  inherit (static) claimName;
+  staticVolume = static.resources;
   dumpPath = "/persist/var/backup/cnpg";
-
-  # The path is in the name: a PV's local.path and a PVC's volumeName are immutable,
-  # and the test-to-live switch changes the path.
-  claimName = name: vol: path: "${name}-${vol}-${builtins.substring 0 8 (builtins.hashString "sha256" path)}";
-
-  staticVolume = claim: path: size: {
-    persistentVolumes.${claim}.spec = {
-      capacity.storage = size;
-      accessModes = ["ReadWriteOnce"];
-      persistentVolumeReclaimPolicy = "Retain";
-      storageClassName = "static";
-      local.path = path;
-      nodeAffinity.required.nodeSelectorTerms = [
-        {
-          matchExpressions = [
-            {
-              key = "kubernetes.io/hostname";
-              operator = "In";
-              values = [node.name];
-            }
-          ];
-        }
-      ];
-    };
-
-    persistentVolumeClaims.${claim}.spec = {
-      storageClassName = "static";
-      accessModes = ["ReadWriteOnce"];
-      resources.requests.storage = size;
-      volumeName = claim;
-    };
-  };
 in {
   options = {
     image = mkOption {
@@ -213,12 +184,7 @@ in {
 
           httpRoutes = mkIf (cfg.hostnames != []) {
             ${name}.spec = {
-              parentRefs = [
-                {
-                  name = "edge";
-                  namespace = "envoy-gateway-system";
-                }
-              ];
+              parentRefs = [(import ../_edge.nix).parentRef];
               inherit (cfg) hostnames;
               rules = [
                 {

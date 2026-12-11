@@ -1,0 +1,26 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  labels:
+    app.kubernetes.io/component: server
+    app.kubernetes.io/instance: taskchampion-sync-server
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: taskchampion-sync-server
+    app.kubernetes.io/version: 0.7.0
+    helm.sh/chart: taskchampion-sync-server-0.2.1
+  name: taskchampion-sync-server
+  namespace: taskchampion
+spec:
+  hostnames:
+    - task-k8s.lvdar.nl
+  parentRefs:
+    - name: edge
+      namespace: envoy-gateway-system
+  rules:
+    - backendRefs:
+        - name: taskchampion-sync-server
+          port: 8080
+      matches:
+        - path:
+            type: PathPrefix
+            value: /
