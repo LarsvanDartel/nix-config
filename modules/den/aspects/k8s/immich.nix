@@ -94,6 +94,7 @@ in {
 
         templates."k8s-immich-immich-config.json" = {
           path = "${config.cosmos.k8s.manifestDir}/secret-immich-immich-config.yaml";
+          restartUnits = ["k3s.service"];
           content = builtins.toJSON {
             apiVersion = "v1";
             kind = "List";

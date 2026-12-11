@@ -92,10 +92,7 @@ in {
           type = str;
           readOnly = true;
           default = "/var/lib/rancher/k3s/server/manifests";
-          description = ''
-            k3s's auto-deploy directory. Secret manifests are rendered here by sops-nix, which replaces
-            the link on every activation: k3s re-reads a manifest only when the link's own mtime moves.
-          '';
+          description = "k3s's auto-deploy directory, where sops-nix renders the Secret manifests.";
         };
 
         nodeAddress = mkOption {
@@ -257,6 +254,8 @@ in {
           templates = eachSecret (ns: name: secret: {
             "k8s-${ns}-${name}.json" = {
               path = "${cfg.manifestDir}/secret-${ns}-${name}.yaml";
+              # k3s re-reads a linked manifest only when the link itself changes; a restart re-checks every one.
+              restartUnits = ["k3s.service"];
               content = builtins.toJSON {
                 apiVersion = "v1";
                 kind = "List";
