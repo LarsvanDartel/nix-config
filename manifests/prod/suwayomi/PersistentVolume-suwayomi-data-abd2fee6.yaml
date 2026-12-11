@@ -1,14 +1,14 @@
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: suwayomi-data-6aa339a3
+  name: suwayomi-data-abd2fee6
 spec:
   accessModes:
     - ReadWriteOnce
   capacity:
     storage: 1Ti
   local:
-    path: /tank/k8s-test/suwayomi/data
+    path: /tank/k8s-test/suwayomi/data/.local/share/Tachidesk
   nodeAffinity:
     required:
       nodeSelectorTerms:

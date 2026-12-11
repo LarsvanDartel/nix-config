@@ -35,11 +35,15 @@ in {
           envFrom = ["suwayomi"];
 
           volumes = {
+            # The NixOS service's HOME is the state dir, so its data sits in the XDG path below it.
             data = {
               path =
-                if live
-                then "/persist/var/lib/suwayomi-server"
-                else "/tank/k8s-test/suwayomi/data";
+                (
+                  if live
+                  then "/persist/var/lib/suwayomi-server"
+                  else "/tank/k8s-test/suwayomi/data"
+                )
+                + "/.local/share/Tachidesk";
               mountPath = "/home/suwayomi/.local/share/Tachidesk";
             };
             # The copied server.conf holds this absolute downloadsPath, which the image has no env var for.
