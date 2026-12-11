@@ -79,6 +79,9 @@ in {
             "--kube-proxy-arg=nodeport-addresses=100.64.0.0/10,192.168.2.0/24"
             "--resolv-conf=/etc/rancher/k3s/resolv.conf"
             "--secrets-encryption"
+            # NetBird's forward filter needs its exact ACL mark, and kube-router's netpol marks clear a bit of it;
+            # for the same reason a NodePort reached over the mesh is externalTrafficPolicy Local (no masquerade mark).
+            "--disable-network-policy"
           ];
 
           # k3s applies these itself, so the Secrets exist before Argo creates their namespaces.
@@ -144,6 +147,7 @@ in {
               server.service = {
                 type = "NodePort";
                 nodePortHttp = 8110;
+                externalTrafficPolicy = "Local";
               };
               controller.metrics.enabled = true;
             };

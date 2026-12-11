@@ -28,7 +28,7 @@ Taken here: the layer ordering (as Argo sync waves), the PriorityClass, the one-
 |minecraft-control|port the systemctl/FIFO UI|mc-router scaling 0↔1|players start the server by joining|
 |minecraft backup|restic stops the server nightly|mc-backup sidecar (rcon `save-off`, tar)|no downtime|
 |modpack install|nix-minecraft store links|itzg installs the packwiz pack from packs.lvdar.nl|the server installs exactly what is served|
-|flaresolverr|loopback sidecar|ClusterIP Service + NetworkPolicy (suwayomi, prowlarr only)|shared, never exposed|
+|flaresolverr|loopback sidecar|ClusterIP Service|shared, never exposed outside the cluster|
 |arr API keys|copied out of `config.xml` by a script|Servarr env `<APP>__AUTH__APIKEY` from sops|one source for radarr/sonarr, lingarr and transcode|
 |jellyfin proxy trust|host oneshot rewriting KnownProxies on each proxy restart|trust the pod CIDR|Envoy is the hop|
 |metrics/logs|host tails `/var/log/pods`|Alloy DaemonSet with k8s labels, ServiceMonitors, remote-write to the host|labels; the charts' monitors work|
@@ -80,6 +80,7 @@ Group gating stays in kanidm: without the client's scope map, kanidm issues no t
 - **Charts' monitors**: nixidy renders charts offline, so `.Capabilities` has no `monitoring.coreos.com/v1`; `helm.extraOpts` passes it as `--api-versions`. The argo-cd chart is installed by k3s before those CRDs exist, so its ServiceMonitor is a separate object in `k8s.monitoring`.
 - **Static volumes**: a PV's `local.path` and a PVC's `volumeName` are immutable, and the test-to-live switch changes the path. Both carry a hash of the path in their name, so the switch creates new ones and Argo prunes the old pair; the data stays (`Retain`).
 - **Database dumps** all land in `/persist/var/backup/cnpg/<app>.dump`: one directory exists before any app does, and a local PV needs its path to exist. The dump job runs as root in its user namespace to write the root-only directory.
+- **Mesh traffic to NodePorts**: NetBird marks a packet its ACL allows with `0x1bd20` in prerouting and its forward filter drops anything from `wt0` without exactly that mark. kube-router's network policy rules clear bit `0x10000` and set `0x20000`, and kube-proxy's masquerade sets `0x4000`, so a NodePort reached over the mesh needs k3s's network policy controller off (`--disable-network-policy`) and `externalTrafficPolicy: Local`. The mesh ACL then still decides who reaches which NodePort. The cost is that NetworkPolicy objects do nothing, so flaresolverr is shielded only by being ClusterIP.
 - **AppArmor**: k3s's containerd loads `cri-containerd.apparmor.d` itself, so core's `aa-remove-unknown` keeps it, as it keeps podman's `containers-default-*`. apparmor.d's `containerd` profile was already disabled on endeavour; `containerd-shim-runc-v2` is in no coverage list.
 
 ## Custom code
