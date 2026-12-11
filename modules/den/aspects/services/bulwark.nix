@@ -1,6 +1,5 @@
 # services.bulwark — Bulwark JMAP webmail for Stalwart at webmail.lvdar.nl.
 {den, ...}: let
-  # Option default and netbird-service target (see services/netbird.nix).
   defaultPort = 3002;
   domain = "webmail.lvdar.nl";
   # Hand-synced with upstream's i18n/routing.ts SUPPORTED_LOCALES: the OAuth callback is /<locale>/auth/callback.

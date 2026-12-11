@@ -176,11 +176,11 @@
         "vault"
       ];
 
-      # Ad-blocking DNS follows roaming devices; gaia is the fallback.
+      # Mesh names resolve through endeavour first, gaia as the fallback.
       cosmos.services.netbird.dnsPeers = ["endeavour" "gaia"];
 
       # Non-fleet peers get DNS only; panther (the phone) is an operator: it reaches the fleet, reached back only
-      # through declared callbacks. `enforce` retires All -> All; getting it wrong cuts SSH to every host at once.
+      # through declared callbacks. A wrong policy cuts SSH to every host at once.
       cosmos.services.netbird.mesh = {
         fleet = denHosts;
         operators = ["panther"];
@@ -198,11 +198,7 @@
           "endeavour"
           "gaia"
         ];
-        enforce = true;
       };
-
-      # Not panther: the Android app runs no SSH server, and Termux uses OpenSSH.
-      cosmos.services.netbird.sshPeers = denHosts;
 
       system.stateVersion = "24.11";
     };

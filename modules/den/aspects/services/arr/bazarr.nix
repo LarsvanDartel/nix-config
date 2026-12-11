@@ -1,7 +1,6 @@
 # services.arr.bazarr — subtitles for whatever radarr and sonarr fetched.
 {den, ...}: let
   inherit (import ./_lib.nix) vpnVhost gatedService;
-  # Option default and netbird-service target (see services/netbird.nix).
   defaultPort = 6767;
 in {
   # Hand-rolled unit: the nixpkgs module cannot place the config directory, where bazarr keeps its database.

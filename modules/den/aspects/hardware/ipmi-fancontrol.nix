@@ -105,6 +105,7 @@
 
                 speed=$(${pkgs.gawk}/bin/awk "BEGIN {print int(${minSpeed} + (100 - ${minSpeed}) * ($max_ratio ^ ${curve}))}")
                 [ "$speed" -gt 100 ] && speed=100
+                # Parsed by the "Fan controller target" panel in services/_grafana/dashboards.nix.
                 printf "max ratio: %.2f, setting fan speed to %s%%\n" "$max_ratio" "$speed"
                 ${pkgs.ipmitool}/bin/ipmitool raw 0x30 0x30 0x02 0xff $(printf "0x%02x" $speed)
                 sleep ${pollInterval}

@@ -92,9 +92,10 @@ rerolled, not the other way round.
 restic restore latest --target /mnt/restore
 ```
 
-Then place the rest: `/persist/var/lib/{kanidm,traccar,arr,grafana,pds,opencloud,
-librechat,nixos,radicale,suwayomi-server}`, `/persist/var/db/mongodb`,
-`/persist/home`, `/var/backup/postgresql`, and the `/tank/*` trees.
+Then place the rest: `/persist/var/lib/{kanidm,traccar,arr,grafana,pds,
+librechat,typstnique,taskchampion-sync-server,nixos,suwayomi-server}`,
+`/persist/var/db/mongodb`, `/persist/var/backup/vaultwarden`, `/persist/home`,
+`/var/backup/postgresql`, and the `/tank/*` trees.
 
 - **`/persist/var/lib/nixos`** is the uid/gid map. Restore it *before* starting
   services, or restored files get owners that no longer match.
@@ -138,7 +139,7 @@ Let's Encrypt and can hit rate limits.
 
 If gaia comes up while endeavour is down, netbird-management cannot start: it
 needs kanidm's discovery document, kanidm is on endeavour, and endeavour is only
-reachable over the mesh that management brings up. `services/netbird.nix`
+reachable over the mesh that management brings up. `services/netbird/default.nix`
 mitigates this with an nginx `proxy_cache` of the discovery document
 (`inactive=365d`, `proxy_cache_use_stale`) at
 `/var/cache/nginx/oidc-bootstrap` — which is **not** in gaia's backup paths and

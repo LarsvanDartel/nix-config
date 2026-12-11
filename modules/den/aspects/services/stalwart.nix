@@ -243,6 +243,8 @@ in {
           provision = {
             enable = true;
             urls = ["http://127.0.0.1:${toString cfg.adminPort}"];
+            # Its readiness probe loops forever on a wrong URL or a dead server.
+            timeout = 300;
             # MtaRelayAuthBasic.username is a plain string, without a File variant.
             secretFiles.jetemail-username = config.sops.secrets."keys/jetemail/username".path;
 
@@ -336,8 +338,7 @@ in {
                 "else" = "'jetemail'";
               };
 
-              # The default 5 junked ~27 DMARC-passing legit mails (5.6–14.9) in four weeks; the real
-              # spam scored 26+. Per-tag rescoring kept missing the next rule (docs/src/hosts.md#gaia).
+              # Above legitimate mail's scores; see docs/src/hosts.md#gaia.
               SpamSettings.scoreSpam = 15.0;
             };
 
@@ -487,8 +488,6 @@ in {
           serviceConfig = {
             # Active after success, so a changed plan restarts it on switch.
             RemainAfterExit = true;
-            # Its readiness probe loops forever on a wrong URL or a dead server.
-            TimeoutStartSec = "5min";
             Restart = "on-failure";
             RestartMode = "direct";
             RestartSec = "30s";
@@ -501,7 +500,7 @@ in {
 
         cosmos.system.impermanence.persist.directories = [
           {
-            directory = "/var/lib/stalwart";
+            directory = config.services.stalwart.dataDir;
             user = "stalwart";
             group = "stalwart";
             mode = "0700";

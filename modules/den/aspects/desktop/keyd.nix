@@ -102,6 +102,21 @@
       '';
     };
 
+    options.cosmos.desktops.input.shared = mkOption {
+      type = lib.types.attrs;
+      readOnly = true;
+      default = {
+        layout = "us,us";
+        variant = "dvp,intl";
+        xkbOptions = "caps:escape,grp:win_space_toggle,lv3:ralt_switch,compose:rctrl";
+        repeatDelay = 300;
+        repeatRate = 20;
+        scrollFactor = 0.2;
+        accelProfile = "flat";
+      };
+      description = "Keyboard and touchpad settings both compositors (niri, Umbriel) render.";
+    };
+
     # keyd grabs every keyboard; the escape hatch is backspace+escape+enter.
     config.services.keyd = {
       enable = true;

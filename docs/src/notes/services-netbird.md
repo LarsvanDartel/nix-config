@@ -1,6 +1,6 @@
 # services.netbird
 
-Source: `modules/den/aspects/services/netbird.nix`.
+Source: `modules/den/aspects/services/netbird/` (`default.nix` the server and reconciler, `client.nix` the agent, `proxy-target.nix`).
 
 ## Peer approval
 
@@ -8,7 +8,7 @@ The reconciler turns on `peer_approval_enabled` so that approving a person for a
 
 A person who logs in to a gated service gets a NetBird user record on their first token. `user_approval_required` holds that record blocked until an administrator approves it, and a blocked user cannot reach the service either, so approving them is the only way to let them use the page. Management refuses a new peer only while its user is pending, so an approved user can run `netbird up` and enrol a device. With peer approval off, that device is live at once and joins the `All` group.
 
-With peer approval on, the new peer exists but stays pending, with no access, until it is approved separately. Keep it on even with `mesh.enforce`: it is the only thing between "may use a published page" and "is a peer".
+With peer approval on, the new peer exists but stays pending, with no access, until it is approved separately. Keep it on even with mesh policies in place: it is the only thing between "may use a published page" and "is a peer".
 
 Peer approval holds only peers a user enrols; a peer enrolled with a setup key is live at once. `mesh.guests` relies on that: the key's usage limit and expiry are the admission control, and a guest's only grant is its port range.
 

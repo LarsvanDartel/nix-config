@@ -59,10 +59,6 @@ in {
           pkgs,
           ...
         }: {
-          # roles.server's default is too aggressive for the Pi 3: the SD card
-          # can stall long enough under IO for the watchdog to reset the board.
-          systemd.settings.Manager.RuntimeWatchdogSec = lib.mkForce "60s";
-
           cosmos.services.idrac = {
             address = "192.168.2.111";
             domain = idracDomain;

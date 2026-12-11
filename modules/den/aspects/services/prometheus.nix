@@ -47,11 +47,7 @@ in {
         port = mkOption {
           type = port;
           default = 9090;
-          description = ''
-            Free on this host. Note it is *not* free on gaia, where netbird
-            management serves its own metrics on 9090 — which is a scrape
-            target below, not a conflict.
-          '';
+          description = "On gaia 9090 is netbird management's metrics port, a scrape target.";
         };
 
         alertmanagerPort = mkOption {
@@ -256,7 +252,7 @@ in {
                       labels.severity = "critical";
                       annotations = {
                         summary = "crowdsec on {{ $labels.instance }} is not answering";
-                        description = "On the LAPI host netbird-proxy fails closed: every published service gets 403 (2026-08-29).";
+                        description = "On the LAPI host netbird-proxy fails closed: every published service gets 403.";
                       };
                     }
                     {

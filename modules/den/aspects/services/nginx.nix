@@ -57,7 +57,7 @@
             /var/lib/acme/*/ r,
             /var/lib/acme/*/{cert,chain,fullchain,key}.pem r,
             /run/phpfpm/*.sock rw,
-            # Rendered at runtime by services.netbird.proxy-target (services/netbird.nix).
+            # Rendered at runtime by services.netbird.proxy-target (services/netbird/proxy-target.nix).
             /var/lib/netbird-proxy-trust/ r,
             /var/lib/netbird-proxy-trust/*.conf r,
 

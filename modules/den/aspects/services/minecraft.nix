@@ -1,10 +1,9 @@
-# services.minecraft — Minecraft servers on nix-minecraft, declared here rather than clicked into a panel.
+# services.minecraft — Minecraft servers on nix-minecraft.
 {
   den,
   inputs,
   ...
 }: {
-  # No control panel: Pelican/Pterodactyl/Crafty keep state in a database outside Nix.
   tack.inputs.nix-minecraft = {
     url = "github:Infinidoge/nix-minecraft";
     group = "services";
@@ -28,39 +27,13 @@
     nixos = {
       config,
       lib,
-      pkgs,
       ...
     }: let
       inherit (lib.attrsets) attrValues mapAttrs mapAttrs' nameValuePair;
       inherit (lib.options) mkOption;
-      inherit (lib.types) attrsOf bool ints listOf nullOr oneOf package port str submodule;
+      inherit (lib.types) attrsOf bool ints nullOr oneOf package port str submodule;
 
       cfg = config.cosmos.services.minecraft;
-
-      # Loose jars are wrapped in a directory because symlinkJoin joins
-      # directories, not files; the store hash is stripped from basenames.
-      modsDir = s: let
-        extraDir = pkgs.runCommand "minecraft-extra-mods" {} ''
-          mkdir -p "$out"
-          ${lib.concatMapStringsSep "\n" (m: ''
-              name=$(basename ${m} | cut -d- -f2-)
-              # Fabric silently ignores files not ending in .jar, leaving the mod missing: fail the build.
-              case "$name" in
-                *.jar) ;;
-                *) echo "extraMods entry ${m} does not end in .jar" >&2; exit 1 ;;
-              esac
-              ln -s ${m} "$out/$name"
-            '')
-            s.extraMods}
-        '';
-      in
-        if s.extraMods == []
-        then "${s.modpack}/mods"
-        else
-          pkgs.symlinkJoin {
-            name = "minecraft-mods";
-            paths = lib.optional (s.modpack != null) "${s.modpack}/mods" ++ [extraDir];
-          };
 
       aikarFlags = heapGiB: let
         large = heapGiB >= 12;
@@ -99,21 +72,6 @@
             "-XX:InitiatingHeapOccupancyPercent=15"
           ]
         );
-
-      # Refuses to start rather than write a world to the wrong disk.
-      mountGuard = pkgs.writeShellApplication {
-        name = "minecraft-datadir-guard";
-        runtimeInputs = [pkgs.util-linux];
-        text = ''
-          if ! mountpoint -q ${lib.escapeShellArg cfg.dataDir}; then
-            echo "${cfg.dataDir} is not a mount point — refusing to start." >&2
-            echo "The ZFS dataset is missing or unmounted; starting anyway would" >&2
-            echo "write worlds to the root subvolume, which impermanence wipes" >&2
-            echo "at the next boot. Run: zfs create tank/minecraft" >&2
-            exit 1
-          fi
-        '';
-      };
     in {
       imports = [inputs.nix-minecraft.nixosModules.minecraft-servers];
 
@@ -122,122 +80,43 @@
           type = str;
           default = "/tank/minecraft";
           description = ''
-            Where the worlds live. One subdirectory per server.
-
-            On the array rather than the 250 GB system SSD, which is the
-            opposite of the call made for the spindle's VM images next door in
-            services/tangled.nix — and for a reason worth stating, because the
-            two look contradictory.
-
-            What a Minecraft world actually needs is not throughput, it is
-            *versions*. The realistic loss here is a creeper in spawn, a bad
-            WorldEdit, or a griefer who was inside the whitelist — and against
-            all three the fix is `zfs rollback` to an hourly snapshot, done in
-            seconds. On the btrfs SSD there is no snapshot mechanism at all and
-            restic's 02:00 copy would be the only version in existence.
-
-            The array's weakness, random-read latency, barely applies: the
-            working set is the handful of loaded region files, this host has
-            64 GiB of ARC in front of the spindles, and saves are periodic
-            batched writes rather than a random-write stream.
-
-            Deliberately NOT added to cosmos.system.impermanence.persist —
-            /tank is a ZFS pool outside the persist layer, and an entry there
-            would bind-mount /persist over the top and silently move the worlds
-            back onto the SSD. hosts/endeavour.nix documents that trap twice.
-          '';
-        };
-
-        requireMountedDataDir = mkOption {
-          type = bool;
-          default = true;
-          description = ''
-            Refuse to start a server unless dataDir is a mount point.
-
-            This guards the one failure mode here that is silent and
-            destructive. Upstream creates the `minecraft` user with
-            `createHome = true`, so if the ZFS dataset does not exist the
-            directory is simply created on the root subvolume instead — the
-            servers start, players connect, everything looks correct, and the
-            worlds are on a filesystem that the impermanence rollback erases at
-            the next boot. An ExecStartPre check turns that into a unit that
-            fails loudly on day one.
+            Where the worlds live, one subdirectory per server. Must be a mount point; servers refuse to start otherwise.
+            Not in persist.directories: see docs/src/notes/services-minecraft.md#data-directory.
           '';
         };
 
         servers = mkOption {
           default = {};
-          description = ''
-            Servers to run. The aspect owns the policy that a *public* port
-            demands; the host names the instances and picks versions.
-          '';
+          description = "Servers to run, keyed by name.";
           type = attrsOf (submodule {
             options = {
               deferRestart = mkOption {
                 type = bool;
                 default = false;
                 description = ''
-                  Stage configuration changes instead of applying them: deploy
-                  writes the new unit, and the running server keeps its old
-                  settings until it next stops on its own.
-
-                  For changing settings while people are playing. Most of
-                  server.properties is only read at startup, so there is no way
-                  to apply it live — but there is a difference between "takes
-                  effect at the next restart" and "disconnects everyone now",
-                  and on a hardcore world that difference can be someone's run.
-                  The next restart is usually the 02:00 restic quiesce, which
-                  was going to happen anyway.
-
-                  Upstream's `enableReload` looks like the option for this and
-                  is not: its ExecReload runs ExecStopPost then ExecStartPre,
-                  which deletes and recreates the managed files — including the
-                  mods symlink — underneath a live JVM, and still would not
-                  apply a startup-only property.
-
-                  Turn it back off once the change has landed. Left on, it
-                  makes every future edit to this server silently not take
-                  effect, which is exactly the kind of quiet divergence between
-                  the repo and reality this fleet is built to avoid.
+                  Stage configuration changes until the server next stops on its own, instead of restarting it on deploy.
+                  Turn off once the change has landed. See docs/src/notes/services-minecraft.md#deferred-restarts.
                 '';
               };
 
               port = mkOption {
                 type = port;
                 default = 25565;
-                description = ''
-                  TCP listener. Also the port gaia publishes, so a second
-                  server needs a second one here and a matching
-                  netbird-service entry from the host.
-                '';
+                description = "TCP listener, and the port gaia publishes; a second server needs its own netbird-service entry.";
               };
 
               heapGiB = mkOption {
                 type = ints.positive;
                 default = 6;
-                description = ''
-                  JVM heap, fixed (-Xms == -Xmx). Generous against this host's
-                  64 GiB, and the reason there is no MemoryMax anywhere near
-                  this unit: the heap is the bound, and a cgroup cap on top
-                  would turn a GC pause into an OOM kill. No service in this
-                  repo uses cgroup caps — contention is handled by scheduling.
-                '';
+                description = "JVM heap, fixed (-Xms == -Xmx); the heap is the bound, so no MemoryMax.";
               };
 
               package = mkOption {
                 type = package;
                 example = "pkgs.neoforgeServers.neoforge-1_21_1-21_1_259";
                 description = ''
-                  Server jar. Its Minecraft and loader versions must match the
-                  modpack's pack.toml `[versions]`; nothing checks that for
-                  you, and a mismatch is a crash at startup.
-
-                  Pin a fully versioned alias, NOT a bare `neoforge`/`fabric`
-                  alias. Bare aliases here resolve to prereleases:
-                  `pkgs.paperServers.paper` pointed at 26.2-rc-2-build.9 once,
-                  and the loader sets carry `-pre-N` and `-snapshot-N` entries
-                  alongside releases. Other people have to update their
-                  clients to match this line, so it moves deliberately.
+                  Server jar; its Minecraft and loader versions must match the modpack's pack.toml `[versions]`.
+                  Pin a fully versioned alias: bare aliases resolve to prereleases.
                 '';
               };
 
@@ -246,46 +125,8 @@
                 default = null;
                 example = "pkgs.modpacks.create.server";
                 description = ''
-                  A pack's server tree from the modpacks input
-                  (`pkgs.modpacks.<pack>.server`). Null for no mods. Must
-                  match `package` (see there).
-
-                  packwiz because it is the format the Minecraft world already
-                  uses: `packwiz modrinth add <slug>` resolves the right build
-                  for the pack's Minecraft version and writes the URL and hash
-                  into a .pw.toml, and every file is fetched against that
-                  hash — nothing is fetched at deploy time that was not
-                  fetched at build time. packs.lvdar.nl (minecraft-packs.nix)
-                  serves players the same revision.
-
-                  mods/ is symlinked, not copied: upstream's `files` are
-                  writable and deleted when the server stops, `symlinks` are
-                  read-only store paths. Mods are the store's business, so a
-                  mod cannot be changed on the running host and quietly
-                  diverge from what is deployed. Every other top-level entry
-                  (config/, ...) goes through `files`, because mods rewrite
-                  their configs at startup and crash on a read-only one.
-                '';
-              };
-
-              extraMods = mkOption {
-                type = listOf package;
-                default = [];
-                example = "[(pkgs.fetchurl {name = \"mod.jar\"; ...})]";
-                description = ''
-                  Jars to add to this server on top of `modpack`: the escape
-                  hatch for a mod that belongs to this world but not the pack
-                  players install.
-
-                  Each entry is a derivation producing a single .jar. They are
-                  merged with the pack's mods/ into one directory that is
-                  symlinked in, so the same read-only-store property holds:
-                  nothing here can be edited on the running host.
-
-                  Note this bypasses packwiz, so `packwiz update` will not see
-                  these and the Minecraft version compatibility is on you —
-                  which is why the pack remains the right home for anything
-                  players need too.
+                  A pack's server tree (`pkgs.modpacks.<pack>.server`), or null for no mods. Must match `package`.
+                  See docs/src/notes/services-minecraft.md#modpacks.
                 '';
               };
 
@@ -299,14 +140,7 @@
                 type = attrsOf str;
                 default = {};
                 example = {lvdar = "00000000-0000-0000-0000-000000000000";};
-                description = ''
-                  Player name → UUID. Enforced, so an empty whitelist means a
-                  server nobody can join — which is the right way round for a
-                  port that is open to the internet.
-
-                  Upstream validates the UUID format, so a typo fails the build
-                  rather than producing a whitelist that silently omits someone.
-                '';
+                description = "Player name → UUID, enforced: an empty whitelist means nobody can join.";
               };
 
               operators = mkOption {
@@ -322,12 +156,7 @@
                   difficulty = "hard";
                   max-players = 10;
                 };
-                description = ''
-                  Extra server.properties entries, merged over the defaults
-                  below. The security-relevant ones are set by the aspect and
-                  can be overridden from here — deliberately possible, but do
-                  read what the defaults are for first.
-                '';
+                description = "Extra server.properties entries, merged over the aspect's security defaults below.";
               };
             };
           });
@@ -359,10 +188,8 @@
 
               operators = mapAttrs (_: uuid: {inherit uuid;}) s.operators;
 
-              # One symlinkJoin: upstream's `symlinks` is keyed by path, so
-              # mods/ can only point at one place.
-              symlinks = lib.optionalAttrs (s.modpack != null || s.extraMods != []) {
-                mods = modsDir s;
+              symlinks = lib.optionalAttrs (s.modpack != null) {
+                mods = "${s.modpack}/mods";
               };
 
               files = lib.optionalAttrs (s.modpack != null) (lib.genAttrs
@@ -392,9 +219,8 @@
 
         systemd.services = mapAttrs' (name: s:
           nameValuePair "minecraft-server-${name}" {
-            serviceConfig.ExecStartPre =
-              lib.mkIf cfg.requireMountedDataDir
-              [(lib.getExe mountGuard)];
+            # Upstream's createHome would otherwise put worlds on the root subvolume, which impermanence wipes.
+            unitConfig.AssertPathIsMountPoint = cfg.dataDir;
 
             # mkForce: upstream defines this as `!conf.enableReload`. Nested, not at aspect top level,
             # where mkForce recurses under facter (see hosts/pioneer.nix).

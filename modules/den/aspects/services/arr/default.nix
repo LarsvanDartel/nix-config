@@ -25,6 +25,14 @@
       users.groups.media = {};
       cosmos.user.extraGroups = ["media"];
       systemd.tmpfiles.rules = ["d '${cfg.mediaDir}'  0775 root media - -"];
+      cosmos.system.impermanence.persist.directories = [
+        {
+          directory = cfg.stateDir;
+          user = "root";
+          group = "media";
+          mode = "0770";
+        }
+      ];
     };
   };
 }

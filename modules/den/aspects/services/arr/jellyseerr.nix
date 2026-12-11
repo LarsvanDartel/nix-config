@@ -1,7 +1,6 @@
 # services.arr.jellyseerr — seerr, the media request front-end for users other than the admin.
 {den, ...}: let
   inherit (import ./_lib.nix) vpnVhost;
-  # Option default and netbird-service target (see services/netbird.nix).
   # Not upstream's 5055: traccar's osmand protocol holds that.
   defaultPort = 4055;
 in {

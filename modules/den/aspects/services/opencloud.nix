@@ -5,6 +5,16 @@
     wopi = 9300;
     docs = 9980;
   };
+
+  # netbird-service publishes each defaultPorts key at its default `<key>.lvdar.nl`.
+  domain = "cloud.lvdar.nl";
+  docsDomain = "docs.lvdar.nl";
+  # Collabora fetches documents here server-to-server, so it must resolve for Collabora too.
+  wopiDomain = "wopi.lvdar.nl";
+
+  url = "https://${domain}";
+  auth = "https://auth.lvdar.nl";
+  issuer = "${auth}/oauth2/openid/opencloud";
 in {
   den.aspects.services.opencloud = {
     # Own OIDC; docs/wopi can't be gated (editor iframe and Collabora
@@ -33,11 +43,11 @@ in {
         displayName = "Opencloud";
         public = true;
         originUrl = [
-          "https://cloud.lvdar.nl/"
-          "https://cloud.lvdar.nl/oidc-callback.html"
-          "https://cloud.lvdar.nl/oidc-silent-redirect.html"
+          "${url}/"
+          "${url}/oidc-callback.html"
+          "${url}/oidc-silent-redirect.html"
         ];
-        originLanding = "https://cloud.lvdar.nl";
+        originLanding = url;
         scopeMaps.opencloud-users = ["openid" "profile" "email" "opencloud_groups"];
         claimMaps.opencloud_groups = {
           joinType = "array";
@@ -53,35 +63,15 @@ in {
       config,
       lib,
       pkgs,
+      modulesPath,
       ...
     }: let
-      inherit (lib.options) mkOption mkEnableOption;
-      inherit (lib.types) path port str;
-      inherit (lib.modules) mkIf;
+      inherit (lib.options) mkOption;
+      inherit (lib.types) path port;
 
       cfg = config.cosmos.services.opencloud;
-
-      inherit (config.cosmos.services.opencloud) domain docsDomain wopiDomain;
     in {
       options.cosmos.services.opencloud = {
-        domain = mkOption {
-          type = str;
-          default = "cloud.lvdar.nl";
-        };
-        docsDomain = mkOption {
-          type = str;
-          default = "docs.lvdar.nl";
-          description = "Where Collabora answers the browser.";
-        };
-        wopiDomain = mkOption {
-          type = str;
-          default = "wopi.lvdar.nl";
-          description = ''
-            Where Collabora fetches documents from. Reached server-to-server, so
-            it has to resolve and answer for Collabora, not just for a browser.
-          '';
-        };
-
         dataDir = mkOption {
           type = path;
           default = "/var/lib/opencloud";
@@ -103,38 +93,6 @@ in {
         docsPort = mkOption {
           type = port;
           default = defaultPorts.docs;
-        };
-
-        collabora.enable = mkEnableOption "Collabora Online" // {default = true;};
-
-        tika.enable =
-          mkEnableOption "full-text search inside documents, via Apache Tika"
-          // {default = true;};
-
-        smtp = {
-          enable = mkEnableOption ''
-            outgoing mail, so sharing with someone actually tells them.
-
-            Off until `keys/opencloud/smtp` exists in nix-secrets: the sops
-            secret is referenced only when this is on, so that a host without it
-            still evaluates and deploys
-          '';
-          host = mkOption {
-            type = str;
-            default = "";
-          };
-          port = mkOption {
-            type = port;
-            default = 587;
-          };
-          sender = mkOption {
-            type = str;
-            default = "OpenCloud <cloud@lvdar.nl>";
-          };
-          username = mkOption {
-            type = str;
-            default = "";
-          };
         };
       };
 
@@ -166,48 +124,38 @@ in {
           # Rolling, as deployed: opencloud-production trails it, and OpenCloud
           # cannot downgrade an existing install.
           package = pkgs.opencloud;
-          url = "https://${domain}";
+          inherit url;
           inherit (cfg) port;
           stateDir = cfg.dataDir;
 
           address = "0.0.0.0";
 
-          environmentFile =
-            lib.mkIf cfg.smtp.enable
-            config.sops.secrets."keys/opencloud/smtp".path;
+          environment = {
+            OC_INSECURE = "true";
+            OC_LOG_LEVEL = "warn";
+            PROXY_TLS = "false";
+            PROXY_INSECURE_BACKENDS = "true";
+            # The built-in `idp` would otherwise claim the OIDC routes.
+            OC_EXCLUDE_RUN_SERVICES = "idp";
+            OC_OIDC_ISSUER = issuer;
+            # Set globally: OpenCloud defaults it to "web" in several places,
+            # and any one falling back makes kanidm answer `invalid_client_id`.
+            OC_OIDC_CLIENT_ID = "opencloud";
 
-          environment =
-            {
-              OC_INSECURE = "true";
-              OC_LOG_LEVEL = "warn";
-              PROXY_TLS = "false";
-              PROXY_INSECURE_BACKENDS = "true";
-              # The built-in `idp` would otherwise claim the OIDC routes.
-              OC_EXCLUDE_RUN_SERVICES = "idp";
-              OC_OIDC_ISSUER = "https://auth.lvdar.nl/oauth2/openid/opencloud";
-              # Set globally: OpenCloud defaults it to "web" in several places,
-              # and any one falling back makes kanidm answer `invalid_client_id`.
-              OC_OIDC_CLIENT_ID = "opencloud";
-            }
-            // lib.optionalAttrs cfg.tika.enable {
-              SEARCH_EXTRACTOR_TYPE = "tika";
-              SEARCH_EXTRACTOR_TIKA_TIKA_URL = "http://127.0.0.1:${toString config.services.tika.port}";
-            }
-            // lib.optionalAttrs cfg.smtp.enable {
-              NOTIFICATIONS_SMTP_HOST = cfg.smtp.host;
-              NOTIFICATIONS_SMTP_PORT = toString cfg.smtp.port;
-              NOTIFICATIONS_SMTP_SENDER = cfg.smtp.sender;
-              NOTIFICATIONS_SMTP_USERNAME = cfg.smtp.username;
-              NOTIFICATIONS_SMTP_AUTHENTICATION = "login";
-              NOTIFICATIONS_SMTP_ENCRYPTION = "starttls";
-              # NOTIFICATIONS_SMTP_PASSWORD comes via environmentFile: this
-              # attrset lands in the world-readable store.
-            }
-            // lib.optionalAttrs cfg.collabora.enable {
-              OC_ADD_RUN_SERVICES = "collaboration";
-              # Not loopback: Collabora reaches it back through the edge.
-              COLLABORATION_HTTP_ADDR = "0.0.0.0:${toString cfg.wopiPort}";
-            };
+            SEARCH_EXTRACTOR_TYPE = "tika";
+            SEARCH_EXTRACTOR_TIKA_TIKA_URL = "http://127.0.0.1:${toString config.services.tika.port}";
+
+            # gaia's Stalwart mesh relay offers no auth or STARTTLS; hand-synced with gaia.nix relayClients.
+            NOTIFICATIONS_SMTP_HOST = "gaia.nb.lvdar.nl";
+            NOTIFICATIONS_SMTP_PORT = "2525";
+            NOTIFICATIONS_SMTP_SENDER = "OpenCloud <cloud@lvdar.nl>";
+            NOTIFICATIONS_SMTP_AUTHENTICATION = "none";
+            NOTIFICATIONS_SMTP_ENCRYPTION = "none";
+
+            OC_ADD_RUN_SERVICES = "collaboration";
+            # Not loopback: Collabora reaches it back through the edge.
+            COLLABORATION_HTTP_ADDR = "0.0.0.0:${toString cfg.wopiPort}";
+          };
 
           settings = {
             proxy = {
@@ -245,7 +193,7 @@ in {
               connect-src = [
                 "'self'"
                 "blob:"
-                "https://auth.lvdar.nl/"
+                "${auth}/"
                 "https://raw.githubusercontent.com/opencloud-eu/awesome-apps/"
                 # Map tiles are fetched over XHR, not only displayed.
                 "https://tile.openstreetmap.org/"
@@ -259,7 +207,7 @@ in {
                 "https://embed.diagrams.net/"
                 "https://${docsDomain}/"
                 # Silent token renewal runs in a hidden iframe.
-                "https://auth.lvdar.nl/"
+                "${auth}/"
               ];
               img-src = [
                 "'self'"
@@ -278,7 +226,7 @@ in {
               # NO form-action: it does not inherit default-src, and WOPI POSTs a form to Collabora;
               # restricting it to 'self' breaks the editor.
               object-src = ["'self'" "blob:"];
-              script-src = ["'self'" "'unsafe-inline'" "https://auth.lvdar.nl/"];
+              script-src = ["'self'" "'unsafe-inline'" "${auth}/"];
               style-src = ["'self'" "'unsafe-inline'"];
             };
 
@@ -288,14 +236,14 @@ in {
             };
 
             web.web.config.oidc = {
-              metadata_url = "https://auth.lvdar.nl/oauth2/openid/opencloud/.well-known/openid-configuration";
-              authority = "https://auth.lvdar.nl";
+              metadata_url = "${issuer}/.well-known/openid-configuration";
+              authority = auth;
               client_id = "opencloud";
               response_type = "code";
               scope = "openid profile email opencloud_groups";
             };
 
-            collaboration = mkIf cfg.collabora.enable {
+            collaboration = {
               app = {
                 name = "Collabora";
                 product = "Collabora";
@@ -313,21 +261,19 @@ in {
           };
         };
 
-        # Without network-online, `collaboration` cannot resolve docs.lvdar.nl at
-        # boot and the unit fails and alerts before restarting (as services/ddns.nix).
         systemd.services.opencloud = {
+          # Without network-online, `collaboration` cannot resolve docs.lvdar.nl at
+          # boot and the unit fails and alerts before restarting (as services/ddns.nix).
           wants = ["network-online.target"];
           after = ["network-online.target" "nss-lookup.target"];
-        };
 
-        # Go's route lookup needs AF_NETLINK; without it the collaboration startup
-        # probe never passes and every document open fails.
-        systemd.services.opencloud.serviceConfig.RestrictAddressFamilies = lib.mkForce [
-          "AF_UNIX"
-          "AF_INET"
-          "AF_INET6"
-          "AF_NETLINK"
-        ];
+          # Go's route lookup needs AF_NETLINK; without it the collaboration startup
+          # probe never passes and every document open fails.
+          serviceConfig.RestrictAddressFamilies =
+            lib.warnIf (lib.hasInfix "AF_NETLINK" (builtins.readFile (modulesPath + "/services/web-apps/opencloud.nix")))
+            "services/opencloud.nix: nixpkgs' opencloud module now allows AF_NETLINK; drop the RestrictAddressFamilies addition"
+            ["AF_NETLINK"];
+        };
 
         # Seeded on the persistent side: the module's init unit races the /etc
         # bind mount under ProtectSystem=strict and fails with EROFS.
@@ -344,7 +290,7 @@ in {
 
           environment = {
             OC_BASE_DATA_PATH = cfg.dataDir;
-            OC_URL = "https://${domain}";
+            OC_URL = url;
           };
 
           path = [config.services.opencloud.package];
@@ -378,19 +324,16 @@ in {
           '';
         };
 
-        sops.secrets = lib.mkIf cfg.smtp.enable {
-          "keys/opencloud/smtp".owner = config.services.opencloud.user;
-        };
-
         # Loopback-only: a JVM that will parse anything it is handed.
-        services.tika = mkIf cfg.tika.enable {
+        services.tika = {
           enable = true;
           listenAddress = "127.0.0.1";
-          enableOcr = true;
         };
 
-        # Rendered server-side; missing fonts are silently substituted.
-        fonts.packages = mkIf cfg.collabora.enable (with pkgs; [
+        # Rendered server-side; missing fonts are silently substituted. Collabora finds them
+        # through fontconfig, which roles.server turns off.
+        fonts.fontconfig.enable = true;
+        fonts.packages = with pkgs; [
           atkinson-hyperlegible-next
           corefonts
           gentium
@@ -398,18 +341,13 @@ in {
           newcomputermodern
           roboto
           source-sans
-        ]);
+        ];
 
-        services.collabora-online = mkIf cfg.collabora.enable {
+        services.collabora-online = {
           enable = true;
           port = cfg.docsPort;
 
-          aliasGroups = [
-            {
-              host = "https://${wopiDomain}";
-              aliases = ["https://${wopiDomain}"];
-            }
-          ];
+          aliasGroups = [{host = "https://${wopiDomain}";}];
 
           settings = {
             server_name = docsDomain;
@@ -421,8 +359,7 @@ in {
             };
 
             # Counterpart of OpenCloud's frame-ancestors above.
-            net.content_security_policy =
-              lib.concatStringsSep " " ["frame-ancestors" "'self'" "https://${domain}"];
+            net.content_security_policy = "frame-ancestors 'self' ${url}";
 
             # Without `termination`, coolwsd emits http:// URLs blocked as mixed content.
             ssl = {
@@ -432,7 +369,7 @@ in {
           };
         };
 
-        systemd.services.coolwsd.serviceConfig = mkIf cfg.collabora.enable {
+        systemd.services.coolwsd.serviceConfig = {
           ProtectSystem = "strict";
           ProtectHome = true;
           PrivateTmp = true;

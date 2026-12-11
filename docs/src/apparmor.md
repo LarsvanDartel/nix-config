@@ -15,7 +15,7 @@
   - `daemons` (pioneer) loads only `core/_apparmor/daemons.nix`: running daemons and the privilege boundary. Parsing ~250 profiles is too slow on a Pi 3.
 - **Hand-written profiles** for services apparmor.d doesn't cover. Each one sits next to its service:
   - `nginx` in `services/nginx.nix`;
-  - `netbird-proxy` in `services/netbird.nix`;
+  - `netbird-proxy` in `services/netbird/default.nix`;
   - `stalwart` in `services/stalwart.nix`;
   - `ntfy-sh` in `services/ntfy.nix`;
   - `agent-session` and its child `agent-sandbox` in `services/coding-agents.nix` (see [Networking & SSH](networking.md#coding-agents-on-endeavour)).
@@ -25,7 +25,7 @@
   - `abstractions/base-strict.d/nixos`: store reads, `.*-wrapped` execs, and `bin/coreutils`. coreutils is one binary here, so upstream's `@{bin}/mkdir rix`-style rules never match. It also allows `/systemd/notify` and `/systemd/journal/*`, which is how a plain `attach_disconnected` profile sees systemd's sockets.
   - `abstractions/{,attached/}nameservice-strict.d/nixos`: nscd's socket. Every NSS lookup on NixOS goes through it, and apparmor.d only knows nscd's cache files.
   - `abstractions/authentication.d/nixos`: PAM runs `unix_chkpwd` through its setuid wrapper in `/run/wrappers`, so login, sudo and sshd-session reach `unix-chkpwd` by an explicit `Px`.
-  - `local/<profile>` files for NixOS paths: the sshd host keys under `/persist`, dhcpcd's hooks, logind's varlink socket and similar. Rules for one service's paths sit in that service's module (restic's ssh key, immich and opencloud's tmpfiles dirs, smartd's mailer, endeavour's netns and NFS exports).
+  - `local/<profile>` files for NixOS paths: the sshd host keys under `/persist`, dhcpcd's hooks, logind's varlink socket and similar. Rules for one service's paths sit in that service's module (restic's ssh key, immich and opencloud's tmpfiles dirs, smartd's mailer, the arr VPN namespace in `services.arr.vpn`); endeavour's NFS exports sit in the host.
 - **Other policies:**
   - transmission keeps nixpkgs' own `bin.transmission-daemon` policy, but its mode follows `state`.
   - podman containers get podman's `containers-default`. It is always enforced, and podman applies it only because core puts `apparmor_parser` on each oci-container unit's `path`. podman generates the profile itself and includes `<tunables/global>` only if `/etc/apparmor.d/tunables/global` exists, so core forwards that file to apparmor-profiles' (apparmor.d ships only `tunables/*.d`). Without it, the profile fails to parse and every container fails to start.

@@ -7,15 +7,12 @@
     lib,
     ...
   }: let
-    inherit (lib.options) mkOption mkEnableOption;
+    inherit (lib.options) mkOption;
     inherit (lib.types) listOf str;
-    inherit (lib.modules) mkIf;
 
     cfg = config.cosmos.services.ddns;
   in {
     options.cosmos.services.ddns = {
-      enable = mkEnableOption "publishing this host's public IPv4 as a DNS name";
-
       domains = mkOption {
         type = listOf str;
         default = ["home.lvdar.nl"];
@@ -31,26 +28,13 @@
         type = str;
         default = "keys/cloudflare/dns";
         description = ''
-          sops key holding the Cloudflare API token.
-
-          The same key acme reads, and deliberately so now: sops secrets are
-          per host, so `keys/cloudflare/dns` means "the Cloudflare token this
-          machine can use" rather than one shared credential. Each host holds
-          its own, scoped to the address it actually calls from, and a token
-          leaked from one still cannot act as another.
-
-          This used to be a separate `ddns` key, because endeavour's copy of
-          the acme token was pinned to gaia's address and refused from home —
-          so the host carried two tokens, one of which silently could not work.
-          That also broke acme on endeavour, which reads the acme key and had
-          no usable token in it. One per host fixes both.
-
-          Needs Zone:DNS:Edit on the zone, which covers this and acme's DNS-01.
+          sops key holding this host's Cloudflare token (Zone:DNS:Edit), the
+          same one acme reads; each host's is scoped to its own source address.
         '';
       };
     };
 
-    config = mkIf cfg.enable {
+    config = {
       sops.secrets.${cfg.secret} = {};
 
       # Every switch starts this, and one that restarts unbound leaves it without DNS: retry rather than

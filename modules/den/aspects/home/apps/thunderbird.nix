@@ -123,6 +123,23 @@
         "mail.identity.id_${id}.suppress_signature_separator" = true;
       };
     };
+
+    realName = "Lars van Dartel";
+
+    # Shared and Junk mailboxes are left unsubscribed by these servers: list everything.
+    listAll = id: {"mail.server.server_${id}.using_subscription" = false;};
+
+    # DAV has no custom OAuth: it takes a Stalwart app password, and Stalwart needs the full name
+    # (`lvdar@lvdar.nl`) for login and URLs; a bare `lvdar` fails.
+    stalwartDav = kind: book: {
+      type = "${kind}dav";
+      url = "https://mail.lvdar.nl/dav/${kind}/lvdar%40lvdar.nl/${book}/";
+      userName = "lvdar@lvdar.nl";
+    };
+    calendar = book: thunderbird: {
+      remote = stalwartDav "cal" book;
+      thunderbird = {enable = true;} // thunderbird;
+    };
   in {
     options.cosmos.programs.thunderbird.defaultApplication = mkOption {
       type = bool;
@@ -137,7 +154,7 @@
           address = "lars@lvdar.nl";
           # Stalwart's account name (kanidm's short username), not the address.
           userName = "lvdar";
-          realName = "Lars van Dartel";
+          inherit realName;
           imap = {
             host = "mail.lvdar.nl";
             port = 993;
@@ -173,7 +190,7 @@
           recursiveUpdate {
             inherit address;
             userName = address;
-            realName = "Lars van Dartel";
+            inherit realName;
             imap.host = "imap.gewis.nl";
             imap.port = 993;
             smtp.host = "smtp.gewis.nl";
@@ -182,37 +199,35 @@
             aliases =
               map (alias: {
                 address = alias;
-                realName = "Lars van Dartel";
+                inherit realName;
                 signature = signature "gewis" [alias];
               })
               inputs.nix-secrets.gewis-aliases;
             thunderbird = {
               enable = true;
-              # Shared mailboxes (SOGo's "Other Users") are unsubscribed: list everything, as SOGo does.
-              settings = id: {
-                "mail.server.server_${id}.using_subscription" = false;
-              };
+              settings = listAll;
             };
           } (mkSignature "gewis" [address]);
 
-        # Outlook leaves Junk Email unsubscribed, so both Outlook accounts list everything.
+        # Outlook leaves Junk Email unsubscribed.
         tue = let
           address = "l.v.dartel@student.tue.nl";
         in
           recursiveUpdate {
             flavor = "outlook.office365.com";
             inherit address;
-            realName = "Lars van Dartel";
+            inherit realName;
             thunderbird = {
               enable = true;
               # Exchange already files SMTP-sent mail in Sent Items: a Thunderbird copy duplicates it, and
               # an unset fcc_folder falls back to <server>/Sent, which Thunderbird then creates.
-              settings = id: {
-                "mail.server.server_${id}.using_subscription" = false;
-                "mail.identity.id_${id}.fcc" = false;
-                "mail.identity.id_${id}.fcc_folder" = "imap://${replaceStrings ["@"] ["%40"] address}@outlook.office365.com/Sent Items";
-                "mail.identity.id_${id}.fcc_folder_picker_mode" = "1";
-              };
+              settings = id:
+                listAll id
+                // {
+                  "mail.identity.id_${id}.fcc" = false;
+                  "mail.identity.id_${id}.fcc_folder" = "imap://${replaceStrings ["@"] ["%40"] address}@outlook.office365.com/Sent Items";
+                  "mail.identity.id_${id}.fcc_folder_picker_mode" = "1";
+                };
             };
           } (mkSignature "tue" [address]);
 
@@ -234,77 +249,31 @@
           };
           thunderbird = {
             enable = true;
-            settings = id: {
-              "mail.server.server_${id}.using_subscription" = false;
-            };
+            settings = listAll;
           };
         };
       };
 
-      # Calendar DAV has no custom OAuth: it takes a Stalwart app password, and Stalwart needs the
-      # full name (`lvdar@lvdar.nl`) for login and URLs; a bare `lvdar` fails.
-      accounts.calendar.accounts.lvdar = {
-        primary = true;
-        remote = {
-          type = "caldav";
-          url = "https://mail.lvdar.nl/dav/cal/lvdar%40lvdar.nl/default/";
-          userName = "lvdar@lvdar.nl";
-        };
-        thunderbird = {
-          enable = true;
-          color = pastel "base05";
-        };
-      };
-
-      # Written by services.holiday-calendar; local edits would be undone.
-      accounts.calendar.accounts.feestdagen = {
-        remote = {
-          type = "caldav";
-          url = "https://mail.lvdar.nl/dav/cal/lvdar%40lvdar.nl/feestdagen/";
-          userName = "lvdar@lvdar.nl";
-        };
-        thunderbird = {
-          enable = true;
+      accounts.calendar.accounts = {
+        lvdar = calendar "default" {color = pastel "base05";} // {primary = true;};
+        # Written by services.holiday-calendar; local edits would be undone.
+        feestdagen = calendar "feestdagen" {
           readOnly = true;
           color = pastel "base0B";
         };
-      };
-
-      # Written by services.birthday-calendar from the contacts.
-      accounts.calendar.accounts.verjaardagen = {
-        remote = {
-          type = "caldav";
-          url = "https://mail.lvdar.nl/dav/cal/lvdar%40lvdar.nl/verjaardagen/";
-          userName = "lvdar@lvdar.nl";
-        };
-        thunderbird = {
-          enable = true;
+        # Written by services.birthday-calendar from the contacts.
+        verjaardagen = calendar "verjaardagen" {
           readOnly = true;
           color = pastel "base08";
         };
-      };
-
-      # Created by hand (MKCALENDAR): Stalwart calendars are account data.
-      accounts.calendar.accounts.sailing = {
-        remote = {
-          type = "caldav";
-          url = "https://mail.lvdar.nl/dav/cal/lvdar%40lvdar.nl/sailing/";
-          userName = "lvdar@lvdar.nl";
-        };
-        thunderbird = {
-          enable = true;
-          color = pastel "base0A";
-        };
+        # Created by hand (MKCALENDAR): Stalwart calendars are account data.
+        sailing = calendar "sailing" {color = pastel "base0A";};
       };
 
       accounts.contact.accounts =
         {
           lvdar = {
-            remote = {
-              type = "carddav";
-              url = "https://mail.lvdar.nl/dav/card/lvdar%40lvdar.nl/default/";
-              userName = "lvdar@lvdar.nl";
-            };
+            remote = stalwartDav "card" "default";
             thunderbird.enable = true;
           };
         }

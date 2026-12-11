@@ -1,7 +1,6 @@
 # services.arr.prowlarr — indexer manager, feeding the other *arrs their searches.
 {den, ...}: let
   inherit (import ./_lib.nix) vpnVhost gatedService;
-  # Option default and netbird-service target (see services/netbird.nix).
   defaultPort = 9696;
 in {
   # Not mkSimpleArr: nixpkgs runs prowlarr under DynamicUser with no data-dir option, so User/ExecStart are overridden.

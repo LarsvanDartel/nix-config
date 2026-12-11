@@ -1,6 +1,5 @@
 # services.taskchampion — the Taskwarrior 3 sync server; every client holds a full encrypted replica.
-{...}: let
-  # Option default and netbird-service target (see services/netbird.nix).
+{inputs, ...}: let
   defaultPort = 10222;
 in {
   # Ungated: TaskChampion clients can't follow a redirect. The client id
@@ -24,8 +23,8 @@ in {
     ...
   }: let
     inherit (lib.options) mkOption;
-    inherit (lib.types) nullOr port str;
-    inherit (lib.modules) mkForce mkIf;
+    inherit (lib.types) port;
+    inherit (lib.modules) mkForce;
     inherit (lib.meta) getExe;
 
     cfg = config.cosmos.services.taskchampion;
@@ -62,29 +61,13 @@ in {
       port = mkOption {
         type = port;
         default = defaultPort;
-        description = ''
-          Upstream's own default. Opened on the netbird interface for
-          replicas already on the mesh, and published as `task` for those
-          that are not.
-        '';
-      };
-
-      clientIdFile = mkOption {
-        type = nullOr str;
-        default = null;
-        example = "/run/secrets/keys/taskwarrior/client-id";
-        description = ''
-          File of client-id UUIDs, one per line, and the only ids the server
-          will accept. Loaded as a systemd credential so the ids stay out of
-          the store and out of `ps`.
-
-          Null leaves upstream's own ExecStart in place, which accepts every
-          id. Safe only on a port nothing else can reach.
-        '';
       };
     };
 
     config = {
+      # TaskChampion's only authentication (the port is published); in hosts/common so voyager shares it.
+      sops.secrets."keys/taskwarrior/client-id".sopsFile = "${builtins.toString inputs.nix-secrets}/hosts/common/secrets.yaml";
+
       cosmos.services.netbird.client.exposedPorts = [cfg.port];
 
       services.taskchampion-sync-server = {
@@ -99,8 +82,8 @@ in {
         dynamicUser = false;
       };
 
-      systemd.services.taskchampion-sync-server.serviceConfig = mkIf (cfg.clientIdFile != null) {
-        LoadCredential = ["client-ids:${cfg.clientIdFile}"];
+      systemd.services.taskchampion-sync-server.serviceConfig = {
+        LoadCredential = ["client-ids:${config.sops.secrets."keys/taskwarrior/client-id".path}"];
         ExecStart = mkForce (getExe start);
       };
 

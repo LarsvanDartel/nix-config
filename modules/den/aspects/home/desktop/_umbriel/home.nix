@@ -1,4 +1,4 @@
-# home.umbriel — Umbriel's config.toml plus its rotation, gesture and tablet-mode user units.
+# home.umbriel — Umbriel's config.toml and its light/dark colour files.
 {cosmosStyling}: {
   config,
   lib,
@@ -12,7 +12,6 @@
     allow_when_locked = true;
   };
   umbriel = "${osConfig.programs.umbriel.package}/bin/umbriel";
-  noctaliaMsg = "${config.programs.noctalia.package}/bin/noctalia msg";
   modes = config.cosmos.desktops.common.styling.modes;
 
   # Same colour roles as niri's; the config includes the session mode's file (home.theme).
@@ -48,86 +47,6 @@
       };
     };
 
-  # desktop/tablet.nix's gestures (format and ordering rules there); keep in step by hand. The bottom
-  # swipe only opens: touch-down closes the overview, so a toggle on release would reopen it.
-  gestures = [
-    "1,DU,B,*,R,${umbriel} msg overview-open"
-    "1,LR,L,*,R,${umbriel} msg window-focus-left"
-    "1,RL,R,*,R,${umbriel} msg window-focus-right"
-    "1,UD,T,*,R,${noctaliaMsg} panel-toggle control-center"
-    # 34 is SIGRTMIN (glibc), wvkbd's visibility toggle; procps rejects the name.
-    "2,DU,B,*,R,${pkgs.procps}/bin/pkill --signal 34 -x wvkbd-mobintl"
-    "3,UD,T,*,R,${umbriel} msg window-close"
-    "3,DU,*,*,R,${umbriel} msg workspace-next"
-    "3,UD,*,*,R,${umbriel} msg workspace-previous"
-    "3,RL,*,*,R,${umbriel} msg window-focus-right"
-    "3,LR,*,*,R,${umbriel} msg window-focus-left"
-    "4,DU,*,*,R,${umbriel} msg overview-open"
-    "4,UD,*,*,R,${umbriel} msg overview-close"
-  ];
-
-  lisgd-umbriel = pkgs.writeShellApplication {
-    name = "lisgd-umbriel";
-    runtimeInputs = [pkgs.lisgd pkgs.jq];
-    text = ''
-      # lisgd reads the output transform only at startup, so restart it whenever
-      # eDP-1's transform or mode changes ("" while it is off).
-      pid=""
-      current="none"
-      while read -r state; do
-        [[ $state != "$current" ]] || continue
-        current=$state
-        if [[ -n $pid ]]; then
-          kill "$pid" 2>/dev/null || true
-          wait "$pid" 2>/dev/null || true
-          pid=""
-        fi
-        [[ -n $state ]] || continue
-        read -r transform width height <<<"$state"
-        # Umbriel's 90/270 turn counter-clockwise, lisgd's -o clockwise.
-        case $transform in
-          90) o=3 ;;
-          180) o=2 ;;
-          270) o=1 ;;
-          *) o=0 ;;
-        esac
-        # -w/-h are the panel's native mode; lisgd scales raw touch coordinates to them.
-        lisgd -d /dev/input/touchscreen -o "$o" -w "$width" -h "$height" ${lib.concatMapStringsSep " " (g: "-g ${lib.escapeShellArg g}") gestures} &
-        pid=$!
-      done < <(${umbriel} subscribe outputs | jq --unbuffered -r '
-        [.data[] | select(.name == "eDP-1" and .enabled)
-          | "\(.transform) \(.modes[] | select(.current) | "\(.width) \(.height)")"]
-        | first // ""')
-      [[ -z $pid ]] || kill "$pid"
-      exit 1
-    '';
-  };
-
-  # Applies /run/tablet-mode (desktop/tablet.nix) as niri's switch-events do; keep in step.
-  tablet-mode = pkgs.writeShellApplication {
-    name = "tablet-mode";
-    runtimeInputs = [pkgs.procps pkgs.systemd pkgs.wlr-randr];
-    text = ''
-      # 35 resumes wvkbd's focus-following, 36 pauses and hides it (desktop/_wvkbd-im-follow.patch).
-      if [[ $(cat /run/tablet-mode 2>/dev/null) == 1 ]]; then
-        signal=35 dock=dock-show
-        systemctl --user start umbriel-autorotate.service
-      else
-        signal=36 dock=dock-hide
-        systemctl --user stop umbriel-autorotate.service
-        # Fails while the lid has eDP-1 off.
-        wlr-randr --output eDP-1 --transform normal || true
-      fi
-      pkill --signal "$signal" -x wvkbd-mobintl || true
-      # A session started folded runs this before noctalia listens.
-      for _ in $(seq 20); do
-        ${noctaliaMsg} "$dock" && exit 0
-        sleep 0.5
-      done
-      exit 1
-    '';
-  };
-
   # A bare digit selects a position; named workspaces 1..9 persist and sort first. Keys are keyd's
   # digit-row keysyms (desktop.keyd): Umbriel also matches shifted symbols, which collide across layouts.
   workspaceBinds = lib.listToAttrs (
@@ -155,19 +74,20 @@
       show_cheatsheet = false;
     };
 
-    input = {
+    input = let
+      shared = osConfig.cosmos.desktops.input.shared;
+    in {
       keyboard = {
-        layout = "us,us";
-        variant = "dvp,intl";
-        options = "caps:escape,grp:win_space_toggle,lv3:ralt_switch,compose:rctrl";
-        repeat_delay = 300;
-        repeat_rate = 20;
+        inherit (shared) layout variant;
+        options = shared.xkbOptions;
+        repeat_delay = shared.repeatDelay;
+        repeat_rate = shared.repeatRate;
       };
       touchpad = {
         tap = true;
         natural_scroll = true;
-        scroll_factor = 0.2;
-        accel_profile = "flat";
+        scroll_factor = shared.scrollFactor;
+        accel_profile = shared.accelProfile;
       };
       touch.map_to_output = "eDP-1";
       tablet.map_to_output = "eDP-1";
@@ -292,8 +212,7 @@
         "Mod+Escape" = noctalia "panel-toggle session";
         "Mod+Shift+Escape" = noctalia "session lock";
         "Mod+V" = noctalia "panel-toggle clipboard";
-        # keyd's Mod-tap keysym (desktop.input.modTap.keysym).
-        "F19" = noctalia "panel-toggle control-center";
+        ${osConfig.cosmos.desktops.input.modTap.keysym} = noctalia "panel-toggle control-center";
         "Mod+Shift+P" = noctalia "plugin alexander/screen-toolkit:service all colorPicker";
         "Mod+Shift+R" = noctalia "plugin alexander/screen-toolkit:service all qr";
         "Mod+Shift+B" = noctalia "panel-toggle damian-ds7/battery-threshold:panel";
@@ -370,71 +289,5 @@ in {
     onSwitch = ''
       ${umbriel} msg config-reload >/dev/null 2>&1 || true
     '';
-  };
-
-  systemd.user.services = {
-    # Started and stopped by tablet-mode below, so it rotates only folded.
-    umbriel-autorotate = {
-      Unit = {
-        Description = "Rotate eDP-1 from the accelerometer (Umbriel has no iio tool)";
-        PartOf = ["umbriel-session.target"];
-        After = ["umbriel-session.target"];
-      };
-      Service = {
-        ExecStart = toString (pkgs.writeShellScript "umbriel-autorotate" ''
-          # Same orientation→transform mapping as iio-niri.
-          ${pkgs.iio-sensor-proxy}/bin/monitor-sensor --accel | while read -r line; do
-            case "$line" in
-              *"orientation: normal"*|*"orientation changed: normal"*) t=normal ;;
-              *"orientation: left-up"*|*"orientation changed: left-up"*) t=90 ;;
-              *"orientation: bottom-up"*|*"orientation changed: bottom-up"*) t=180 ;;
-              *"orientation: right-up"*|*"orientation changed: right-up"*) t=270 ;;
-              *) continue ;;
-            esac
-            ${pkgs.wlr-randr}/bin/wlr-randr --output eDP-1 --transform "$t"
-          done
-        '');
-        Restart = "on-failure";
-      };
-    };
-
-    # desktop/tablet.nix's `lisgd` is bound to niri.service, so stays off here.
-    lisgd-umbriel = {
-      Unit = {
-        Description = "lisgd touchscreen gestures for Umbriel";
-        PartOf = ["umbriel-session.target"];
-        After = ["umbriel-session.target"];
-        ConditionPathExists = "/dev/input/touchscreen";
-      };
-      Service = {
-        ExecStart = "${lisgd-umbriel}/bin/lisgd-umbriel";
-        Restart = "on-failure";
-      };
-      Install.WantedBy = ["umbriel-session.target"];
-    };
-
-    # Also run at login, for a session started folded.
-    tablet-mode = {
-      Unit = {
-        Description = "Apply /run/tablet-mode: wvkbd focus-following, the noctalia dock, auto-rotation";
-        PartOf = ["umbriel-session.target"];
-        After = ["umbriel-session.target" "noctalia.service" "wvkbd.service"];
-      };
-      Service = {
-        Type = "oneshot";
-        ExecStart = "${tablet-mode}/bin/tablet-mode";
-      };
-      Install.WantedBy = ["umbriel-session.target"];
-    };
-  };
-
-  systemd.user.paths.tablet-mode = {
-    Unit = {
-      Description = "Watch /run/tablet-mode";
-      PartOf = ["umbriel-session.target"];
-      After = ["umbriel-session.target"];
-    };
-    Path.PathChanged = "/run/tablet-mode";
-    Install.WantedBy = ["umbriel-session.target"];
   };
 }

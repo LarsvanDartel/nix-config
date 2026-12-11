@@ -99,10 +99,8 @@
           type = str;
           default = "endeavour.${config.cosmos.services.netbird.dnsDomain}";
           description = ''
-            Where loki is, by mesh name. Names resolve here because
-            services/unbound.nix forwards the mesh domain to the NetBird
-            agent's resolver — before that they answered with the edge's
-            public address, and this would have shipped logs to the internet.
+            Where loki is, by mesh name. Resolves to the mesh only because
+            services/unbound.nix forwards the mesh domain to the NetBird agent.
           '';
         };
 

@@ -1,6 +1,5 @@
 # services.pds — single-user self-hosted ATProto Personal Data Server.
 {den, ...}: let
-  # Option default and netbird-service target (see services/netbird.nix).
   defaultPort = 3001;
 in {
   den.aspects.services.pds = {

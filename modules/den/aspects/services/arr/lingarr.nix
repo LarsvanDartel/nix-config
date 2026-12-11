@@ -1,7 +1,6 @@
 # services.arr.lingarr — machine-translates subtitles via OpenRouter.
 {den, ...}: let
   inherit (import ./_lib.nix) gatedService;
-  # Option default and netbird-service target (see services/netbird.nix).
   defaultPort = 9876;
 in {
   # Settings below are written into lingarr's database on every start; UI edits revert on restart.

@@ -44,35 +44,15 @@ in {
           type = port;
           default = defaultPort;
           description = ''
-            Not 9100, which is node_exporter's conventional port and would be
-            the obvious choice.
-
-            OpenCloud on endeavour is not one service on one port: it is a
-            constellation of internal services occupying most of 9091-9304,
-            including 9100 on loopback. node_exporter binds 0.0.0.0, so the
-            two collide and the exporter dies with "address already in use" —
-            on that host only, which makes it exactly the sort of thing that
-            passes review and fails on deploy.
-
-            9500 is clear on every host: endeavour has nothing between 9304
-            and 9696, gaia holds 9090/9091/9100/9444, pioneer holds nothing.
-            Uniform across the fleet so the scrape config stays one line.
+            Not 9100: opencloud binds it on endeavour's loopback, and node_exporter
+            binds 0.0.0.0. Uniform across the fleet so the scrape config stays one line.
           '';
         };
 
         collectors = mkOption {
           type = listOf str;
           default = ["systemd"];
-          description = ''
-            Collectors to enable on top of the built-in defaults.
-
-            `systemd` is the one that earns its keep: it exports
-            node_systemd_unit_state per unit, which is what turns "a service is
-            dead" into something queryable and alertable. The push
-            notifications from core.notify-failure catch the *transition*; this
-            catches the state, so a unit that was already dead before the
-            monitoring existed is still visible.
-          '';
+          description = "Collectors on top of the defaults; systemd exports node_systemd_unit_state for the failed-unit alerts.";
         };
       };
 

@@ -41,7 +41,8 @@
       ];
       enableEmergencyMode = false;
       settings.Manager = {
-        RuntimeWatchdogSec = "20s";
+        # Not shorter: heavy builds on endeavour and SD-card IO stalls on pioneer outlast 20s.
+        RuntimeWatchdogSec = "60s";
         RebootWatchdogSec = "30s";
       };
     };

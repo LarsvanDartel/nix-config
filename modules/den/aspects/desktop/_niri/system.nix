@@ -18,6 +18,7 @@
   terminal = "foot";
 
   modTap = config.cosmos.desktops.input.modTap.keysym;
+  input = config.cosmos.desktops.input.shared;
 
   # `allow-when-locked` is a KDL property, so it goes in `props`.
   locked = action: _: {
@@ -50,18 +51,17 @@
       input = {
         keyboard = {
           xkb = {
-            layout = "us,us";
-            variant = "dvp,intl";
-            options = "caps:escape,grp:win_space_toggle,lv3:ralt_switch,compose:rctrl";
+            inherit (input) layout variant;
+            options = input.xkbOptions;
           };
-          repeat-delay = 300;
-          repeat-rate = 20;
+          repeat-delay = input.repeatDelay;
+          repeat-rate = input.repeatRate;
         };
         touchpad = {
           tap = _: {};
           natural-scroll = _: {};
-          scroll-factor = 0.2;
-          accel-profile = "flat";
+          scroll-factor = input.scrollFactor;
+          accel-profile = input.accelProfile;
         };
         mouse = {
           accel-profile = "flat";

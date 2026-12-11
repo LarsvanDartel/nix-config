@@ -88,10 +88,7 @@ in {
       services.deploy-drift
       services.suwayomi
       services.flaresolverr
-      # Lets gaia's crowdsec whitelist name home.lvdar.nl instead of a
-      # drifting literal.
       services.ddns
-      # Reads the proxied vhosts' logs; bans land on gaia's edge.
       services.crowdsec.remote
       services.opencloud
       services.typstnique
@@ -168,20 +165,10 @@ in {
         # docker stays unconfined (docs/src/apparmor.md#pieces); these profiles only half-attach to it.
         disabledProfiles = ["containerd" "docker" "dockerd"];
       };
-      # The arr VPN namespace (ip netns add/exec), and zfs-share's exportfs for sharenfs datasets.
-      security.apparmor.includes = {
-        "local/ip" = ''
-          mount options=(rw, rprivate) -> @{run}/netns/,
-          @{bin}/xtables-nft-multi rPUx,
-          @{bin}/wg rPUx,
-        '';
-        "local/zfs" = ''
-          @{bin}/exportfs rPUx,
-        '';
-      };
-
-      # Keep the UEFI boot defaults; gaia's legacy settings don't apply here
-      # (no bios_grub partition, and /dev/sda is a tank SAS member).
+      # zfs-share runs exportfs for sharenfs datasets.
+      security.apparmor.includes."local/zfs" = ''
+        @{bin}/exportfs rPUx,
+      '';
 
       # The firmware's power meter method needs an IPMI handler that never becomes ready: the probe
       # only logs ACPI errors and registers no hwmon.
@@ -219,15 +206,11 @@ in {
           Netwerk2009 = "88392a55-9cbc-4311-9fe1-9945a16abf72";
           PittyPfert = "f2bfe527-e914-4d2b-b72b-3f1708452082";
         };
-        operators = {};
       };
 
       # Gate group alone shows an empty page; the per-server groups in minecraftAccess
       # decide which servers a user gets.
-      cosmos.services.minecraft.control = {
-        enable = true;
-        access = minecraftAccess;
-      };
+      cosmos.services.minecraft.control.access = minecraftAccess;
 
       networking.hostId = "b8433556";
 
@@ -235,12 +218,7 @@ in {
       # need a real IPv4 then hit start-limit.
       networking.dhcpcd = {
         wait = "ipv4";
-        denyInterfaces = [
-          "idrac"
-          # The *arr container's veth/bridge have static addressing.
-          "veth-*"
-          "arr-br"
-        ];
+        denyInterfaces = ["idrac"];
       };
 
       # TLS terminates at gaia's netbird-proxy; no local vhosts.
@@ -263,11 +241,6 @@ in {
         deploy-drift.repository = "/tank/knot/repos/plc/a3/erncqfgkcxu3yl6fpjfmwf";
       };
 
-      # TaskChampion's only authentication (the port is published). In
-      # hosts/common so voyager shares it.
-      cosmos.services.taskchampion.clientIdFile =
-        config.sops.secrets."keys/taskwarrior/client-id".path;
-
       # The postgres dump dir is absent on purpose: restic appends it itself.
       cosmos.services.restic.paths = [
         "/persist/var/lib/kanidm"
@@ -276,7 +249,6 @@ in {
         "/persist/var/lib/grafana"
         # Holds the PLC rotation key that proves control of the DID.
         "/persist/var/lib/pds"
-        "/persist/var/lib/opencloud"
         # LibreChat (MongoDB + uploads).
         "/persist/var/lib/librechat"
         "/persist/var/db/mongodb"
@@ -287,8 +259,7 @@ in {
         # vaultwarden's nightly sqlite .backup; the live DB is not copied.
         "/persist/var/backup/vaultwarden"
         "/persist/home"
-        # The sops age key (etc/sops-nix) decrypts keys/zfs/tank: without it
-        # nothing else (including /tank) is restorable.
+        # The sops age key (etc/sops-nix): every secret, the restic password and keys/zfs/tank included.
         "/persist/etc"
         # uid/gid map, so restored files keep their owners.
         "/persist/var/lib/nixos"
@@ -303,9 +274,6 @@ in {
         # Same as the knot.
         "/tank/minecraft"
       ];
-
-      # 60s, not roles/server.nix's 20s: the watchdog hard-resets the host mid-build. Same as pioneer.
-      systemd.settings.Manager.RuntimeWatchdogSec = lib.mkForce "60s";
 
       # max-jobs=auto (72) x cores=0 livelocks the host on memory; 8 x 8 bounds it to 64 compilers.
       nix.settings = {
@@ -331,13 +299,11 @@ in {
           # i915 loads in stage 1 and claims the card.
           driver = "i915";
           vaapiDriver = "intel-media-driver";
-          enableHybridCodec = true;
         };
         graphics.enable = true;
       };
 
       boot = {
-        kernelParams = ["nohibernate"];
         # Landlock ABI v9 (unix-socket rules) for the coding-agent sandbox needs >= 7.1.
         kernelPackages =
           lib.warnIf (lib.versionAtLeast pkgs.linuxPackages.kernel.version "7.1")
@@ -348,40 +314,24 @@ in {
         extraModprobeConfig = ''
           options zfs zfs_arc_max=17179869184
         '';
-        supportedFilesystems = ["vfat" "zfs"];
+        supportedFilesystems = ["zfs"];
         zfs = {
           extraPools = ["tank" "fast"];
           forceImportRoot = false;
         };
       };
 
-      services.zfs = {
-        autoScrub = {
-          enable = true;
-          interval = "*-*-1,15 02:30";
-        };
-        trim.enable = true;
+      services.zfs.autoScrub = {
+        enable = true;
+        interval = "*-*-1,15 02:30";
       };
 
       sops.secrets = {
         "keys/zfs/tank" = {};
-        "keys/proton/private-key" = {};
-
-        "keys/taskwarrior/client-id".sopsFile = "${builtins.toString inputs.nix-secrets}/hosts/common/secrets.yaml";
         "keys/eweka".owner = config.cosmos.services.arr.sabnzbd.user;
       };
 
-      cosmos.system.impermanence = {
-        device = "/dev/disk/by-label/nixos";
-        persist.directories = [
-          {
-            directory = "/var/lib/arr";
-            user = "root";
-            group = "media";
-            mode = "0770";
-          }
-        ];
-      };
+      cosmos.system.impermanence.device = "/dev/disk/by-label/nixos";
 
       cosmos.services = {
         # The fleet resolver: gives every peer oisd ad-blocking.
@@ -406,15 +356,10 @@ in {
           accelerationDevices = [arcRenderNode];
         };
 
-        ddns.enable = true;
-
         suwayomi = {
           basicAuth.enable = true;
           # Not cosmos.user.name: "nixos" is the deploy account here.
           basicAuth.username = "lvdar";
-          # libcef SIGTRAPs inside the FHS wrapper (exit 133) and takes the server down;
-          # there is no --no-sandbox knob.
-          webview.enable = false;
 
           # Loopback: flaresolverr is unauthenticated.
           flareSolverrUrl = "http://127.0.0.1:8191";
@@ -428,7 +373,7 @@ in {
           downloadRetry.enable = true;
         };
 
-        # The backlog outgrows 8 files a night and runs are CPU-bound: 24 files, two at a time.
+        # Runs are CPU-bound: 24 files a night, two at a time.
         transcode = {
           dryRun = false;
           maxPerRun = 24;
@@ -448,7 +393,7 @@ in {
             extraSettings = {
               misc = {
                 host_whitelist = "${config.networking.hostName}, sabnzbd.lvdar.nl";
-                # Pause downloading below this: a REMUX batch once filled the pool and wedged every import.
+                # Pause downloading below this: a full pool wedges every import.
                 download_free = "150G";
               };
               servers.eweka = {
@@ -459,36 +404,14 @@ in {
             };
           };
 
-          vpn = let
-            name = "arr";
-            privateKeyFile = config.sops.secrets."keys/proton/private-key".path;
-            postUp = pkgs.writeShellApplication {
-              name = "${name}-postup";
-              runtimeInputs = with pkgs; [wireguard-tools iproute2];
-              text = ''
-                ip netns exec ${name} wg set ${name}0 private-key <(cat ${privateKeyFile})
-              '';
+          vpn = {
+            address = "10.2.0.2/32";
+            dns = "10.2.0.1";
+            peer = {
+              publicKey = "D8Sqlj3TYwwnTkycV08HAlxcXXS3Ura4oamz8rB5ImM=";
+              endpoint = "103.69.224.4:51820";
             };
-            configDir = pkgs.writeTextFile {
-              name = "config-${name}";
-              executable = false;
-              destination = "/${name}.conf";
-              text = ''
-                [Interface]
-                Address = 10.2.0.2/32
-                DNS = 10.2.0.1
-
-                [Peer]
-                PublicKey = D8Sqlj3TYwwnTkycV08HAlxcXXS3Ura4oamz8rB5ImM=
-                AllowedIPs = 0.0.0.0/0, ::/0
-                Endpoint = 103.69.224.4:51820
-              '';
-            };
-            configFile = configDir + "/${name}.conf";
-          in {
-            inherit name configFile;
             accessibleFrom = ["192.168.2.0/24"];
-            postUp = postUp + "/bin/${name}-postup";
           };
         };
 
@@ -517,6 +440,7 @@ in {
         description = "Decode ZFS raw key from SOPS secret";
         partOf = ["zfs-import.target"];
         wantedBy = ["zfs-import.target"];
+        before = ["zfs-import-tank.service"];
         unitConfig.DefaultDependencies = false;
         serviceConfig = {
           Type = "oneshot";
@@ -524,7 +448,7 @@ in {
         };
         script = ''
           install -m 0700 -d /run/keys
-          base64 -d /run/secrets/keys/zfs/tank > /run/keys/zfs-tank.key
+          base64 -d ${config.sops.secrets."keys/zfs/tank".path} > /run/keys/zfs-tank.key
           chmod 0400 /run/keys/zfs-tank.key
         '';
         postStop = ''

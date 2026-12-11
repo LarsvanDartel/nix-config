@@ -1,6 +1,5 @@
 # services.suwayomi — manga server.
 {...}: let
-  # Option default and netbird-service target (see services/netbird.nix).
   defaultPort = 8080;
 in {
   # Gated: no login of its own.

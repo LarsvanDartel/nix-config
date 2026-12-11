@@ -4,7 +4,6 @@
   inputs,
   ...
 }: let
-  # Option default and netbird-service target (see services/netbird.nix).
   defaultPort = 28981;
 in {
   den.aspects.services.paperless = {

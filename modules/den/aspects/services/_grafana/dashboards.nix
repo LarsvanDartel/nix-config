@@ -490,27 +490,20 @@ in {
       (table {
         title = "Top external clients, endeavour nginx, 24h";
         ds = loki;
-        description = "Only firefly, bin and packs pass endeavour's nginx; every other published app is proxied straight to its port. Loopback (the *arr stack) and Gatus are filtered out.";
+        description = "Only apps with their own nginx vhost on endeavour appear; the rest are proxied straight to their port. Loopback (the *arr stack) and Gatus are filtered out.";
         expr = ''topk(10, sum by (ip) (count_over_time({job="nginx", log="access", host="endeavour"} !~ "Gatus/" | regexp "^(?P<ip>\\S+) " | ip !~ "127\\.0\\.0\\.1|::1" [24h])))'';
       })
       (timeseries {
         title = "Refused by access rule";
         ds = loki;
-        description = "minecraft-control refusing netbird-proxy: its mesh address has moved again.";
-        w = 8;
+        description = "Requests an nginx allow/deny rule refused, e.g. netbird-proxy from an address the host does not trust yet.";
+        w = 12;
         queries = [(q ''sum by (host) (count_over_time({job="nginx", log="error"} |= "access forbidden by rule" [15m]))'' "{{host}}")];
-      })
-      (timeseries {
-        title = "Firefly /api/ multipart refused";
-        ds = loki;
-        description = "PHP2Shell-shaped requests stopped at nginx before PHP.";
-        w = 8;
-        queries = [(q ''sum(count_over_time({job="nginx", log="access", host="endeavour"} |~ "\"POST /api/" |~ "\" 403 " [15m]))'' "refused")];
       })
       (timeseries {
         title = "5xx";
         ds = loki;
-        w = 8;
+        w = 12;
         queries = [(q ''sum by (host) (count_over_time({job="nginx", log="access"} |~ "\" 5[0-9]{2} " [5m]))'' "{{host}}")];
       })
     ];
@@ -529,7 +522,7 @@ in {
       (timeseries {
         title = "Fans";
         unit = "rotrpm";
-        description = "Pinned high and flat is the fan controller dead with the BMC left in manual mode (2026-10-21).";
+        description = "Pinned high and flat is the fan controller dead with the BMC left in manual mode.";
         queries = [(q "ipmi_fan_speed_rpm" "{{name}}")];
       })
       (timeseries {

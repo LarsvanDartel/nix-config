@@ -48,7 +48,7 @@ Edit `category` in the dry-run file before `--apply` to override the model, or s
 
 ## Back-fill
 
-All 1409 transactions from 2019-01 to 2026-12 were classified on 2026-12-02 by a dry run, a human pass over the ambiguous counterparties, and `--apply`. A `pg_dump -Fc` from just before the apply is at `/var/lib/firefly-iii/pre-classify-2026-12-02.dump` on endeavour; delete it once the categories have been checked.
+All 1409 transactions from 2019-01 to 2026-12 were classified on 2026-12-02 by a dry run, a human pass over the ambiguous counterparties, and `--apply`.
 
 Large applies are slow because of Firefly, not the tool. Every category change makes Firefly rewrite `balance_before`/`balance_after` for each transaction of the asset account, one autocommitted `UPDATE` per row, so the time goes to WAL fsyncs (about 3 s per transaction here). Parallel requests alone hardly help. For a bulk apply, turn off synchronous commit for Firefly's role, which made it about 17× faster, and turn it back on afterwards:
 

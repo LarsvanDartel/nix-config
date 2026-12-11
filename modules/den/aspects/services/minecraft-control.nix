@@ -24,16 +24,16 @@ in {
       pkgs,
       ...
     }: let
-      inherit (lib.options) mkOption mkEnableOption;
+      inherit (lib.options) mkOption;
       inherit (lib.types) attrsOf ints listOf port str;
-      inherit (lib.modules) mkIf;
 
       cfg = config.cosmos.services.minecraft.control;
 
       user = "minecraft-control";
-      systemctl = "/run/current-system/sw/bin/systemctl";
+      systemctl = "${config.systemd.package}/bin/systemctl";
 
       minecraft = config.cosmos.services.minecraft;
+      servers = lib.attrNames minecraft.servers;
       unit = server: "minecraft-server-${server}.service";
 
       # nix-minecraft's systemd-socket console (0660 minecraft:minecraft).
@@ -51,47 +51,32 @@ in {
       stateDir = "/var/lib/minecraft-control";
       stopped = server: "${stateDir}/${server}.stopped";
 
-      script = name: text: pkgs.writeShellApplication {inherit name text;};
+      script = name: text:
+        pkgs.writeShellApplication {
+          inherit name text;
+          runtimeInputs = [pkgs.coreutils pkgs.jq config.systemd.package];
+        };
 
       # Status ping only: `mcstatus <addr> json` also runs the disabled query and waits out a UDP timeout.
-      players =
-        pkgs.writers.writePython3Bin "mc-players" {
-          libraries = [pkgs.python3Packages.mcstatus];
-        } ''
-          import json
-          import sys
-
-          from mcstatus import JavaServer
-
-          try:
-              server = JavaServer("127.0.0.1", int(sys.argv[1]), timeout=3)
-              status = server.status()
-              print(json.dumps({
-                  "online": status.players.online,
-                  "max": status.players.max,
-                  "sample": [p.name for p in (status.players.sample or [])],
-              }))
-          except Exception:
-              # A server that is up as a unit but still loading its world refuses
-              # the connection, which is a state to report rather than an error.
-              print("null")
-        '';
+      players = pkgs.writers.writePython3Bin "mc-players" {
+        libraries = [pkgs.python3Packages.mcstatus];
+      } (builtins.readFile ./_minecraft-control/players.py);
 
       # Root acts only on start/stop, via fixed flag files: no request data reaches these. Everything
       # else runs as group `minecraft` (console FIFO, log); keep it that way.
       lifecycle = server: verb:
         script "mc-${verb}-${server}" ''
-          ${pkgs.coreutils}/bin/touch ${flag server verb}
+          touch ${flag server verb}
         '';
 
       info = server:
         script "mc-info-${server}" ''
-          state="$(${systemctl} is-active ${unit server} || true)"
+          state="$(systemctl is-active ${unit server} || true)"
 
           # systemctl prints "[not set]" for a stopped unit rather than 0, and
           # accounting is only guaranteed while the cgroup exists.
           prop() {
-            v="$(${systemctl} show ${unit server} -p "$1" --value)"
+            v="$(systemctl show ${unit server} -p "$1" --value)"
             case "$v" in ''' | "[not set]" | infinity) echo null ;; *) echo "$v" ;; esac
           }
 
@@ -102,20 +87,20 @@ in {
             [ -n "$players" ] || players=null
           fi
 
-          ${lib.getExe pkgs.jq} -n \
+          jq -n \
             --arg state "$state" \
             --argjson memory "$(prop MemoryCurrent)" \
             --argjson cpuNs "$(prop CPUUsageNSec)" \
             --argjson tasks "$(prop TasksCurrent)" \
             --argjson players "$players" \
-            --argjson cpus "$(${pkgs.coreutils}/bin/nproc)" \
+            --argjson cpus "$(nproc)" \
             '{$state, $memory, $cpuNs, $tasks, $players, $cpus}'
         '';
 
       logs = server:
         script "mc-logs-${server}" ''
           # Missing is normal: a server that has never started has no log yet.
-          ${pkgs.coreutils}/bin/tail -n ${toString cfg.logLines} \
+          tail -n ${toString cfg.logLines} \
             ${logFile server} 2>/dev/null || true
         '';
 
@@ -124,14 +109,14 @@ in {
       command = server:
         script "mc-cmd-${server}" ''
           # First line only: embedded newlines would be several console commands from one request.
-          cmd="$(printf '%s' "''${1-}" | ${pkgs.coreutils}/bin/head -n1 | ${pkgs.coreutils}/bin/tr -d '\r')"
+          cmd="$(printf '%s' "''${1-}" | head -n1 | tr -d '\r')"
 
           if [ -z "$cmd" ]; then
             echo "nothing to send"
             exit 0
           fi
 
-          if ! ${systemctl} is-active --quiet ${unit server}; then
+          if ! systemctl is-active --quiet ${unit server}; then
             echo "server is not running"
             exit 0
           fi
@@ -139,26 +124,31 @@ in {
           # Opening a FIFO for writing blocks until a reader exists; a server that died since the check
           # would hang the request until webhook's own timeout. tee lets timeout own that.
           if printf '%s\n' "$cmd" \
-            | ${pkgs.coreutils}/bin/timeout 5 ${pkgs.coreutils}/bin/tee ${fifo server} >/dev/null; then
+            | timeout 5 tee ${fifo server} >/dev/null; then
             echo "sent"
           else
             echo "the console did not accept it"
           fi
         '';
 
-      scripts = lib.listToAttrs (lib.concatMap (server:
-        [
-          (lib.nameValuePair "info-${server}" {script = info server;})
-          (lib.nameValuePair "logs-${server}" {script = logs server;})
-          (lib.nameValuePair "cmd-${server}" {
+      lifecycleVerbs = ["start" "stop"];
+
+      # The hook verbs; the nginx location regex is built from these names.
+      hookScripts = server:
+        {
+          info = {script = info server;};
+          logs = {script = logs server;};
+          cmd = {
             script = command server;
             takesBody = true;
-          })
-        ]
-        ++ map (verb:
-          lib.nameValuePair "${verb}-${server}" {script = lifecycle server verb;})
-        ["start" "stop"])
-      cfg.servers);
+          };
+        }
+        // lib.genAttrs lifecycleVerbs (verb: {script = lifecycle server verb;});
+      verbs = lib.attrNames (hookScripts "");
+
+      scripts = lib.listToAttrs (lib.concatMap (server:
+        lib.mapAttrsToList (verb: lib.nameValuePair "${verb}-${server}") (hookScripts server))
+      servers);
 
       hooks = lib.mapAttrs (_: h:
         {
@@ -173,9 +163,10 @@ in {
       scripts;
 
       # Path units, not sudo (execWheelOnly refuses non-wheel users at exec) or polkit (off on headless hosts).
-      privilegedActions =
-        lib.concatMap (server: map (verb: {inherit server verb;}) ["start" "stop"])
-        cfg.servers;
+      forActions = f:
+        lib.listToAttrs (lib.concatMap (server:
+          map (verb: lib.nameValuePair "mc-${verb}-${server}" (f server verb)) lifecycleVerbs)
+        servers);
 
       # Dashes are not legal in nginx variable names.
       mayVar = server: "mc_may_${lib.replaceStrings ["-"] ["_"] server}";
@@ -189,55 +180,28 @@ in {
           ${lib.concatMapStringsSep "\n" (g: ''"~(^|,)${g}(,|$)" 1;'') (cfg.access.${server} or [])}
           }
         '')
-        cfg.servers;
+        servers;
 
       # index.html carries no nix interpolation on purpose.
       root = pkgs.runCommand "minecraft-control-page" {} ''
         mkdir -p $out
         cp ${./_minecraft-control/index.html} $out/index.html
-        cp ${pkgs.writeText "servers.json" (builtins.toJSON cfg.servers)} \
+        cp ${pkgs.writeText "servers.json" (builtins.toJSON servers)} \
           $out/servers.json
       '';
     in {
       options.cosmos.services.minecraft.control = {
-        enable = mkEnableOption "the Minecraft control web page";
-
-        servers = mkOption {
-          type = listOf str;
-          default = lib.attrNames config.cosmos.services.minecraft.servers;
-          defaultText = "every declared server";
-          description = ''
-            Servers offered on the page. Each name must match a
-            `cosmos.services.minecraft.servers` entry, because it is used to
-            build the unit name the path units below act on — a name here that
-            is not a real server is a pair of units that control nothing.
-          '';
-        };
-
         access = mkOption {
           type = attrsOf (listOf str);
-          default = lib.genAttrs cfg.servers (_: ["netbird-minecraft-control"]);
+          default = lib.genAttrs servers (_: ["netbird-minecraft-control"]);
           defaultText = "every server, to netbird-minecraft-control";
           example = {
             smp = ["netbird-minecraft-smp" "netbird-minecraft-control"];
             hardcore = ["netbird-minecraft-control"];
           };
           description = ''
-            Which kanidm groups may drive which server, keyed by server name.
-
-            The names are matched against the `X-NetBird-Groups` header that
-            netbird-proxy stamps on the request, which carries the caller's
-            group display names straight from kanidm's `groups` claim. So a
-            name here must be one of the groups
-            `services/kanidm.nix` puts in that claim, or it can never match.
-
-            A server absent from this attrset is controllable by nobody, and
-            that is the intended behaviour: the nginx map backing this defaults
-            to refusing, so a typo costs access rather than granting it.
-
-            Membership is all-or-nothing per server. Someone who is not in a
-            server's groups cannot read its log or its player count either — it
-            is simply not their server, and the page does not show it.
+            Kanidm groups that may drive each server, matched against X-NetBird-Groups.
+            A server missing here is refused, including its log and player count.
           '';
         };
 
@@ -245,34 +209,24 @@ in {
           type = ints.positive;
           default = 300;
           description = ''
-            How much of each server's `latest.log` the page shows. Raw, IP
-            addresses included: a join line reads
-            `Name[/1.2.3.4:5678] logged in`, so everyone who can reach this
-            page can see the addresses of everyone who plays.
+            Lines of each server's `latest.log` the page shows, raw: join lines carry player IP addresses.
           '';
         };
 
         port = mkOption {
           type = port;
           default = defaultPort;
-          description = ''
-            The published port: nginx serves the page and proxies the API. Not
-            8080 (suwayomi) or 8084 (librechat).
-          '';
+          description = "nginx port serving the page and API. Not 8080 (suwayomi) or 8084 (librechat).";
         };
 
         webhookPort = mkOption {
           type = port;
           default = 9010;
-          description = ''
-            webhook's own port, bound to loopback. Never published: reaching it
-            directly would be reaching the commands with no identity check at
-            all, since the gate lives at the edge.
-          '';
+          description = "webhook's loopback port; never published, since the identity gate lives at the edge.";
         };
       };
 
-      config = mkIf cfg.enable {
+      config = {
         assertions = [
           {
             assertion = config.cosmos.services.netbird.client.proxy.reporter != null;
@@ -323,19 +277,14 @@ in {
 
         # The service deletes the flag first so the path unit re-arms; systemd
         # holding the path unit inactive meanwhile prevents stacked requests.
-        systemd.paths = lib.listToAttrs (map ({
-          server,
-          verb,
-        }:
-          lib.nameValuePair "mc-${verb}-${server}" {
-            description = "Watch for a request to ${verb} the ${server} Minecraft server";
-            wantedBy = ["multi-user.target"];
-            pathConfig = {
-              PathExists = flag server verb;
-              Unit = "mc-${verb}-${server}.service";
-            };
-          })
-        privilegedActions);
+        systemd.paths = forActions (server: verb: {
+          description = "Watch for a request to ${verb} the ${server} Minecraft server";
+          wantedBy = ["multi-user.target"];
+          pathConfig = {
+            PathExists = flag server verb;
+            Unit = "mc-${verb}-${server}.service";
+          };
+        });
 
         systemd.services =
           {
@@ -348,31 +297,26 @@ in {
             lib.nameValuePair "minecraft-server-${server}" {
               unitConfig.ConditionPathExists = "!${stopped server}";
             })
-          cfg.servers)
-          // lib.listToAttrs (map ({
-            server,
-            verb,
-          }:
-            lib.nameValuePair "mc-${verb}-${server}" {
-              description = "${verb} the ${server} Minecraft server on request";
-              serviceConfig = {
-                Type = "oneshot";
-                ExecStartPre =
-                  [
-                    "${pkgs.coreutils}/bin/rm -f ${flag server verb}"
-                  ]
-                  # Record intent first so a crash can't lose a stop.
-                  ++ (
-                    if verb == "stop"
-                    then ["${pkgs.coreutils}/bin/touch ${stopped server}"]
-                    else ["${pkgs.coreutils}/bin/rm -f ${stopped server}"]
-                  );
-                ExecStart = "${systemctl} ${verb} ${unit server}";
-                # Must exceed nix-minecraft's TimeoutStopSec=75s world save.
-                TimeoutStartSec = 180;
-              };
-            })
-          privilegedActions);
+          servers)
+          // forActions (server: verb: {
+            description = "${verb} the ${server} Minecraft server on request";
+            serviceConfig = {
+              Type = "oneshot";
+              ExecStartPre =
+                [
+                  "${pkgs.coreutils}/bin/rm -f ${flag server verb}"
+                ]
+                # Record intent first so a crash can't lose a stop.
+                ++ (
+                  if verb == "stop"
+                  then ["${pkgs.coreutils}/bin/touch ${stopped server}"]
+                  else ["${pkgs.coreutils}/bin/rm -f ${stopped server}"]
+                );
+              ExecStart = "${systemctl} ${verb} ${unit server}";
+              # Must exceed nix-minecraft's TimeoutStopSec=75s world save.
+              TimeoutStartSec = 180;
+            };
+          });
 
         services.nginx.virtualHosts."minecraft-control" = {
           listen = [
@@ -410,14 +354,14 @@ in {
             }
             // lib.listToAttrs (map (server:
               lib.nameValuePair
-              "~ ^/hooks/(info|logs|start|stop|cmd)-${server}$" {
+              "~ ^/hooks/(${lib.concatStringsSep "|" verbs})-${server}$" {
                 # No URI part: nginx forbids one in a regex location.
                 proxyPass = "http://127.0.0.1:${toString cfg.webhookPort}";
                 extraConfig = ''
                   if (${"$" + mayVar server} = 0) { return 403; }
                 '';
               })
-            cfg.servers);
+            servers);
         };
 
         # Maps must live in the http block.

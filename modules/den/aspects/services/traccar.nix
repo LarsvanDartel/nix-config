@@ -4,7 +4,6 @@
   lib,
   ...
 }: let
-  # Option default and netbird-service targets (see services/netbird.nix).
   defaultPort = 8082;
   protocolPorts = {
     osmand = 5055;

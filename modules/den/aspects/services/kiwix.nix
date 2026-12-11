@@ -6,6 +6,7 @@
 }: let
   defaultDocsPort = 8100;
   defaultWikiPort = 8101;
+  # firefly.nix and domjudge/sso.nix hold 4181 and 4182.
   oauthPort = 4183;
   docsBackendPort = 8102;
   wikiBackendPort = 8103;
@@ -199,6 +200,15 @@ in {
           done
         '';
       };
+
+      oauthProxy = import ./_oauth2-proxy.nix {inherit config lib pkgs;} {
+        name = "kiwix";
+        description = "oauth2-proxy for Kiwix";
+        port = oauthPort;
+        domains = [docsDomain wikiDomain];
+        emailClaim = "preferred_username";
+        groupsClaim = "kiwix_groups";
+      };
     in {
       options.cosmos.services.kiwix = {
         docs.port = mkOption {
@@ -275,47 +285,7 @@ in {
             };
           };
 
-          # Hand-rolled like domjudge/sso.nix's: services.oauth2-proxy is microbin's singleton.
-          oauth2-proxy-kiwix = {
-            description = "oauth2-proxy for Kiwix";
-            after = ["network.target" "kanidm.service"];
-            wantedBy = ["multi-user.target"];
-            serviceConfig = {
-              DynamicUser = true;
-              LoadCredential = [
-                "client-secret:${config.sops.secrets."keys/kiwix/oauth-client-secret".path}"
-                "cookie-secret:${config.sops.secrets."keys/kiwix/cookie-secret".path}"
-              ];
-              # No --redirect-url: it is built from X-Forwarded-Host, so one proxy serves both vhosts.
-              # --oidc-email-claim: kanidm persons without a mail address otherwise fail the callback.
-              ExecStart = ''
-                ${lib.getExe pkgs.oauth2-proxy} \
-                  --http-address=127.0.0.1:${toString oauthPort} \
-                  --provider=oidc \
-                  --oidc-issuer-url=https://auth.lvdar.nl/oauth2/openid/kiwix \
-                  --client-id=kiwix \
-                  --client-secret-file=%d/client-secret \
-                  --cookie-secret-file=%d/cookie-secret \
-                  --upstream=static://202 \
-                  --oidc-email-claim=preferred_username \
-                  --oidc-groups-claim=kiwix_groups \
-                  --email-domain=* \
-                  --whitelist-domain=${docsDomain} \
-                  --whitelist-domain=${wikiDomain} \
-                  --reverse-proxy \
-                  --trusted-proxy-ip=127.0.0.1/32 \
-                  --trusted-proxy-ip=::1/128 \
-                  --code-challenge-method=S256 \
-                  --skip-provider-button
-              '';
-              Restart = "on-failure";
-              RestartSec = "10s";
-            };
-            unitConfig = {
-              StartLimitIntervalSec = "15min";
-              StartLimitBurst = 60;
-            };
-          };
+          oauth2-proxy-kiwix = oauthProxy.unit;
         };
 
         systemd.timers.kiwix-wiki-update = {
@@ -327,7 +297,7 @@ in {
         };
 
         services.nginx.virtualHosts = let
-          vhost = listenPort: backendPort: authQuery: {
+          vhost = listenPort: backendPort: allowedGroups: {
             listen = [
               {
                 addr = "0.0.0.0";
@@ -337,45 +307,17 @@ in {
 
             extraConfig = ''
               ${config.cosmos.services.netbird.client.proxyRealIp}
-              auth_request /oauth2/auth;
-              error_page 401 = @redirectToAuth2ProxyLogin;
+              ${oauthProxy.serverConfig}
             '';
 
-            locations = {
-              "/".proxyPass = "http://127.0.0.1:${toString backendPort}";
-
-              "= /oauth2/auth" = {
-                proxyPass = "http://127.0.0.1:${toString oauthPort}/oauth2/auth${authQuery}";
-                extraConfig = ''
-                  auth_request off;
-                  proxy_set_header Content-Length "";
-                  proxy_pass_request_body off;
-                '';
-              };
-
-              # Behind the edge $scheme is http; oauth2-proxy builds the callback URL from these.
-              "/oauth2/" = {
-                proxyPass = "http://127.0.0.1:${toString oauthPort}";
-                recommendedProxySettings = false;
-                extraConfig = ''
-                  auth_request off;
-                  proxy_set_header Host $host;
-                  proxy_set_header X-Forwarded-Host $host;
-                  proxy_set_header X-Forwarded-Proto https;
-                  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-                '';
-              };
-
-              "@redirectToAuth2ProxyLogin" = {
-                return = "307 https://$host/oauth2/start?rd=https://$host$request_uri";
-                extraConfig = "auth_request off;";
-              };
-            };
+            locations =
+              oauthProxy.locations {inherit allowedGroups;}
+              // {"/".proxyPass = "http://127.0.0.1:${toString backendPort}";};
           };
         in {
-          ${docsDomain} = vhost cfg.docs.port docsBackendPort "";
+          ${docsDomain} = vhost cfg.docs.port docsBackendPort [];
           # 403 for anyone outside kiwix-wiki-users (contest-users among them).
-          ${wikiDomain} = vhost cfg.wiki.port wikiBackendPort "?allowed_groups=kiwix-wiki-users";
+          ${wikiDomain} = vhost cfg.wiki.port wikiBackendPort ["kiwix-wiki-users"];
         };
       };
     };

@@ -8,8 +8,10 @@
   # static or `{host, ...}:` (see services/unbound.nix).
   importerDomain = "firefly-import.lvdar.nl";
 
-  # Option default and netbird-service target (see services/netbird.nix).
   defaultProxyPort = 8097;
+
+  # domjudge/sso.nix and kiwix.nix hold 4182 and 4183.
+  oauthPort = 4181;
 in {
   den.aspects.services.firefly = {
     includes = with den.aspects.services; [nginx netbird.client];
@@ -69,6 +71,8 @@ in {
       autoImport = pkgs.writeShellApplication {
         name = "firefly-auto-import";
         runtimeInputs = [pkgs.coreutils pkgs.jq];
+        # The `set -a` assignments reach artisan as env; shellcheck sees them as unused.
+        excludeShellChecks = ["SC2034"];
         text = ''
           config="${importDir}/config.json"
           if [ ! -f "$config" ]; then
@@ -83,29 +87,18 @@ in {
             exit 1
           fi
 
-          # Consumed by the artisan subprocess via `set -a`; shellcheck can't see that,
-          # hence a disable per line.
           set -a
-          # shellcheck disable=SC2034
           APP_ENV=production
-          # shellcheck disable=SC2034
           TZ=Europe/Amsterdam
-          # shellcheck disable=SC2034
           FIREFLY_III_URL=https://${cfg.domain}
-          # shellcheck disable=SC2034
           IMPORT_DIR_ALLOWLIST=${importDir}
           # The importer defaults to debug: ~20k lines a run.
-          # shellcheck disable=SC2034
           LOG_LEVEL=info
-          # shellcheck disable=SC2034
           ENABLE_BANKING_APP_ID="$(< "$CREDENTIALS_DIRECTORY/eb-app-id")"
-          # shellcheck disable=SC2034
           ENABLE_BANKING_PRIVATE_KEY="$(< "$CREDENTIALS_DIRECTORY/eb-private-key")"
-          # shellcheck disable=SC2034
           FIREFLY_III_ACCESS_TOKEN="$(< "$CREDENTIALS_DIRECTORY/access-token")"
           # Each run re-fetches imported transactions; config.json's identifier-based ("cell",
           # external-id) detection skips them, and this keeps those skips out of the exit status.
-          # shellcheck disable=SC2034
           IGNORE_DUPLICATE_ERRORS=true
           set +a
 
@@ -213,6 +206,13 @@ in {
           ${extraConfig}
         '';
       };
+
+      oauthProxy = import ./_oauth2-proxy.nix {inherit config lib pkgs;} {
+        name = "firefly";
+        description = "oauth2-proxy for Firefly III";
+        port = oauthPort;
+        domains = [cfg.domain];
+      };
     in {
       options.cosmos.services.firefly = {
         domain = mkOption {
@@ -224,19 +224,13 @@ in {
           type = port;
           # Not 8096: that is jellyfin's port.
           default = 8098;
-          description = ''
-            Mesh-facing port for the data importer's own nginx vhost. Not
-            proxied through gaia — see the header for why.
-          '';
+          description = "Mesh-facing port of the data importer's own TLS vhost, not published through gaia.";
         };
 
         proxyPort = mkOption {
           type = port;
           default = defaultProxyPort;
-          description = ''
-            Mesh-facing port nginx serves the main vhost on, and what the
-            netbird-service above targets.
-          '';
+          description = "Mesh-facing port of the main nginx vhost.";
         };
 
         classifyModel = mkOption {
@@ -319,20 +313,9 @@ in {
           };
         };
 
-        # PHP2Shell (CVE-2026-109618/-109619) hardening: pre-auth RCE in upload-progress handling,
-        # which neither app uses. A patched PHP is the fix.
-        services.phpfpm.pools = lib.genAttrs ["firefly-iii" "firefly-iii-data-importer"] (pool: {
-          settings =
-            {
-              "php_admin_flag[session.upload_progress.enabled]" = "off";
-              "php_admin_flag[session.use_strict_mode]" = "on";
-            }
-            # A web import runs inside its request (see fastcgi_read_timeout); PHP's 30 s
-            # default kills it mid-submission with a 500.
-            // lib.optionalAttrs (pool == "firefly-iii-data-importer") {
-              "php_admin_value[max_execution_time]" = 3600;
-            };
-        });
+        # A web import runs inside its request (see fastcgi_read_timeout); PHP's 30 s
+        # default kills it mid-submission with a 500.
+        services.phpfpm.pools.firefly-iii-data-importer.settings."php_admin_value[max_execution_time]" = 3600;
 
         systemd.tmpfiles.rules = [
           "d ${importDir} 0750 firefly-iii-data-importer firefly-iii-data-importer -"
@@ -445,46 +428,7 @@ in {
           "keys/openrouter/api-key" = {};
         };
 
-        # Hand-rolled: services.oauth2-proxy is a singleton used by microbin.nix. --whitelist-domain
-        # is required: with an empty list, --reverse-proxy rejects every redirect.
-        systemd.services.oauth2-proxy-firefly = {
-          description = "oauth2-proxy for Firefly III";
-          after = ["network.target" "kanidm.service"];
-          wantedBy = ["multi-user.target"];
-          serviceConfig = {
-            DynamicUser = true;
-            LoadCredential = [
-              "client-secret:${config.sops.secrets."keys/firefly/oauth-client-secret".path}"
-              "cookie-secret:${config.sops.secrets."keys/firefly/cookie-secret".path}"
-            ];
-            ExecStart = ''
-              ${lib.getExe pkgs.oauth2-proxy} \
-                --http-address=127.0.0.1:4181 \
-                --provider=oidc \
-                --oidc-issuer-url=https://auth.lvdar.nl/oauth2/openid/firefly \
-                --client-id=firefly \
-                --client-secret-file=%d/client-secret \
-                --cookie-secret-file=%d/cookie-secret \
-                --redirect-url=https://${cfg.domain}/oauth2/callback \
-                --upstream=static://202 \
-                --email-domain=* \
-                --whitelist-domain=${cfg.domain} \
-                --set-xauthrequest \
-                --reverse-proxy \
-                --trusted-proxy-ip=127.0.0.1/32 \
-                --trusted-proxy-ip=::1/128 \
-                --code-challenge-method=S256 \
-                --skip-provider-button
-            '';
-            Restart = "on-failure";
-            # OIDC discovery at startup can race kanidm; see microbin.nix.
-            RestartSec = "10s";
-          };
-          unitConfig = {
-            StartLimitIntervalSec = "15min";
-            StartLimitBurst = 60;
-          };
-        };
+        systemd.services.oauth2-proxy-firefly = oauthProxy.unit;
 
         services.nginx.virtualHosts.${cfg.domain} = {
           listen = [
@@ -494,76 +438,40 @@ in {
             }
           ];
 
-          # Server-level so the PHP location (tryFiles target) is gated too.
           extraConfig = ''
             ${config.cosmos.services.netbird.client.proxyRealIp}
-            auth_request /oauth2/auth;
-            error_page 401 = @redirectToAuth2ProxyLogin;
+            ${oauthProxy.serverConfig}
             auth_request_set $auth_user $upstream_http_x_auth_request_user;
             auth_request_set $auth_email $upstream_http_x_auth_request_email;
-
-            proxy_set_header X-Forwarded-Proto https;
             absolute_redirect off;
           '';
 
           root = "${config.services.firefly-iii.package}/public";
-          locations = {
-            "/" = {
-              tryFiles = "$uri $uri/ /index.php?$query_string";
-              index = "index.php";
-              extraConfig = "sendfile off;";
-            };
+          locations =
+            oauthProxy.locations {}
+            // {
+              "/" = {
+                tryFiles = "$uri $uri/ /index.php?$query_string";
+                index = "index.php";
+                extraConfig = "sendfile off;";
+              };
 
-            "~ \\.php$" = phpLocation {
-              socket = config.services.phpfpm.pools.firefly-iii.socket;
-              extraConfig = ''
-                fastcgi_param REMOTE_USER $auth_user;
-                fastcgi_param REMOTE_USER_EMAIL $auth_email;
-              '';
-            };
+              "~ \\.php$" = phpLocation {
+                socket = config.services.phpfpm.pools.firefly-iii.socket;
+                extraConfig = ''
+                  fastcgi_param REMOTE_USER $auth_user;
+                  fastcgi_param REMOTE_USER_EMAIL $auth_email;
+                '';
+              };
 
-            # The REST API uses Bearer tokens, so it skips the gate; its own fastcgi location, since
-            # tryFiles would re-enter the gated "~ \.php$" location.
-            "/api/" = phpLocation {
-              socket = config.services.phpfpm.pools.firefly-iii.socket;
-              scriptFilename = "$document_root/index.php";
-              # The one path anonymous requests reach PHP by, and PHP parses multipart first (PHP2Shell).
-              # The API never takes multipart: attachment upload reads the raw body.
-              extraConfig = ''
-                auth_request off;
-                if ($http_content_type ~* "multipart/form-data") {
-                  return 403;
-                }
-              '';
+              # The REST API uses Bearer tokens, so it skips the gate; its own fastcgi location, since
+              # tryFiles would re-enter the gated "~ \.php$" location.
+              "/api/" = phpLocation {
+                socket = config.services.phpfpm.pools.firefly-iii.socket;
+                scriptFilename = "$document_root/index.php";
+                extraConfig = "auth_request off;";
+              };
             };
-
-            # Hand-written equivalent of oauth2-proxy-nginx.nix, for :4181.
-            "= /oauth2/auth" = {
-              proxyPass = "http://127.0.0.1:4181/oauth2/auth";
-              extraConfig = ''
-                auth_request off;
-                proxy_set_header X-Scheme https;
-                proxy_set_header Content-Length "";
-                proxy_pass_request_body off;
-              '';
-            };
-
-            "/oauth2/" = {
-              # No trailing slash: with one, /oauth2/start reaches
-              # oauth2-proxy as bare /start and is rejected.
-              proxyPass = "http://127.0.0.1:4181";
-              extraConfig = ''
-                auth_request off;
-                proxy_set_header X-Scheme https;
-                proxy_set_header X-Auth-Request-Redirect https://$host$request_uri;
-              '';
-            };
-
-            "@redirectToAuth2ProxyLogin" = {
-              return = "307 https://${cfg.domain}/oauth2/start?rd=https://$host$request_uri";
-              extraConfig = "auth_request off;";
-            };
-          };
         };
 
         cosmos.services.netbird.client.exposedPorts = [cfg.importerPort];

@@ -19,7 +19,7 @@ rec {
   };
 
   # The *arrs have API keys only, no login: this identity gate is their only auth.
-  # Takes the default port, not config (see services/netbird.nix).
+  # Takes the default port, not config: see docs/src/architecture.md#cross-host-data.
   gatedService = name: port: {
     netbird-service = {host, ...}: {
       ${name}.targets = [

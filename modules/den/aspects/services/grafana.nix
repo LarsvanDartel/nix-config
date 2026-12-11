@@ -4,7 +4,6 @@
   inputs,
   ...
 }: let
-  # Option default and netbird-service target (see services/netbird.nix).
   defaultPort = 3000;
 in {
   den.aspects.services.grafana = {
@@ -26,7 +25,6 @@ in {
     kanidm-provision = {config, ...}: let
       cfg = config.cosmos.services.grafana;
     in {
-      # Grafana authenticates against kanidm directly, not via netbird.
       groups = {
         grafana-users = {
           overwriteMembers = false;
@@ -66,7 +64,6 @@ in {
       loki = config.cosmos.services.loki;
       grafanaVersion = config.services.grafana.package.version;
 
-      # See _grafana/dashboards.nix: one JSON file per dashboard.
       dashboardDir = pkgs.linkFarm "grafana-dashboards" (
         lib.mapAttrsToList (name: d: {
           inherit name;
@@ -79,11 +76,6 @@ in {
         port = mkOption {
           type = port;
           default = defaultPort;
-          description = ''
-            Free here — but note 3003 and 3030 are not, and opencloud holds
-            most of 9091-9304, so this host is worth checking before claiming
-            a port.
-          '';
         };
 
         domain = mkOption {
@@ -132,17 +124,13 @@ in {
             server = {
               http_addr = "0.0.0.0";
               http_port = cfg.port;
-              inherit (cfg) domain;
               # Absolute and https: kanidm's strict redirect matching rejects
               # the callback otherwise.
               root_url = "https://${cfg.domain}";
             };
 
-            analytics = {
-              reporting_enabled = false;
-              # Only feeds the catalog's update badges, and logs every ~100 s.
-              check_for_plugin_updates = false;
-            };
+            # Only feeds the catalog's update badges, and logs every ~100 s.
+            analytics.check_for_plugin_updates = false;
 
             # Feeds only usage reporting (off) and the unscraped grafana_stat_*
             # gauges, and every run rebuilds the search indexes to count them.
@@ -204,7 +192,6 @@ in {
                 name = "Prometheus";
                 uid = "prometheus";
                 type = "prometheus";
-                access = "proxy";
                 url = "http://127.0.0.1:${toString prom.port}";
                 isDefault = true;
               }
@@ -212,7 +199,6 @@ in {
                 name = "Loki";
                 uid = "loki";
                 type = "loki";
-                access = "proxy";
                 url = "http://127.0.0.1:${toString loki.port}";
                 # Loki's drilldown-limits route 401s "no org id" unless the tenant is sent. A tenant name, not
                 # a secret: via $__file only because the module warns on inline secureJsonData.

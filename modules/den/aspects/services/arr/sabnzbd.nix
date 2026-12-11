@@ -1,7 +1,6 @@
 # services.arr.sabnzbd — the usenet client, confined to the VPN namespace.
 {den, ...}: let
   inherit (import ./_lib.nix) vpnVhost gatedService;
-  # Option default and netbird-service target (see services/netbird.nix).
   defaultUiPort = 6336;
 in {
   den.aspects.services.arr.sabnzbd = {
