@@ -20,6 +20,7 @@
   - [firefly-classify](notes/firefly-classify.md)
   - [gewis-minutes-watcher](notes/gewis-minutes-watcher.md)
   - [git-remote-tino](notes/git-remote-tino.md)
+  - [home.farmer-was-replaced](notes/home-farmer-was-replaced.md)
   - [kubernetes](notes/kubernetes.md)
   - [services.eduvpn](notes/services-eduvpn.md)
   - [services.fleet-dns](notes/services-fleet-dns.md)
