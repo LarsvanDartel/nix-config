@@ -121,7 +121,7 @@ spec:
               readOnly: false
             - mountPath: /usr/src/paperless/media
               name: media
-              readOnly: true
+              readOnly: false
       enableServiceLinks: false
       hostUsers: false
       securityContext:
@@ -138,4 +138,4 @@ spec:
             claimName: paperless-data-e49beb14
         - name: media
           persistentVolumeClaim:
-            claimName: paperless-media-747a2992
+            claimName: paperless-media-709b91f8

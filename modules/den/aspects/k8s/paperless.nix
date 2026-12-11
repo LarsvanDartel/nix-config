@@ -15,7 +15,11 @@
   port = 8000;
 
   testDir = "/tank/k8s-test/paperless";
-  mediaDir = "/tank/media/library/documents";
+  # Paperless refuses a read-only media root (its start-up check writes a test file), so test runs on a copy.
+  mediaDir =
+    if live
+    then "/tank/media/library/documents"
+    else "${testDir}/media";
   consumeDir =
     if live
     then "/tank/media/library/documents-inbox"
@@ -70,7 +74,6 @@ in {
               media = {
                 path = mediaDir;
                 mountPath = "/usr/src/paperless/media";
-                readOnly = !live;
               };
               consume = {
                 path = consumeDir;

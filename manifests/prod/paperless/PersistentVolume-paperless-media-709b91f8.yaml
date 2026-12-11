@@ -1,14 +1,14 @@
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: paperless-media-747a2992
+  name: paperless-media-709b91f8
 spec:
   accessModes:
     - ReadWriteOnce
   capacity:
     storage: 1Ti
   local:
-    path: /tank/media/library/documents
+    path: /tank/k8s-test/paperless/media
   nodeAffinity:
     required:
       nodeSelectorTerms:
