@@ -26,5 +26,6 @@
   - [services.minecraft](notes/services-minecraft.md)
   - [services.netbird-gewis](notes/services-netbird-gewis.md)
   - [services.netbird](notes/services-netbird.md)
+  - [services.stalwart](notes/services-stalwart.md)
   - [services.tangled](notes/services-tangled.md)
   - [services.waydroid](notes/services-waydroid.md)

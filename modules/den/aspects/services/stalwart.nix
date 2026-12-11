@@ -58,6 +58,10 @@ in {
       inherit (lib.types) port str listOf;
 
       cfg = config.cosmos.services.stalwart;
+      # RFC 8414 discovery URL: <origin>/.well-known/oauth-authorization-server<path>.
+      discoveryUrl = let
+        m = builtins.match "(https?://[^/]+)(/.*)" cfg.issuerUrl;
+      in "${builtins.elemAt m 0}/.well-known/oauth-authorization-server${builtins.elemAt m 1}";
       cred = name: {
         "@type" = "File";
         filePath = "/run/credentials/stalwart.service/${name}";
@@ -475,9 +479,19 @@ in {
         systemd.services.stalwart = {
           wants = ["acme-${cfg.hostname}.service"];
           after = ["acme-${cfg.hostname}.service"];
+          path = [pkgs.curl pkgs.coreutils];
+          serviceConfig.TimeoutStartSec = "15min";
           # Adds newer releases' permissions to the default role sets at each start; it never re-adds
           # a permission 1.0.0 already had and respects disabledPermissions.
           environment.STALWART_UPDATE_ROLE_PERMISSIONS = "true";
+          # Kanidm must answer discovery before stalwart starts: a lost boot race leaves the
+          # directory permanently unavailable (docs/src/notes/services-stalwart.md).
+          preStart = ''
+            for _ in $(seq 1 60); do
+              if curl -fsS -o /dev/null --max-time 5 "${discoveryUrl}"; then exit 0; fi
+              sleep 5
+            done
+          '';
         };
 
         # The reload validates the OIDC directory against kanidm over the mesh, up ~1.5 min after boot:
