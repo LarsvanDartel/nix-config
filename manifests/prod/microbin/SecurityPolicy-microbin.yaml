@@ -13,7 +13,7 @@ spec:
       authorizationEndpoint: https://auth.lvdar.nl/ui/oauth2
       issuer: https://auth.lvdar.nl/oauth2/openid/microbin
       tokenEndpoint: https://auth.lvdar.nl/oauth2/token
-    redirectURL: https://bin-k8s.lvdar.nl/oauth2/callback
+    redirectURL: https://bin.lvdar.nl/oauth2/callback
   targetRefs:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute

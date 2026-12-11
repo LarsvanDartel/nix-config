@@ -5,7 +5,7 @@ metadata:
   namespace: microbin
 spec:
   hostnames:
-    - bin-k8s.lvdar.nl
+    - bin.lvdar.nl
   parentRefs:
     - name: edge
       namespace: envoy-gateway-system

@@ -36,7 +36,7 @@ spec:
             - name: MICROBIN_PORT
               value: "8080"
             - name: MICROBIN_PUBLIC_PATH
-              value: https://bin-k8s.lvdar.nl
+              value: https://bin.lvdar.nl
             - name: MICROBIN_QR
               value: "true"
           envFrom:
@@ -61,4 +61,4 @@ spec:
       volumes:
         - name: data
           persistentVolumeClaim:
-            claimName: microbin-data-49e6f4bf
+            claimName: microbin-data-8035f44d

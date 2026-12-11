@@ -78,7 +78,6 @@ in {
       services.contest-desktop
       services.jellyfin
       services.kavita
-      services.microbin
       k8s.microbin
       services.paperless
       services.immich

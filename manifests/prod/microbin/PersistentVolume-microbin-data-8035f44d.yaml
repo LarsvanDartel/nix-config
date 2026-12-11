@@ -1,14 +1,14 @@
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: microbin-data-49e6f4bf
+  name: microbin-data-8035f44d
 spec:
   accessModes:
     - ReadWriteOnce
   capacity:
     storage: 1Ti
   local:
-    path: /tank/k8s-test/microbin/data
+    path: /persist/var/lib/microbin/microbin_data
   nodeAffinity:
     required:
       nodeSelectorTerms:

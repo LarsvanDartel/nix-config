@@ -44,7 +44,7 @@
     ++ optional (groupsClaim != null) "--oidc-groups-claim=${groupsClaim}"
     ++ map (domain: "--whitelist-domain=${domain}") domains;
 in {
-  # Hand-rolled: services.oauth2-proxy is a singleton (microbin.nix's).
+  # Hand-rolled: services.oauth2-proxy is a singleton, so one unit per app needs its own.
   unit = {
     inherit description;
     after = ["network.target" "kanidm.service"];
@@ -57,7 +57,7 @@ in {
       ];
       ExecStart = lib.concatStringsSep " \\\n  " ([(lib.getExe pkgs.oauth2-proxy)] ++ flags);
       Restart = "on-failure";
-      # OIDC discovery at startup can race kanidm; see microbin.nix.
+      # OIDC discovery runs once at startup against the public issuer and can race kanidm early in boot.
       RestartSec = "10s";
     };
     unitConfig = {
