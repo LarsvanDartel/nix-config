@@ -45,6 +45,8 @@ spec:
               value: "true"
             - name: PORT
               value: "3080"
+            - name: SCHEDULES_SINGLE_PROCESS
+              value: "true"
             - name: TRUST_PROXY
               value: "1"
           envFrom:

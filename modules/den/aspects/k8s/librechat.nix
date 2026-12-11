@@ -130,6 +130,9 @@ in {
               OPENID_CALLBACK_URL = "/oauth/openid/callback";
               OPENID_USE_PKCE = "true";
 
+              # One replica, Recreate: asserts it so the scheduler arms (else schedule writes 503).
+              SCHEDULES_SINGLE_PROCESS = "true";
+
               # Envoy is the one trusted hop; the visitor address comes from its X-Forwarded-For.
               TRUST_PROXY = "1";
             };
