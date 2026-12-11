@@ -127,7 +127,6 @@ in {
       services.restic
       services.tangled
       services.tangled.spindle
-      services.pds
       k8s.pds
       services.minecraft
       services.minecraft.control

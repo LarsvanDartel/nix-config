@@ -5,7 +5,7 @@ metadata:
   namespace: pds
 spec:
   hostnames:
-    - pds-k8s.lvdar.nl
+    - pds.lvdar.nl
   parentRefs:
     - name: edge
       namespace: envoy-gateway-system

@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: pds-data-67c172d1
+  name: pds-data-efbc2e4a
   namespace: pds
 spec:
   accessModes:
@@ -10,4 +10,4 @@ spec:
     requests:
       storage: 1Ti
   storageClassName: static
-  volumeName: pds-data-67c172d1
+  volumeName: pds-data-efbc2e4a

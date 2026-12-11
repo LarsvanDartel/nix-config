@@ -68,4 +68,4 @@ spec:
       volumes:
         - name: data
           persistentVolumeClaim:
-            claimName: pds-data-67c172d1
+            claimName: pds-data-efbc2e4a
