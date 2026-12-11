@@ -1,4 +1,4 @@
-# home.taskwarrior — taskwarrior and taskwarrior-tui, synced to services.taskchampion
+# home.taskwarrior — taskwarrior and taskwarrior-tui, synced to k8s.taskchampion
 {inputs, ...}: {
   den.aspects.home.taskwarrior = {
     # taskrc can only `include` a secret, not read one, so this nixos half renders the sync
@@ -23,7 +23,7 @@
           description = ''
             The taskchampion-sync-server to replicate against, or null to keep
             taskwarrior local. Plain http and a mesh name: the server is
-            mesh-only (services/taskchampion.nix), and what protects the tasks
+            on a mesh NodePort (k8s/taskchampion.nix), and what protects the tasks
             is the client-side encryption rather than the transport.
           '';
         };

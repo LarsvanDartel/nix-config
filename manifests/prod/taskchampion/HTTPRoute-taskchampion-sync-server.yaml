@@ -12,7 +12,7 @@ metadata:
   namespace: taskchampion
 spec:
   hostnames:
-    - task-k8s.lvdar.nl
+    - task.lvdar.nl
   parentRefs:
     - name: edge
       namespace: envoy-gateway-system

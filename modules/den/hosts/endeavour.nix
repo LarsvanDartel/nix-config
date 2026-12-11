@@ -129,7 +129,6 @@ in {
       services.minecraft.control
       services.minecraft.packs
       services.librechat
-      services.taskchampion
       k8s.taskchampion
       services.vaultwarden
       services.domjudge

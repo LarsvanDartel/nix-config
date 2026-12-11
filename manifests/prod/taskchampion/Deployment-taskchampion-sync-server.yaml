@@ -82,4 +82,4 @@ spec:
       volumes:
         - name: data
           persistentVolumeClaim:
-            claimName: taskchampion-data-f68b78c2
+            claimName: taskchampion-data-dd37a4c0

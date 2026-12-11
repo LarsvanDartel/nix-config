@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: taskchampion-data-f68b78c2
+  name: taskchampion-data-dd37a4c0
   namespace: taskchampion
 spec:
   accessModes:
@@ -10,4 +10,4 @@ spec:
     requests:
       storage: 1Ti
   storageClassName: static
-  volumeName: taskchampion-data-f68b78c2
+  volumeName: taskchampion-data-dd37a4c0

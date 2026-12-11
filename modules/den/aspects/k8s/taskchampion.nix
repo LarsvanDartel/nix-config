@@ -1,6 +1,6 @@
 # k8s.taskchampion — the Taskwarrior 3 sync server (upstream chart), on endeavour's k3s.
 {den, ...}: let
-  stage = "test";
+  stage = "live";
 
   edge = import ./_edge.nix;
   charts = import ./_nixidy/charts.nix;
@@ -15,7 +15,14 @@ in {
   den.aspects.k8s.taskchampion = {
     includes = [den.aspects.services.k3s];
 
-    netbird-service = edge.testService "task";
+    # Ungated: TaskChampion clients can't follow a redirect. The client id
+    # (sops) is the allow-list; replicas encrypt client-side.
+    netbird-service = {host, ...}: {
+      task = {
+        bearerAuth.enable = false;
+        targets = edge.targets {inherit host;};
+      };
+    };
 
     nixos.cosmos.k8s = {
       # TaskChampion's only authentication; one id (the chart takes a comma-separated list).
@@ -55,6 +62,12 @@ in {
 
         resources = lib.recursiveUpdate data.resources {
           deployments.taskchampion-sync-server.spec.template.spec.hostUsers = false;
+          # The old port over the mesh, which voyager's taskwarrior syncs against (hosts/voyager.nix).
+          services.taskchampion-sync-server.spec = {
+            type = lib.mkForce "NodePort";
+            externalTrafficPolicy = "Local";
+            ports.http.nodePort = 10222;
+          };
         };
       };
     };

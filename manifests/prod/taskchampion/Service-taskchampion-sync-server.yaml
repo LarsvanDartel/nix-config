@@ -11,12 +11,14 @@ metadata:
   name: taskchampion-sync-server
   namespace: taskchampion
 spec:
+  externalTrafficPolicy: Local
   ports:
     - name: http
+      nodePort: 10222
       port: 8080
       protocol: TCP
       targetPort: 8080
   selector:
     app.kubernetes.io/instance: taskchampion-sync-server
     app.kubernetes.io/name: taskchampion-sync-server
-  type: ClusterIP
+  type: NodePort
