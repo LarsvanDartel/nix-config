@@ -34,7 +34,7 @@ in {
 
       applications.pds = {
         templates.webApp.pds = {
-          image = "ghcr.io/bluesky-social/pds:0.4.5069";
+          image = "ghcr.io/bluesky-social/pds:0.4.600";
           inherit port;
           hostnames = [domain];
           runAs = {inherit uid gid;};

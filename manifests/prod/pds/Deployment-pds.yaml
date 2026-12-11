@@ -48,7 +48,7 @@ spec:
           envFrom:
             - secretRef:
                 name: pds
-          image: ghcr.io/bluesky-social/pds:0.4.5069
+          image: ghcr.io/bluesky-social/pds:0.4.600
           name: pds
           ports:
             - containerPort: 3000
