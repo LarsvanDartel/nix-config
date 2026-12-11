@@ -1,6 +1,6 @@
 # k8s.paperless — document archive with OCR, login through kanidm, on endeavour's k3s.
 {den, ...}: let
-  stage = "test";
+  stage = "live";
   live = stage == "live";
 
   edge = import ./_edge.nix;
@@ -33,11 +33,29 @@ in {
   den.aspects.k8s.paperless = {
     includes = [den.aspects.services.k3s];
 
-    netbird-service = edge.testService "paperless";
+    # Own OIDC.
+    netbird-service = {host, ...}: {
+      paperless = {
+        bearerAuth.enable = false;
+        targets = edge.targets {inherit host;};
+      };
+    };
 
-    kanidm-provision = edge.testOrigin {
-      client = "paperless";
-      urls = ["https://${domain}/accounts/oidc/kanidm/login/callback/"];
+    kanidm-provision = {
+      groups.paperless-users = {
+        overwriteMembers = false;
+        members = ["lvdar"];
+      };
+
+      oauth2.paperless = {
+        displayName = "Paperless";
+        basicSecret = "keys/paperless/oauth-client-secret";
+        # Must match PAPERLESS_SOCIALACCOUNT_PROVIDERS' provider_id ("kanidm").
+        originUrl = ["https://${domain}/accounts/oidc/kanidm/login/callback/"];
+        originLanding = "https://${domain}";
+        scopeMaps.paperless-users = ["openid" "profile" "email"];
+        preferShortUsername = true;
+      };
     };
 
     nixos = {lib, ...}: {

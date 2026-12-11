@@ -99,7 +99,7 @@ spec:
             - name: PAPERLESS_TRUSTED_PROXIES
               value: 10.42.0.0/16
             - name: PAPERLESS_URL
-              value: https://paperless-k8s.lvdar.nl
+              value: https://paperless.lvdar.nl
             - name: USERMAP_GID
               value: "987"
             - name: USERMAP_UID
@@ -132,10 +132,10 @@ spec:
       volumes:
         - name: consume
           persistentVolumeClaim:
-            claimName: paperless-consume-a7b4f9de
+            claimName: paperless-consume-d2e52c7c
         - name: data
           persistentVolumeClaim:
-            claimName: paperless-data-e49beb14
+            claimName: paperless-data-78574fd1
         - name: media
           persistentVolumeClaim:
-            claimName: paperless-media-709b91f8
+            claimName: paperless-media-747a2992

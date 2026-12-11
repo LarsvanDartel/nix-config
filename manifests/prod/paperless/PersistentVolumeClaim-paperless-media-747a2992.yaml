@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: paperless-consume-a7b4f9de
+  name: paperless-media-747a2992
   namespace: paperless
 spec:
   accessModes:
@@ -10,4 +10,4 @@ spec:
     requests:
       storage: 1Ti
   storageClassName: static
-  volumeName: paperless-consume-a7b4f9de
+  volumeName: paperless-media-747a2992

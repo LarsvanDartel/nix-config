@@ -79,7 +79,6 @@ in {
       services.jellyfin
       services.kavita
       k8s.microbin
-      services.paperless
       k8s.paperless
       k8s.immich
       services.firefly
@@ -380,7 +379,6 @@ in {
           vaapiDevice = config.cosmos.hardware.arcRenderNode;
         };
 
-        paperless.ai.enable = true;
         # Runs are CPU-bound: 24 files a night, two at a time.
         transcode = {
           dryRun = false;
