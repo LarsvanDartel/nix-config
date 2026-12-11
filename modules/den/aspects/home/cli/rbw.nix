@@ -1,4 +1,4 @@
-# home.rbw — Bitwarden CLI against the vaultwarden on endeavour (services/vaultwarden.nix)
+# home.rbw — Bitwarden CLI against the vaultwarden on endeavour (k8s/vaultwarden.nix)
 {den, ...}: {
   den.aspects.home.rbw = {
     # gnome-keyring's prompter is what makes pinentry-gnome3 work outside GNOME.

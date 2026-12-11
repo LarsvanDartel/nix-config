@@ -135,7 +135,6 @@ in {
       services.librechat
       k8s.librechat
       k8s.taskchampion
-      services.vaultwarden
       k8s.vaultwarden
       services.domjudge
       services.domjudge.sso

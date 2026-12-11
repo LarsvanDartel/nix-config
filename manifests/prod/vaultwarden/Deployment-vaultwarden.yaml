@@ -18,7 +18,7 @@ spec:
       containers:
         - env:
             - name: DOMAIN
-              value: https://vault-k8s.lvdar.nl
+              value: https://vault.lvdar.nl
             - name: ROCKET_PORT
               value: "8222"
             - name: SIGNUPS_ALLOWED
@@ -66,4 +66,4 @@ spec:
       volumes:
         - name: data
           persistentVolumeClaim:
-            claimName: vaultwarden-data-ec5f204a
+            claimName: vaultwarden-data-4914b4af

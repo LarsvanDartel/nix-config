@@ -1,6 +1,6 @@
 # k8s.vaultwarden — Bitwarden-compatible password vault, login only through kanidm SSO, on endeavour's k3s.
 {den, ...}: let
-  stage = "test";
+  stage = "live";
   live = stage == "live";
 
   edge = import ./_edge.nix;
@@ -18,11 +18,31 @@ in {
   den.aspects.k8s.vaultwarden = {
     includes = [den.aspects.services.k3s];
 
-    netbird-service = edge.testService "vault";
+    # Bitwarden clients authenticate to the API themselves and can't
+    # follow the gate's redirect; kanidm SSO is the login.
+    netbird-service = {host, ...}: {
+      vault = {
+        bearerAuth.enable = false;
+        targets = edge.targets {inherit host;};
+      };
+    };
 
-    kanidm-provision = edge.testOrigin {
-      client = "vaultwarden";
-      urls = ["https://${domain}/identity/connect/oidc-signin"];
+    kanidm-provision = {
+      # The only signup gate (SSO_ONLY below).
+      groups.vaultwarden-users = {
+        overwriteMembers = false;
+        members = ["lvdar"];
+      };
+      oauth2.vaultwarden = {
+        displayName = "Vaultwarden";
+        # Bitwarden clients go through vaultwarden's own callback, so this is
+        # the only redirect kanidm ever sees.
+        originUrl = ["https://${domain}/identity/connect/oidc-signin"];
+        originLanding = "https://${domain}";
+        basicSecret = "keys/vaultwarden/oauth-client-secret";
+        preferShortUsername = true;
+        scopeMaps.vaultwarden-users = ["openid" "profile" "email"];
+      };
     };
 
     nixos = {

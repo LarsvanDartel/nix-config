@@ -5,7 +5,7 @@ metadata:
   namespace: vaultwarden
 spec:
   hostnames:
-    - vault-k8s.lvdar.nl
+    - vault.lvdar.nl
   parentRefs:
     - name: edge
       namespace: envoy-gateway-system
