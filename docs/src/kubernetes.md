@@ -83,7 +83,7 @@ cosmos.k8s.secrets.<ns>.<secret>.data.<k8sKey> = {
 };
 ```
 
-`services.k3s` turns each into a sops secret `k8s/<ns>/<secret>/<k8sKey>` and a sops template holding a `List` of the Namespace and the Secret, linked into k3s's auto-deploy manifests. k3s applies it and re-applies it when the value changes, before Argo creates the namespace. OAuth client secrets stay in sops because kanidm on the host reads the same value. CNPG generates every database credential (`<app>-db-app`) and Envoy its OIDC cookie keys.
+`services.k3s` turns each into a sops secret `k8s/<ns>/<secret>/<k8sKey>` and a sops template holding a `List` of the Namespace and the Secret, rendered by sops-nix straight into k3s's auto-deploy directory (`cosmos.k8s.manifestDir`). k3s applies it before Argo creates the namespace, and re-applies it after a deploy that changes the value: it re-reads a manifest only when the file's own mtime moves, which sops-nix's fresh link on every activation provides (a link that never changes, such as `services.k3s.manifests`, is never re-read). A pod reads a changed Secret only after `k3s kubectl -n <ns> rollout restart deploy/<app>`. OAuth client secrets stay in sops because kanidm on the host reads the same value. CNPG generates every database credential (`<app>-db-app`) and Envoy its OIDC cookie keys.
 
 Removing a Secret's declaration makes k3s delete what it applied, the Namespace included: retire an app's Secret only together with the app.
 

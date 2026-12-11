@@ -88,6 +88,16 @@ in {
           description = "Kubernetes Secrets by namespace and name, rendered from sops into k3s's auto-deploy manifests.";
         };
 
+        manifestDir = mkOption {
+          type = str;
+          readOnly = true;
+          default = "/var/lib/rancher/k3s/server/manifests";
+          description = ''
+            k3s's auto-deploy directory. Secret manifests are rendered here by sops-nix, which replaces
+            the link on every activation: k3s re-reads a manifest only when the link's own mtime moves.
+          '';
+        };
+
         nodeAddress = mkOption {
           type = str;
           description = "The node's mesh address: helper NodePorts and the host services pods push to.";
@@ -113,37 +123,32 @@ in {
             "--disable-network-policy"
           ];
 
-          # k3s applies these itself, so the Secrets exist before Argo creates their namespaces.
-          manifests =
-            eachSecret (ns: name: _: {
-              "secret-${ns}-${name}".source = config.sops.templates."k8s-${ns}-${name}.json".path;
-            })
-            // {
-              argocd-root.content = {
-                apiVersion = "argoproj.io/v1alpha1";
-                kind = "Application";
-                metadata = {
-                  name = "apps";
+          manifests = {
+            argocd-root.content = {
+              apiVersion = "argoproj.io/v1alpha1";
+              kind = "Application";
+              metadata = {
+                name = "apps";
+                namespace = "argocd";
+              };
+              spec = {
+                project = "default";
+                source = {
+                  repoURL = target.repository;
+                  targetRevision = target.branch;
+                  path = "${target.rootPath}/apps";
+                };
+                destination = {
+                  server = "https://kubernetes.default.svc";
                   namespace = "argocd";
                 };
-                spec = {
-                  project = "default";
-                  source = {
-                    repoURL = target.repository;
-                    targetRevision = target.branch;
-                    path = "${target.rootPath}/apps";
-                  };
-                  destination = {
-                    server = "https://kubernetes.default.svc";
-                    namespace = "argocd";
-                  };
-                  syncPolicy.automated = {
-                    prune = true;
-                    selfHeal = true;
-                  };
+                syncPolicy.automated = {
+                  prune = true;
+                  selfHeal = true;
                 };
               };
             };
+          };
 
           autoDeployCharts.argo-cd = {
             repo = "https://argoproj.github.io/argo-helm";
@@ -250,26 +255,29 @@ in {
 
           # The Namespace lets k3s apply the Secret before Argo syncs the application.
           templates = eachSecret (ns: name: secret: {
-            "k8s-${ns}-${name}.json".content = builtins.toJSON {
-              apiVersion = "v1";
-              kind = "List";
-              items = [
-                {
-                  apiVersion = "v1";
-                  kind = "Namespace";
-                  metadata.name = ns;
-                }
-                {
-                  apiVersion = "v1";
-                  kind = "Secret";
-                  metadata = {
-                    inherit name;
-                    namespace = ns;
-                  };
-                  inherit (secret) type;
-                  stringData = mapAttrs (k: _: config.sops.placeholder.${secretKey ns name k}) secret.data;
-                }
-              ];
+            "k8s-${ns}-${name}.json" = {
+              path = "${cfg.manifestDir}/secret-${ns}-${name}.yaml";
+              content = builtins.toJSON {
+                apiVersion = "v1";
+                kind = "List";
+                items = [
+                  {
+                    apiVersion = "v1";
+                    kind = "Namespace";
+                    metadata.name = ns;
+                  }
+                  {
+                    apiVersion = "v1";
+                    kind = "Secret";
+                    metadata = {
+                      inherit name;
+                      namespace = ns;
+                    };
+                    inherit (secret) type;
+                    stringData = mapAttrs (k: _: config.sops.placeholder.${secretKey ns name k}) secret.data;
+                  }
+                ];
+              };
             };
           });
         };

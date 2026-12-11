@@ -92,40 +92,43 @@ in {
       sops = {
         secrets.${secret}.key = "keys/immich/oauth-client-secret";
 
-        templates."k8s-immich-immich-config.json".content = builtins.toJSON {
-          apiVersion = "v1";
-          kind = "List";
-          items = [
-            {
-              apiVersion = "v1";
-              kind = "Namespace";
-              metadata.name = "immich";
-            }
-            {
-              apiVersion = "v1";
-              kind = "Secret";
-              metadata = {
-                name = "immich-config";
-                namespace = "immich";
-              };
-              # The chart mounts it as /config/immich-config.yaml; JSON is YAML.
-              stringData."immich-config.yaml" = builtins.toJSON {
-                newVersionCheck.enabled = false;
-                server.externalDomain = "https://${domain}";
-                oauth = {
-                  enabled = true;
-                  autoLaunch = true;
-                  buttonText = "Login with Kanidm";
-                  clientId = "immich";
-                  clientSecret = config.sops.placeholder.${secret};
-                  issuerUrl = "https://auth.lvdar.nl/oauth2/openid/immich";
-                  roleClaim = "immich_groups";
-                  signingAlgorithm = "ES256";
+        templates."k8s-immich-immich-config.json" = {
+          path = "${config.cosmos.k8s.manifestDir}/secret-immich-immich-config.yaml";
+          content = builtins.toJSON {
+            apiVersion = "v1";
+            kind = "List";
+            items = [
+              {
+                apiVersion = "v1";
+                kind = "Namespace";
+                metadata.name = "immich";
+              }
+              {
+                apiVersion = "v1";
+                kind = "Secret";
+                metadata = {
+                  name = "immich-config";
+                  namespace = "immich";
                 };
-                passwordLogin.enabled = false;
-              };
-            }
-          ];
+                # The chart mounts it as /config/immich-config.yaml; JSON is YAML.
+                stringData."immich-config.yaml" = builtins.toJSON {
+                  newVersionCheck.enabled = false;
+                  server.externalDomain = "https://${domain}";
+                  oauth = {
+                    enabled = true;
+                    autoLaunch = true;
+                    buttonText = "Login with Kanidm";
+                    clientId = "immich";
+                    clientSecret = config.sops.placeholder.${secret};
+                    issuerUrl = "https://auth.lvdar.nl/oauth2/openid/immich";
+                    roleClaim = "immich_groups";
+                    signingAlgorithm = "ES256";
+                  };
+                  passwordLogin.enabled = false;
+                };
+              }
+            ];
+          };
         };
       };
 
@@ -136,9 +139,6 @@ in {
           group = "media";
         };
       };
-
-      # k3s applies it itself, so the Secret exists before Argo creates the namespace.
-      services.k3s.manifests.secret-immich-immich-config.source = config.sops.templates."k8s-immich-immich-config.json".path;
 
       cosmos.k8s.applications.immich = {lib, ...}: {
         helm.releases.immich = {
