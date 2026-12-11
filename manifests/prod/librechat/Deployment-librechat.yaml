@@ -71,6 +71,7 @@ spec:
             - mountPath: /etc/librechat
               name: config
               readOnly: true
+      enableServiceLinks: false
       hostUsers: false
       securityContext:
         runAsGroup: 948

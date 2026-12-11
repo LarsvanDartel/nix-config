@@ -55,6 +55,7 @@ spec:
             - mountPath: /data
               name: data
               readOnly: false
+      enableServiceLinks: false
       hostUsers: false
       priorityClassName: critical-apps
       securityContext:

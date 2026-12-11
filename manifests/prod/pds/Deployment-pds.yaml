@@ -37,6 +37,8 @@ spec:
               value: pds.lvdar.nl
             - name: PDS_INVITE_REQUIRED
               value: "true"
+            - name: PDS_PORT
+              value: "3000"
             - name: PDS_RATE_LIMITS_ENABLED
               value: "true"
             - name: PDS_REPORT_SERVICE_DID
@@ -55,6 +57,7 @@ spec:
             - mountPath: /pds
               name: data
               readOnly: false
+      enableServiceLinks: false
       hostUsers: false
       priorityClassName: critical-apps
       securityContext:

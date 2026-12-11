@@ -25,6 +25,7 @@ spec:
             - containerPort: 8191
               name: http
           volumeMounts: []
+      enableServiceLinks: false
       hostUsers: false
       securityContext:
         seccompProfile:

@@ -46,6 +46,7 @@ spec:
             - mountPath: /var/lib/suwayomi-downloads
               name: downloads
               readOnly: false
+      enableServiceLinks: false
       hostUsers: false
       securityContext:
         runAsGroup: 970

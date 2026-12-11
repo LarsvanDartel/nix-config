@@ -142,6 +142,9 @@ in {
               metadata.labels = labels;
               spec = {
                 inherit (cfg) hostUsers;
+                # Service links inject `<SERVICE>_PORT=tcp://…`, which collides with apps' own
+                # settings (pds reads PDS_PORT); every app reaches services by DNS.
+                enableServiceLinks = false;
                 securityContext =
                   {seccompProfile.type = "RuntimeDefault";}
                   // optionalAttrs (cfg.runAs != null) {

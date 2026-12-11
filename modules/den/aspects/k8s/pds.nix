@@ -49,6 +49,7 @@ in {
           # The installer's defaults, as services.bluesky-pds sets them.
           env = {
             PDS_HOSTNAME = hostname;
+            PDS_PORT = toString port;
             PDS_DATA_DIRECTORY = "/pds";
             PDS_BLOBSTORE_DISK_LOCATION = "/pds/blocks";
             PDS_BLOB_UPLOAD_LIMIT = "314572800";
