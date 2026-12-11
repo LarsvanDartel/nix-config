@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: suwayomi-data-6aa339a3
+  namespace: suwayomi
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Ti
+  storageClassName: static
+  volumeName: suwayomi-data-6aa339a3

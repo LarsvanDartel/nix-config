@@ -1,0 +1,206 @@
+# k8s.librechat — LibreChat at chat.lvdar.nl on OpenRouter with a standalone MongoDB, login through kanidm, on endeavour's k3s.
+{den, ...}: let
+  stage = "test";
+  live = stage == "live";
+
+  edge = import ./_edge.nix;
+  static = import ./_nixidy/static-volume.nix;
+  domain =
+    if live
+    then "chat.lvdar.nl"
+    else edge.testDomain "chat";
+
+  # The owners of the data on the host; pinned once the NixOS services are gone.
+  librechat = {
+    uid = 949;
+    gid = 948;
+  };
+  mongodb = {
+    uid = 948;
+    gid = 947;
+  };
+
+  port = 3080;
+  dataDir = "/persist/var/lib/librechat";
+  testDir = "/tank/k8s-test/librechat";
+  hostPath = vol:
+    if live
+    then "${dataDir}/${vol}"
+    else "${testDir}/${vol}";
+
+  mongoVolume = static.mk "librechat" "mongodb" (
+    if live
+    then "/persist/var/db/mongodb"
+    else "${testDir}/mongodb"
+  );
+
+  mongoLabels."app.kubernetes.io/name" = "mongodb";
+in {
+  den.aspects.k8s.librechat = {
+    includes = [den.aspects.services.k3s];
+
+    netbird-service = edge.testService "chat";
+
+    kanidm-provision = edge.testOrigin {
+      client = "librechat";
+      urls = ["https://${domain}/oauth/openid/callback"];
+    };
+
+    nixos = {lib, ...}: {
+      cosmos.k8s = {
+        secrets.librechat.librechat.data = {
+          CREDS_KEY.key = "keys/librechat/creds-key";
+          CREDS_IV.key = "keys/librechat/creds-iv";
+          JWT_SECRET.key = "keys/librechat/jwt-secret";
+          JWT_REFRESH_SECRET.key = "keys/librechat/jwt-refresh-secret";
+          OPENID_SESSION_SECRET.key = "keys/librechat/session-secret";
+          # Shared with kanidm's host (services/kanidm.nix), hence hosts/common.
+          OPENID_CLIENT_SECRET = {
+            key = "keys/librechat/oauth-client-secret";
+            file = "common";
+          };
+          OPENROUTER_KEY.key = "keys/openrouter/api-key";
+        };
+
+        applications.librechat = {
+          templates.webApp.librechat = {
+            image = "ghcr.io/librechat-ai/librechat:v0.8.9";
+            inherit port;
+            hostnames = [domain];
+            runAs = librechat;
+            envFrom = ["librechat"];
+            volumes = {
+              data = {
+                path = hostPath "data";
+                mountPath = "/app/data";
+              };
+              logs = {
+                path = hostPath "logs";
+                mountPath = "/app/logs";
+              };
+              uploads = {
+                path = hostPath "uploads";
+                mountPath = "/app/uploads";
+              };
+              images = {
+                path = hostPath "images";
+                mountPath = "/app/client/public/images";
+              };
+            };
+            env = {
+              PORT = toString port;
+              LIBRECHAT_LOG_DIR = "/app/logs";
+              CONFIG_PATH = "/etc/librechat/librechat.yaml";
+
+              # No database in the URI, so the data lives in mongo's default `test` database.
+              MONGO_URI = "mongodb://mongodb.librechat.svc:27017/test";
+
+              DOMAIN_SERVER = "https://${domain}";
+              DOMAIN_CLIENT = "https://${domain}";
+
+              # Only kills email signup; OIDC logins still auto-provision.
+              ALLOW_REGISTRATION = "false";
+              ALLOW_SOCIAL_LOGIN = "true";
+
+              OPENID_CLIENT_ID = "librechat";
+              OPENID_ISSUER = "https://auth.lvdar.nl/oauth2/openid/librechat";
+              OPENID_SCOPE = "openid profile email";
+              OPENID_BUTTON_LABEL = "kanidm";
+
+              # No code default: unset yields redirect_uri ".../${domain}undefined".
+              # Must match the kanidm originUrl exactly.
+              OPENID_CALLBACK_URL = "/oauth/openid/callback";
+              OPENID_USE_PKCE = "true";
+
+              # Envoy is the one trusted hop; the visitor address comes from its X-Forwarded-For.
+              TRUST_PROXY = "1";
+            };
+          };
+
+          resources = lib.mkMerge [
+            mongoVolume.resources
+            {
+              configMaps.librechat-config.data."librechat.yaml" = builtins.toJSON {
+                version = "1.2.1";
+                endpoints.custom = [
+                  {
+                    name = "OpenRouter";
+                    apiKey = "\${OPENROUTER_KEY}";
+                    baseURL = "https://openrouter.ai/api/v1";
+                    models = {
+                      default = ["meta-llama/llama-3-70b-instruct"];
+                      fetch = true;
+                    };
+                  }
+                ];
+              };
+
+              deployments.librechat.spec.template.spec = {
+                containers.librechat.volumeMounts."/etc/librechat" = {
+                  name = "config";
+                  readOnly = true;
+                };
+                volumes.config.configMap.name = "librechat-config";
+              };
+
+              # Standalone and unauthenticated, as on the host; held on 7.0, the data's FCV:
+              # majors upgrade one at a time.
+              deployments.mongodb.spec = {
+                replicas = 1;
+                strategy.type = "Recreate";
+                selector.matchLabels = mongoLabels;
+                template = {
+                  metadata.labels = mongoLabels;
+                  spec = {
+                    hostUsers = false;
+                    securityContext = {
+                      runAsUser = mongodb.uid;
+                      runAsGroup = mongodb.gid;
+                      seccompProfile.type = "RuntimeDefault";
+                    };
+                    containers.mongodb = {
+                      image = "docker.io/library/mongo:7.0.50";
+                      args = ["--bind_ip_all"];
+                      ports.mongodb.containerPort = 27017;
+                      volumeMounts."/data/db".name = "data";
+                    };
+                    volumes.data.persistentVolumeClaim.claimName = mongoVolume.claim;
+                  };
+                };
+              };
+
+              services.mongodb.spec = {
+                selector = mongoLabels;
+                ports.mongodb = {
+                  port = 27017;
+                  targetPort = 27017;
+                };
+              };
+            }
+          ];
+        };
+      };
+
+      users = lib.mkIf live {
+        users.librechat = {
+          isSystemUser = true;
+          inherit (librechat) uid;
+          group = "librechat";
+        };
+        groups.librechat.gid = librechat.gid;
+        users.mongodb = {
+          isSystemUser = true;
+          inherit (mongodb) uid;
+          group = "mongodb";
+        };
+        groups.mongodb.gid = mongodb.gid;
+      };
+
+      # The image's upload and image directories; the NixOS service never had them.
+      systemd.tmpfiles.rules = lib.mkIf live [
+        "d ${dataDir}/uploads 0750 ${toString librechat.uid} ${toString librechat.gid} -"
+        "d ${dataDir}/images 0750 ${toString librechat.uid} ${toString librechat.gid} -"
+      ];
+    };
+  };
+}

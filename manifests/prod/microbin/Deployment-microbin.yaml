@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: microbin
+  namespace: microbin
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: microbin
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: microbin
+    spec:
+      containers:
+        - env:
+            - name: MICROBIN_ADMIN_USERNAME
+              value: lvdar
+            - name: MICROBIN_DISABLE_UPDATE_CHECKING
+              value: "true"
+            - name: MICROBIN_ENABLE_BURN_AFTER
+              value: "true"
+            - name: MICROBIN_ENCRYPTION_CLIENT_SIDE
+              value: "true"
+            - name: MICROBIN_HASH_IDS
+              value: "true"
+            - name: MICROBIN_HIGHLIGHTSYNTAX
+              value: "true"
+            - name: MICROBIN_LIST_SERVER
+              value: "false"
+            - name: MICROBIN_MAX_FILE_SIZE_UNENCRYPTED_MB
+              value: "256"
+            - name: MICROBIN_PORT
+              value: "8080"
+            - name: MICROBIN_PUBLIC_PATH
+              value: https://bin-k8s.lvdar.nl
+            - name: MICROBIN_QR
+              value: "true"
+          envFrom:
+            - secretRef:
+                name: microbin
+          image: danielszabo99/microbin:2.1.4
+          name: microbin
+          ports:
+            - containerPort: 8080
+              name: http
+          volumeMounts:
+            - mountPath: /app/microbin_data
+              name: data
+              readOnly: false
+      hostUsers: false
+      securityContext:
+        runAsGroup: 955
+        runAsUser: 956
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: microbin-data-49e6f4bf

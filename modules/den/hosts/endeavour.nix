@@ -79,6 +79,7 @@ in {
       services.jellyfin
       services.kavita
       services.microbin
+      k8s.microbin
       services.paperless
       services.immich
       services.firefly
@@ -88,7 +89,9 @@ in {
       # The knot is here: exports main's head for the behind-main alert.
       services.deploy-drift
       services.suwayomi
+      k8s.suwayomi
       services.flaresolverr
+      k8s.flaresolverr
       services.ddns
       services.crowdsec.remote
       services.opencloud
@@ -125,12 +128,15 @@ in {
       services.tangled
       services.tangled.spindle
       services.pds
+      k8s.pds
       services.minecraft
       services.minecraft.control
       services.minecraft.packs
       services.librechat
+      k8s.librechat
       k8s.taskchampion
       services.vaultwarden
+      k8s.vaultwarden
       services.domjudge
       services.domjudge.sso
       services.domjudge.languages

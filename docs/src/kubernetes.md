@@ -63,7 +63,7 @@ flowchart LR
 
 |apps|gate|
 |---|---|
-|immich, paperless, vaultwarden, librechat, kavita, opencloud, jellyfin|the app's native OIDC/SSO (existing kanidm clients)|
+|immich, paperless, vaultwarden, librechat, opencloud, jellyfin|the app's native OIDC/SSO (existing kanidm clients)|
 |microbin|Envoy OIDC on the catch-all route; public read routes open|
 |suwayomi, prowlarr, radarr, sonarr, lidarr, bazarr, lingarr, sabnzbd|the NetBird gate|
 |Argo CD|its own OIDC login against kanidm (group `argocd-admins`)|

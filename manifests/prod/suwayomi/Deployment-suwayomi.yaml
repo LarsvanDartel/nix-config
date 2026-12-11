@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: suwayomi
+  namespace: suwayomi
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: suwayomi
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: suwayomi
+    spec:
+      containers:
+        - env:
+            - name: AUTH_MODE
+              value: basic_auth
+            - name: AUTH_USERNAME
+              value: lvdar
+            - name: DOWNLOAD_AS_CBZ
+              value: "true"
+            - name: EXTENSION_STORES
+              value: '["https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.pb"]'
+            - name: FLARESOLVERR_ENABLED
+              value: "true"
+            - name: FLARESOLVERR_URL
+              value: http://flaresolverr.flaresolverr.svc
+            - name: KCEF_ENABLED
+              value: "false"
+          envFrom:
+            - secretRef:
+                name: suwayomi
+          image: ghcr.io/suwayomi/suwayomi-server:v2.4.2373-stable
+          name: suwayomi
+          ports:
+            - containerPort: 4567
+              name: http
+          volumeMounts:
+            - mountPath: /home/suwayomi/.local/share/Tachidesk
+              name: data
+              readOnly: false
+            - mountPath: /var/lib/suwayomi-downloads
+              name: downloads
+              readOnly: false
+      hostUsers: false
+      securityContext:
+        runAsGroup: 970
+        runAsUser: 970
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: suwayomi-data-6aa339a3
+        - name: downloads
+          persistentVolumeClaim:
+            claimName: suwayomi-downloads-db0cd04c

@@ -34,7 +34,7 @@ in {
       oauth2.librechat = {
         displayName = "LibreChat";
         basicSecret = "keys/librechat/oauth-client-secret";
-        originUrl = "https://${cfg.domain}/oauth/openid/callback";
+        originUrl = ["https://${cfg.domain}/oauth/openid/callback"];
         originLanding = "https://${cfg.domain}";
         scopeMaps.librechat-users = ["openid" "email" "profile"];
 

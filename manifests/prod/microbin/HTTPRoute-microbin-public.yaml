@@ -1,0 +1,132 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: microbin-public
+  namespace: microbin
+spec:
+  hostnames:
+    - bin-k8s.lvdar.nl
+  parentRefs:
+    - name: edge
+      namespace: envoy-gateway-system
+  rules:
+    - backendRefs:
+        - name: microbin
+          port: 80
+      matches:
+        - method: GET
+          path:
+            type: PathPrefix
+            value: /p/
+        - method: HEAD
+          path:
+            type: PathPrefix
+            value: /p/
+        - method: GET
+          path:
+            type: PathPrefix
+            value: /u/
+        - method: HEAD
+          path:
+            type: PathPrefix
+            value: /u/
+        - method: GET
+          path:
+            type: PathPrefix
+            value: /url/
+        - method: HEAD
+          path:
+            type: PathPrefix
+            value: /url/
+        - method: GET
+          path:
+            type: PathPrefix
+            value: /raw/
+        - method: HEAD
+          path:
+            type: PathPrefix
+            value: /raw/
+        - method: GET
+          path:
+            type: PathPrefix
+            value: /qr/
+        - method: HEAD
+          path:
+            type: PathPrefix
+            value: /qr/
+        - method: GET
+          path:
+            type: PathPrefix
+            value: /file/
+        - method: HEAD
+          path:
+            type: PathPrefix
+            value: /file/
+        - method: GET
+          path:
+            type: PathPrefix
+            value: /secure_file/
+        - method: HEAD
+          path:
+            type: PathPrefix
+            value: /secure_file/
+        - method: GET
+          path:
+            type: PathPrefix
+            value: /archive/
+        - method: HEAD
+          path:
+            type: PathPrefix
+            value: /archive/
+        - method: GET
+          path:
+            type: PathPrefix
+            value: /static/
+        - method: HEAD
+          path:
+            type: PathPrefix
+            value: /static/
+        - method: GET
+          path:
+            type: PathPrefix
+            value: /upload/
+        - method: HEAD
+          path:
+            type: PathPrefix
+            value: /upload/
+        - method: GET
+          path:
+            type: PathPrefix
+            value: /auth/
+        - method: HEAD
+          path:
+            type: PathPrefix
+            value: /auth/
+        - method: POST
+          path:
+            type: PathPrefix
+            value: /auth/
+        - method: GET
+          path:
+            type: PathPrefix
+            value: /auth_raw/
+        - method: HEAD
+          path:
+            type: PathPrefix
+            value: /auth_raw/
+        - method: POST
+          path:
+            type: PathPrefix
+            value: /auth_raw/
+        - method: GET
+          path:
+            type: PathPrefix
+            value: /auth_file/
+        - method: HEAD
+          path:
+            type: PathPrefix
+            value: /auth_file/
+        - method: POST
+          path:
+            type: PathPrefix
+            value: /auth_file/

@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vaultwarden
+  namespace: vaultwarden
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vaultwarden
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vaultwarden
+    spec:
+      containers:
+        - env:
+            - name: DOMAIN
+              value: https://vault-k8s.lvdar.nl
+            - name: ROCKET_PORT
+              value: "8222"
+            - name: SIGNUPS_ALLOWED
+              value: "false"
+            - name: SMTP_FROM
+              value: vaultwarden@lvdar.nl
+            - name: SMTP_FROM_NAME
+              value: Vaultwarden
+            - name: SMTP_HOST
+              value: gaia.nb.lvdar.nl
+            - name: SMTP_PORT
+              value: "2525"
+            - name: SMTP_SECURITY
+              value: "off"
+            - name: SSO_AUTHORITY
+              value: https://auth.lvdar.nl/oauth2/openid/vaultwarden
+            - name: SSO_AUTH_ONLY_NOT_SESSION
+              value: "true"
+            - name: SSO_CLIENT_ID
+              value: vaultwarden
+            - name: SSO_ENABLED
+              value: "true"
+            - name: SSO_ONLY
+              value: "true"
+          envFrom:
+            - secretRef:
+                name: vaultwarden
+          image: vaultwarden/server:1.37.5
+          name: vaultwarden
+          ports:
+            - containerPort: 8222
+              name: http
+          volumeMounts:
+            - mountPath: /data
+              name: data
+              readOnly: false
+      hostUsers: false
+      priorityClassName: critical-apps
+      securityContext:
+        runAsGroup: 946
+        runAsUser: 946
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vaultwarden-data-ec5f204a

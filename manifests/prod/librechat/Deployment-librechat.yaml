@@ -1,0 +1,95 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: librechat
+  namespace: librechat
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: librechat
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: librechat
+    spec:
+      containers:
+        - env:
+            - name: ALLOW_REGISTRATION
+              value: "false"
+            - name: ALLOW_SOCIAL_LOGIN
+              value: "true"
+            - name: CONFIG_PATH
+              value: /etc/librechat/librechat.yaml
+            - name: DOMAIN_CLIENT
+              value: https://chat-k8s.lvdar.nl
+            - name: DOMAIN_SERVER
+              value: https://chat-k8s.lvdar.nl
+            - name: LIBRECHAT_LOG_DIR
+              value: /app/logs
+            - name: MONGO_URI
+              value: mongodb://mongodb.librechat.svc:27017/test
+            - name: OPENID_BUTTON_LABEL
+              value: kanidm
+            - name: OPENID_CALLBACK_URL
+              value: /oauth/openid/callback
+            - name: OPENID_CLIENT_ID
+              value: librechat
+            - name: OPENID_ISSUER
+              value: https://auth.lvdar.nl/oauth2/openid/librechat
+            - name: OPENID_SCOPE
+              value: openid profile email
+            - name: OPENID_USE_PKCE
+              value: "true"
+            - name: PORT
+              value: "3080"
+            - name: TRUST_PROXY
+              value: "1"
+          envFrom:
+            - secretRef:
+                name: librechat
+          image: ghcr.io/librechat-ai/librechat:v0.8.9
+          name: librechat
+          ports:
+            - containerPort: 3080
+              name: http
+          volumeMounts:
+            - mountPath: /app/client/public/images
+              name: images
+              readOnly: false
+            - mountPath: /app/data
+              name: data
+              readOnly: false
+            - mountPath: /app/logs
+              name: logs
+              readOnly: false
+            - mountPath: /app/uploads
+              name: uploads
+              readOnly: false
+            - mountPath: /etc/librechat
+              name: config
+              readOnly: true
+      hostUsers: false
+      securityContext:
+        runAsGroup: 948
+        runAsUser: 949
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - configMap:
+            name: librechat-config
+          name: config
+        - name: data
+          persistentVolumeClaim:
+            claimName: librechat-data-eed40f2c
+        - name: images
+          persistentVolumeClaim:
+            claimName: librechat-images-31d502a4
+        - name: logs
+          persistentVolumeClaim:
+            claimName: librechat-logs-40c71c27
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: librechat-uploads-208cb031

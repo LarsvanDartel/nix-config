@@ -1,0 +1,7 @@
+apiVersion: v1
+data:
+  librechat.yaml: '{"endpoints":{"custom":[{"apiKey":"${OPENROUTER_KEY}","baseURL":"https://openrouter.ai/api/v1","models":{"default":["meta-llama/llama-3-70b-instruct"],"fetch":true},"name":"OpenRouter"}]},"version":"1.2.1"}'
+kind: ConfigMap
+metadata:
+  name: librechat-config
+  namespace: librechat

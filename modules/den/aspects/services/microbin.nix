@@ -27,7 +27,7 @@ in {
     oauth2.microbin = {
       displayName = "MicroBin";
       basicSecret = "keys/microbin/oauth-client-secret";
-      originUrl = "https://${cfg.domain}/oauth2/callback";
+      originUrl = ["https://${cfg.domain}/oauth2/callback"];
       originLanding = "https://${cfg.domain}";
       scopeMaps.microbin-users = ["openid" "profile" "email"];
       preferShortUsername = true;
