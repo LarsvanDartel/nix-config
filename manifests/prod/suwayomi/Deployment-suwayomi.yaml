@@ -58,7 +58,7 @@ spec:
       volumes:
         - name: data
           persistentVolumeClaim:
-            claimName: suwayomi-data-abd2fee6
+            claimName: suwayomi-data-e09b1917
         - name: downloads
           persistentVolumeClaim:
-            claimName: suwayomi-downloads-db0cd04c
+            claimName: suwayomi-downloads-cdf354b5

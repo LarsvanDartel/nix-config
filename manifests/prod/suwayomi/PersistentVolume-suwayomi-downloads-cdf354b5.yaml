@@ -1,14 +1,14 @@
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: suwayomi-data-abd2fee6
+  name: suwayomi-downloads-cdf354b5
 spec:
   accessModes:
     - ReadWriteOnce
   capacity:
     storage: 1Ti
   local:
-    path: /tank/k8s-test/suwayomi/data/.local/share/Tachidesk
+    path: /persist/var/lib/suwayomi-downloads
   nodeAffinity:
     required:
       nodeSelectorTerms:

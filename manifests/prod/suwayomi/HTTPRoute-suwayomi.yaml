@@ -5,7 +5,7 @@ metadata:
   namespace: suwayomi
 spec:
   hostnames:
-    - suwayomi-k8s.lvdar.nl
+    - suwayomi.lvdar.nl
   parentRefs:
     - name: edge
       namespace: envoy-gateway-system

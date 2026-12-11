@@ -87,9 +87,7 @@ in {
       services.netbird.proxy-target
       # The knot is here: exports main's head for the behind-main alert.
       services.deploy-drift
-      services.suwayomi
       k8s.suwayomi
-      services.flaresolverr
       k8s.flaresolverr
       services.ddns
       services.crowdsec.remote
@@ -375,23 +373,6 @@ in {
         immich = {
           mediaDir = "/tank/media/library/images";
           accelerationDevices = [config.cosmos.hardware.arcRenderNode];
-        };
-
-        suwayomi = {
-          basicAuth.enable = true;
-          # Not cosmos.user.name: "nixos" is the deploy account here.
-          basicAuth.username = "lvdar";
-
-          # Loopback: flaresolverr is unauthenticated.
-          flareSolverrUrl = "http://127.0.0.1:8191";
-          # Not /tank: the aspect persists downloadsDir, so a /persist bind
-          # mount would land it on the root disk anyway.
-          downloadsDir = "/var/lib/suwayomi-downloads";
-          homeLink = "/home/${config.cosmos.user.name}/manga";
-
-          # Comick rate-limits past the downloader's three tries; see the
-          # aspect for why it dequeues rather than restarts.
-          downloadRetry.enable = true;
         };
 
         # Runs are CPU-bound: 24 files a night, two at a time.
