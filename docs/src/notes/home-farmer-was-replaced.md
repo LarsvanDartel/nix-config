@@ -10,13 +10,13 @@ The Farmer Was Replaced runs under Proton (app 2060160). Its save folder, `Saves
 ~/dev/tfwr/
   .envrc             use flake "<launchpad>#python"
   .gitignore         save.json, __builtins__.py, .*.tmp, steam_autocloud.vdf
+  pyproject.toml     black and basedpyright settings
   saves/             ← the game's Saves
-    pyrightconfig.json
-    Save0/*.py       one file per in-game window
+    main/*.py        one file per in-game window
 ```
 
 - `.git` and `.direnv` must stay outside `saves/`: the game lists every directory in `Saves` as a save slot, and each save backup copies the whole slot directory recursively, following `.direnv`'s symlinks into the store.
-- `saves/pyrightconfig.json` is the nearest root marker, so basedpyright roots at `saves/`. It sets `typeCheckingMode = "standard"`; basedpyright's default floods the untyped game code. The game writes `__builtins__.py` into each slot when it is missing, and basedpyright resolves the game's builtins from it.
+- basedpyright reads its settings only from the LSP root, and launchpad's root markers put `pyproject.toml` first, so the settings live in the repo root's `pyproject.toml`. It sets `typeCheckingMode = "standard"`; basedpyright's default floods the untyped game code. Black's 60-column limit in the same file matches the in-game window width. The game writes `__builtins__.py` into each slot when it is missing, and basedpyright resolves the game's builtins from it.
 - `save.json` (progress, window layout) is ignored; Steam Cloud backs it up.
 
 A fresh machine clones the repo to `~/dev/tfwr` before the first launch; otherwise the symlink dangles. If `Saves` is a real directory at switch time, home-manager moves it to `Saves.bak`.
