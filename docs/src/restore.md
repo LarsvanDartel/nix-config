@@ -100,7 +100,7 @@ librechat,typstnique,taskchampion-sync-server,nixos,suwayomi-server}`,
 - **`/persist/var/lib/nixos`** is the uid/gid map. Restore it *before* starting
   services, or restored files get owners that no longer match.
 - **Postgres** is a `pg_dumpall`, not a PGDATA copy — replay it:
-  `psql -f /var/backup/postgresql/all.sql` (immich and others live in here).
+  `psql -f /var/backup/postgresql/all.sql` (firefly and attic live in here; cluster apps restore from their CNPG dumps, below).
 - **NetBird is not backed up** on endeavour (`/persist/var/lib/netbird`).
   Re-enrol with a setup key from sops; the peer will get a new identity.
 - Not backed up and not meant to be: jellyfin metadata, prometheus, loki, attic's

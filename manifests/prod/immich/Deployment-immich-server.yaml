@@ -52,8 +52,6 @@ spec:
                   name: immich-db-app
             - name: IMMICH_CONFIG_FILE
               value: /config/immich-config.yaml
-            - name: IMMICH_IGNORE_MOUNT_CHECK_ERRORS
-              value: "true"
             - name: IMMICH_MACHINE_LEARNING_URL
               value: http://immich-machine-learning:3003
             - name: IMMICH_MEDIA_LOCATION
@@ -99,9 +97,6 @@ spec:
               name: config
             - mountPath: /tank/media/library/images
               name: data
-            - mountPath: /tank/media/library/images/upload
-              name: originals
-              readOnly: true
       dnsPolicy: ClusterFirst
       enableServiceLinks: false
       hostIPC: false
@@ -121,7 +116,4 @@ spec:
             secretName: immich-config
         - name: data
           persistentVolumeClaim:
-            claimName: immich-data-c5c9a25f
-        - name: originals
-          persistentVolumeClaim:
-            claimName: immich-originals-f63d8674
+            claimName: immich-data-1b93c664

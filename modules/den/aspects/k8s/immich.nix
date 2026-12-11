@@ -1,6 +1,6 @@
 # k8s.immich — photo library with kanidm login (upstream chart, own CNPG database), on endeavour's k3s.
 {den, ...}: let
-  stage = "test";
+  stage = "live";
   live = stage == "live";
 
   edge = import ./_edge.nix;
@@ -50,17 +50,42 @@ in {
   den.aspects.k8s.immich = {
     includes = [den.aspects.services.k3s];
 
-    netbird-service = edge.testService "immich";
-
-    kanidm-provision = edge.testOrigin {
-      client = "immich";
-      urls = [
-        "https://${domain}/auth/login"
-        "https://${domain}/user-settings"
-      ];
+    netbird-service = {host, ...}: {
+      immich = {
+        bearerAuth.enable = false;
+        targets = edge.targets {inherit host;};
+      };
     };
 
-    nixos = {config, ...}: let
+    kanidm-provision = {
+      groups = {
+        immich-users = {
+          overwriteMembers = false;
+          members = ["lvdar"];
+        };
+        immich-admin.members = ["lvdar"];
+      };
+      oauth2.immich = {
+        displayName = "Immich";
+        originUrl = [
+          "app.immich:///oauth-callback"
+          "https://${domain}/auth/login"
+          "https://${domain}/user-settings"
+        ];
+        originLanding = "https://${domain}";
+        scopeMaps.immich-users = ["openid" "profile" "email"];
+        claimMaps.immich_groups = {
+          joinType = "array";
+          valuesByGroup.immich-admin = ["admin"];
+        };
+      };
+    };
+
+    nixos = {
+      config,
+      lib,
+      ...
+    }: let
       # Not cosmos.k8s.secrets: immich reads its OAuth secret only from the config file, so the whole file is the Secret.
       secret = "k8s/immich/immich-config/oauth-client-secret";
     in {
@@ -101,6 +126,14 @@ in {
               };
             }
           ];
+        };
+      };
+
+      users = lib.mkIf live {
+        users.immich = {
+          isSystemUser = true;
+          inherit uid;
+          group = "media";
         };
       };
 

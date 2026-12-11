@@ -1,14 +1,14 @@
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: immich-originals-f63d8674
+  name: immich-data-1b93c664
 spec:
   accessModes:
     - ReadWriteOnce
   capacity:
     storage: 1Ti
   local:
-    path: /tank/media/library/images/upload
+    path: /tank/media/library/images
   nodeAffinity:
     required:
       nodeSelectorTerms:

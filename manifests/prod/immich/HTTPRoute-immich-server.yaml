@@ -11,7 +11,7 @@ metadata:
   namespace: immich
 spec:
   hostnames:
-    - immich-k8s.lvdar.nl
+    - immich.lvdar.nl
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway

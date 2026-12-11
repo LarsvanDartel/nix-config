@@ -81,7 +81,6 @@ in {
       k8s.microbin
       services.paperless
       k8s.paperless
-      services.immich
       k8s.immich
       services.firefly
       services.traccar
@@ -354,6 +353,16 @@ in {
 
       cosmos.system.impermanence.device = "/dev/disk/by-label/nixos";
 
+      # The host's postgres (firefly, attic) is enabled by several aspects; none owns its state dir.
+      cosmos.system.impermanence.persist.directories = [
+        {
+          directory = "/var/lib/postgresql";
+          user = "postgres";
+          group = "postgres";
+          mode = "0750";
+        }
+      ];
+
       cosmos.services = {
         # The fleet resolver: gives every peer oisd ad-blocking.
         unbound.mesh.enable = true;
@@ -372,11 +381,6 @@ in {
         };
 
         paperless.ai.enable = true;
-        immich = {
-          mediaDir = "/tank/media/library/images";
-          accelerationDevices = [config.cosmos.hardware.arcRenderNode];
-        };
-
         # Runs are CPU-bound: 24 files a night, two at a time.
         transcode = {
           dryRun = false;

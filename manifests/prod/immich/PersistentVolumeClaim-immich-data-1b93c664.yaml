@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: immich-originals-f63d8674
+  name: immich-data-1b93c664
   namespace: immich
 spec:
   accessModes:
@@ -10,4 +10,4 @@ spec:
     requests:
       storage: 1Ti
   storageClassName: static
-  volumeName: immich-originals-f63d8674
+  volumeName: immich-data-1b93c664
