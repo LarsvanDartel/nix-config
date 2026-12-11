@@ -5,7 +5,7 @@ metadata:
   namespace: opencloud
 spec:
   hostnames:
-    - docs-k8s.lvdar.nl
+    - docs.lvdar.nl
   parentRefs:
     - name: edge
       namespace: envoy-gateway-system

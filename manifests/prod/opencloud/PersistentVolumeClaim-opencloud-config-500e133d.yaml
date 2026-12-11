@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: opencloud-data-665f6e92
+  name: opencloud-config-500e133d
   namespace: opencloud
 spec:
   accessModes:
@@ -10,4 +10,4 @@ spec:
     requests:
       storage: 1Ti
   storageClassName: static
-  volumeName: opencloud-data-665f6e92
+  volumeName: opencloud-config-500e133d

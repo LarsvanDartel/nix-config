@@ -91,7 +91,6 @@ in {
       k8s.flaresolverr
       services.ddns
       services.crowdsec.remote
-      services.opencloud
       k8s.opencloud
       services.typstnique
       services.gewisAoc
@@ -370,9 +369,6 @@ in {
           enable = true;
           nsfw = true;
         };
-
-        # /tank is outside the persist layer on purpose: the pool is durable.
-        opencloud.dataDir = "/tank/opencloud";
 
         jellyfin = {
           openFirewall = true;

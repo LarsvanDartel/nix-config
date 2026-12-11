@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: 6117b444418646f3d18ff89f7517a4517dfc962a1a9acca39a3e138314f60044
+        checksum/config: 7987bbf2bc374239078a9d0433f5075faa1d71b2165329071b69cbc811a834df
       labels:
         app.kubernetes.io/name: opencloud
     spec:
@@ -48,7 +48,7 @@ spec:
             - name: OC_OIDC_ISSUER
               value: https://auth.lvdar.nl/oauth2/openid/opencloud
             - name: OC_URL
-              value: https://cloud-k8s.lvdar.nl
+              value: https://cloud.lvdar.nl
             - name: PROXY_HTTP_ADDR
               value: 0.0.0.0:9200
             - name: PROXY_INSECURE_BACKENDS
@@ -103,10 +103,10 @@ spec:
       volumes:
         - name: config
           persistentVolumeClaim:
-            claimName: opencloud-config-e6e7e470
+            claimName: opencloud-config-500e133d
         - name: data
           persistentVolumeClaim:
-            claimName: opencloud-data-665f6e92
+            claimName: opencloud-data-e948e172
         - configMap:
             name: opencloud-config
           name: settings

@@ -20,9 +20,9 @@ spec:
             - name: DONT_GEN_SSL_CERT
               value: "YES"
             - name: aliasgroup1
-              value: https://wopi-k8s.lvdar.nl
+              value: https://wopi.lvdar.nl
             - name: extra_params
-              value: --o:ssl.enable=false --o:ssl.termination=true --o:server_name=docs-k8s.lvdar.nl --o:user_interface.mode=tabbed --o:net.frame_ancestors=cloud-k8s.lvdar.nl
+              value: --o:ssl.enable=false --o:ssl.termination=true --o:server_name=docs.lvdar.nl --o:user_interface.mode=tabbed --o:net.frame_ancestors=cloud.lvdar.nl
           image: collabora/code:26.04.6.2.1
           name: collabora
           ports:

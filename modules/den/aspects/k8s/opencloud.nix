@@ -4,7 +4,7 @@
   lib,
   ...
 }: let
-  stage = "test";
+  stage = "live";
   live = stage == "live";
 
   edge = import ./_edge.nix;
@@ -140,8 +140,12 @@
 
   # Ungated like the host: the editor iframe and Collabora's server-to-server fetch can't follow a gate.
   openService = name: {host, ...}: {
-    "${name}-k8s" = {
-      domain = edge.testDomain name;
+    ${
+      if live
+      then name
+      else "${name}-k8s"
+    } = {
+      domain = domainOf name;
       bearerAuth.enable = false;
       targets = edge.targets {inherit host;};
     };
@@ -173,22 +177,50 @@ in {
   den.aspects.k8s.opencloud = {
     includes = [den.aspects.services.k3s];
 
-    # Own OIDC; docs and wopi stay ungated, so only cloud gets the test gate.
+    # Own OIDC; docs/wopi can't be gated (editor iframe and Collabora server-to-server fetch).
     netbird-service = {host, ...}:
-      edge.testService "cloud" {inherit host;}
+      openService "cloud" {inherit host;}
       // openService "docs" {inherit host;}
       // openService "wopi" {inherit host;};
 
-    kanidm-provision = edge.testOrigin {
-      client = "opencloud";
-      urls = [
-        "${url}/"
-        "${url}/oidc-callback.html"
-        "${url}/oidc-silent-redirect.html"
-      ];
+    kanidm-provision = {
+      groups = {
+        opencloud-users = {
+          overwriteMembers = false;
+          members = ["lvdar"];
+        };
+        opencloud-admin.members = ["lvdar"];
+      };
+      oauth2.opencloud = {
+        displayName = "Opencloud";
+        public = true;
+        originUrl = [
+          "${url}/"
+          "${url}/oidc-callback.html"
+          "${url}/oidc-silent-redirect.html"
+        ];
+        originLanding = url;
+        scopeMaps.opencloud-users = ["openid" "profile" "email" "opencloud_groups"];
+        claimMaps.opencloud_groups = {
+          joinType = "array";
+          valuesByGroup = {
+            opencloud-users = ["user"];
+            opencloud-admin = ["admin"];
+          };
+        };
+      };
     };
 
     nixos = {lib, ...}: {
+      users = lib.mkIf live {
+        users.opencloud = {
+          isSystemUser = true;
+          inherit uid;
+          group = "opencloud";
+        };
+        groups.opencloud.gid = gid;
+      };
+
       # No Secret: opencloud.yaml on the config volume carries every key.
       cosmos.k8s.applications.opencloud = {
         templates.webApp.opencloud = {
