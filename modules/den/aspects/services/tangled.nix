@@ -12,6 +12,41 @@
 
   # Public: served by describeKnot and the spindle's contact field.
   contactEmail = "lars@lvdar.nl";
+
+  # Only these indexers may read private repos; unlisted, tangled.org never sees a new one.
+  # See docs/src/notes/services-tangled.md#private-repositories.
+  indexerDids = [
+    "did:web:api.tangled.org"
+    "did:web:mirror.tangled.network"
+    "did:web:mirror.next.tangled.org"
+  ];
+  indexerMethods = [
+    "org.tangled.space.listRepoOps"
+    "com.atproto.sync.getRepo"
+    "com.atproto.sync.getRecord"
+    "com.atproto.sync.getBlocks"
+    "com.atproto.sync.getBlob"
+    "com.atproto.sync.listBlobs"
+    "com.atproto.sync.getLatestCommit"
+    "com.atproto.sync.getRepoStatus"
+    "com.atproto.repo.describeRepo"
+    "com.atproto.repo.getRecord"
+    "com.atproto.repo.listRecords"
+    "org.tangled.repo.listRecordVersions"
+    "org.tangled.git.getArchive"
+    "org.tangled.git.getBlame"
+    "org.tangled.git.getBlob"
+    "org.tangled.git.getBranch"
+    "org.tangled.git.getDiff"
+    "org.tangled.git.getEntry"
+    "org.tangled.git.getTag"
+    "org.tangled.git.getTree"
+    "org.tangled.git.listBranches"
+    "org.tangled.git.listCommits"
+    "org.tangled.git.listLanguages"
+    "org.tangled.git.listRefs"
+    "org.tangled.git.listTags"
+  ];
 in {
   # Off all_follow nixpkgs: the spindle's microVM image sets options our nixpkgs has removed.
   tack.inputs.tangled = {
@@ -129,6 +164,12 @@ in {
             git.object_format = "sha1";
             # TLS ends at netbird-proxy, so there is no certificate for h3.
             tls.http3 = false;
+            sync.indexers =
+              map (did: {
+                inherit did;
+                lxm = indexerMethods;
+              })
+              indexerDids;
           };
         };
 
