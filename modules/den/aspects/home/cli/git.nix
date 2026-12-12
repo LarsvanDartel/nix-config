@@ -186,7 +186,7 @@ in {
               inherit (cfg) email;
             };
             url = {
-              "git@github.com:${cfg.user}".insteadOf = "lvdar";
+              "git@github.com:${cfg.user}/".insteadOf = "lvdar/";
               "git@github.com:".insteadOf = "gh:";
             };
             gpg.ssh.allowedSignersFile = "${config.cosmos.user.home}/.ssh/allowed_signers";
