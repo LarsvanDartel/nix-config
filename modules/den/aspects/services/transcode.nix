@@ -21,6 +21,7 @@
 
       user = "transcode";
       stateDir = "/var/lib/transcode";
+      importDir = "${stateDir}/import";
 
       # Not pkgs.ffmpeg: intel-media-driver 26.1.6 needs libva >= 2.24, which
       # nixpkgs' ffmpeg (libva 2.22) lacks; jellyfin-ffmpeg carries 2.24.
@@ -71,6 +72,7 @@
           then "1"
           else "0";
         STATE_FILE = "${stateDir}/state.json";
+        IMPORT_DIR = importDir;
         PYTHONUNBUFFERED = "1";
       };
 
@@ -81,6 +83,34 @@
           exec ${pkgs.util-linux}/bin/ionice -c 3 ${pkgs.coreutils}/bin/nice -n 19 ${pkgs.python3}/bin/python ${script} "$1"
         ''} $out/transcode
       '';
+
+      # Read as root by systemd, so no access to the arr state dirs.
+      # One per arr, not per library: sonarr owns both shows and anime.
+      credentials =
+        map (name: "${name}-config:${arr.stateDir}/${name}/config.xml")
+        (lib.unique (map (a: a.name) arrs));
+
+      sandbox = {
+        CapabilityBoundingSet = [""];
+        LockPersonality = true;
+        NoNewPrivileges = true;
+        PrivateTmp = true;
+        ProtectClock = true;
+        ProtectControlGroups = true;
+        ProtectHome = true;
+        ProtectHostname = true;
+        ProtectKernelLogs = true;
+        ProtectKernelModules = true;
+        ProtectKernelTunables = true;
+        ProtectProc = "invisible";
+        ProtectSystem = "strict";
+        RestrictAddressFamilies = ["AF_INET" "AF_INET6" "AF_UNIX"];
+        RestrictNamespaces = true;
+        RestrictRealtime = true;
+        RestrictSUIDSGID = true;
+        SystemCallArchitectures = "native";
+        SystemCallFilter = ["@system-service" "~@privileged"];
+      };
     in {
       options.cosmos.services.transcode = {
         enable =
@@ -240,9 +270,9 @@
           description = ''
             Also encode radarr and sonarr downloads as a sabnzbd post-processing
             script, before the arr imports them, so a REMUX never lands in the
-            snapshotted library. Import waits for the encode; files it skips
-            (too little space, no gain, failure) import as they are and are left
-            to the nightly run.
+            snapshotted library. Each file is imported as soon as its encode
+            ends; files it skips (too little space, no gain, failure) import as
+            they are and are left to the nightly run.
           '';
         };
 
@@ -283,52 +313,29 @@
 
             environment = env;
 
-            serviceConfig = {
-              Type = "oneshot";
-              User = user;
-              Group = "media";
-              ExecStart = "${pkgs.python3}/bin/python ${script}";
-              # Oneshot units count SIGTERM as failure; here it only comes from a deliberate stop or shutdown,
-              # which must not page via notify-failure.
-              SuccessExitStatus = "SIGTERM";
+            serviceConfig =
+              sandbox
+              // {
+                Type = "oneshot";
+                User = user;
+                Group = "media";
+                ExecStart = "${pkgs.python3}/bin/python ${script}";
+                # Oneshot units count SIGTERM as failure; here it only comes from a deliberate stop or shutdown,
+                # which must not page via notify-failure.
+                SuccessExitStatus = "SIGTERM";
+                LoadCredential = credentials;
 
-              # Read as root by systemd, so no access to the arr state dirs.
-              # One per arr, not per library: sonarr owns both shows and anime.
-              LoadCredential =
-                map (name: "${name}-config:${arr.stateDir}/${name}/config.xml")
-                (lib.unique (map (a: a.name) arrs));
+                StateDirectory = baseNameOf stateDir;
+                WorkingDirectory = stateDir;
 
-              StateDirectory = baseNameOf stateDir;
-              WorkingDirectory = stateDir;
+                Nice = 19;
+                IOSchedulingClass = "idle";
 
-              Nice = 19;
-              IOSchedulingClass = "idle";
-
-              # PrivateDevices hides /dev/dri and MemoryDenyWriteExecute breaks the
-              # GPU userspace, so neither is set.
-              DeviceAllow = ["${cfg.device} rw"];
-              ProtectSystem = "strict";
-              ReadWritePaths = cfg.libraries ++ [stateDir];
-
-              CapabilityBoundingSet = [""];
-              LockPersonality = true;
-              NoNewPrivileges = true;
-              PrivateTmp = true;
-              ProtectClock = true;
-              ProtectControlGroups = true;
-              ProtectHome = true;
-              ProtectHostname = true;
-              ProtectKernelLogs = true;
-              ProtectKernelModules = true;
-              ProtectKernelTunables = true;
-              ProtectProc = "invisible";
-              RestrictAddressFamilies = ["AF_INET" "AF_INET6" "AF_UNIX"];
-              RestrictNamespaces = true;
-              RestrictRealtime = true;
-              RestrictSUIDSGID = true;
-              SystemCallArchitectures = "native";
-              SystemCallFilter = ["@system-service" "~@privileged"];
-            };
+                # PrivateDevices hides /dev/dri and MemoryDenyWriteExecute breaks the
+                # GPU userspace, so neither is set.
+                DeviceAllow = ["${cfg.device} rw"];
+                ReadWritePaths = cfg.libraries ++ [stateDir];
+              };
           };
 
           # Not Persistent: a missed night is skipped, not a burst at boot.
@@ -350,6 +357,30 @@
           services.sabnzbd.settings = {
             misc.script_dir = "${sabnzbdScripts}";
             categories = lib.genAttrs ["radarr" "sonarr"] (_: {script = "transcode";});
+          };
+
+          # sabnzbd's VPN namespace cannot reach the arrs, so it queues imports here for transcode-import.
+          systemd.tmpfiles.rules = ["d ${importDir} 0770 ${user} media - -"];
+
+          systemd.paths.transcode-import = {
+            description = "Watch for downloads ready to import";
+            wantedBy = ["paths.target"];
+            pathConfig.DirectoryNotEmpty = importDir;
+          };
+
+          systemd.services.transcode-import = {
+            description = "Import encoded downloads one file at a time";
+            environment = env;
+            serviceConfig =
+              sandbox
+              // {
+                Type = "oneshot";
+                User = user;
+                Group = "media";
+                ExecStart = "${pkgs.python3}/bin/python ${script} --imports";
+                LoadCredential = credentials;
+                ReadWritePaths = [importDir];
+              };
           };
         })
       ]);

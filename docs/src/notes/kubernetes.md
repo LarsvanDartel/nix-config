@@ -101,7 +101,7 @@ What remains, and why nothing replaces it yet:
 |---|---|---|---|
 |`netbird/_reconcile.sh` + `_api.sh` + desired-state JSON|~385|the official `netbirdio/netbird` OpenTofu provider (v0.0.x) covers groups, policies, account settings, nameservers and reverse-proxy services, but its `access_restrictions` has no `crowdsec_mode`, which `netbird/default.nix` sets|the provider gains `crowdsec_mode`; then terranix + an OpenTofu unit on gaia replace the script|
 |`_firefly-classify.py`|780|no Firefly III categoriser does the reimbursement matching and CSV review (closest: FireflyIII-AI-Categorizer, categories only)|—|
-|`_transcode.py`|566|in-place AV1 on the host GPU with arr unmonitor and free-space guards; Tdarr is closed-source freemium and only refreshes the arr apps|—|
+|`_transcode.py`|622|in-place AV1 on the host GPU with arr unmonitor and free-space guards; Tdarr is closed-source freemium and only refreshes the arr apps|—|
 |`_holiday-calendar.py`, `_birthday-calendar.py`|535|Stalwart has no ICS subscriptions or birthday calendar (requested on its forum); vdirsyncer cannot merge feeds or derive carnival|Stalwart ships ICS subscriptions|
 |`services/_stalwart/`|~1040|vendored nixpkgs PR #552103, still open; guarded by `lib.warnIf`|the PR merges|
 |`traccar.nix` hand-rolled unit|~150 of 290|nixpkgs' `services.traccar` uses `DynamicUser`, which breaks under impermanence (EBUSY, as `services.site` notes)|nixpkgs drops `DynamicUser`|
