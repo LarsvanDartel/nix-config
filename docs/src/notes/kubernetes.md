@@ -92,7 +92,7 @@ The migration deletes:
 - **minecraft-control**: ~680 lines (module, web UI, `players.py`, webhook and path-unit scripts).
 - **arr VPN and download clients**: VPN-Confinement netns (~200), `arr/_lib.nix` (~117), and the hand-rolled sabnzbd, transmission, seerr, bazarr, lingarr and prowlarr units (~850).
 - **Local packages**: `modules/pkgs/lingarr.nix` with `_lingarr/deps.json`, and `modules/pkgs/suwayomi-server.nix`.
-- **Glue scripts**: taskchampion's client-id wrapper, librechat's mongodb-ce binary override, jellyfin's KnownProxies `preStart`, microbin's singleton oauth2-proxy and nginx allow-list, opencloud's config-seed unit, and transcode's sabnzbd hook.
+- **Glue scripts**: taskchampion's client-id wrapper, librechat's mongodb-ce binary override, jellyfin's `preStart` (KnownProxies rewrite, Google Cast receiver seeding), microbin's singleton oauth2-proxy and nginx allow-list, opencloud's config-seed unit, and transcode's sabnzbd hook.
 - **netbird client**: the `proxyAllow` option and its `nginx-allow.conf` writer, whose only user was minecraft-control.
 
 What remains, and why nothing replaces it yet:

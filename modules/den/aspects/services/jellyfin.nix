@@ -79,13 +79,26 @@ in {
     inherit (lib.options) mkOption;
     inherit (lib.lists) optional;
     inherit (lib.types) bool path port;
-    inherit (lib.modules) mkIf mkForce;
+    inherit (lib.modules) mkIf mkForce mkMerge;
 
     cfg = config.cosmos.services.jellyfin;
     proxy = config.cosmos.services.netbird.client.proxy;
 
     # Host pkgs, for the fetchPnpmDeps override above.
     jellarr = pkgs.callPackage "${inputs.jellarr}/nix/package.nix" {};
+
+    xml = "${pkgs.xmlstarlet}/bin/xmlstarlet";
+    # Jellyfin's AddDefaultCastReceivers migration defaults.
+    castReceiverArgs = lib.concatMapStringsSep " " (r: "-s //CastReceiverApplications -t elem -n CastReceiverApplication --var app '$prev' -s '$app' -t elem -n Id -v ${r.id} -s '$app' -t elem -n Name -v ${r.name}") [
+      {
+        id = "F007D354";
+        name = "Stable";
+      }
+      {
+        id = "6F511C87";
+        name = "Unstable";
+      }
+    ];
   in {
     imports = [inputs.jellarr.nixosModules.default];
 
@@ -146,18 +159,27 @@ in {
       users.users.jellyfin.extraGroups = ["video" "render"];
       networking.firewall.allowedTCPPorts = optional cfg.openFirewall cfg.port;
 
-      # jellarr has no network section. Without KnownProxies every visitor is netbird-proxy's address:
-      # jellyfin counts all as LAN, and the crowdsec mesh whitelist drops every failed login.
-      systemd.services.jellyfin.preStart = mkIf (proxy.reporter != null) ''
-        f=${config.services.jellyfin.configDir}/network.xml
-        addr="$(cat ${proxy.addressFile} 2>/dev/null || true)"
-        if [ -f "$f" ]; then
-          ${pkgs.xmlstarlet}/bin/xmlstarlet ed -L -d '//KnownProxies/*' "$f"
-          if [ -n "$addr" ]; then
-            ${pkgs.xmlstarlet}/bin/xmlstarlet ed -L -s '//KnownProxies' -t elem -n string -v "$addr" "$f"
+      systemd.services.jellyfin.preStart = mkMerge [
+        # jellarr has no network section. Without KnownProxies every visitor is netbird-proxy's address:
+        # jellyfin counts all as LAN, and the crowdsec mesh whitelist drops every failed login.
+        (mkIf (proxy.reporter != null) ''
+          f=${config.services.jellyfin.configDir}/network.xml
+          addr="$(cat ${proxy.addressFile} 2>/dev/null || true)"
+          if [ -f "$f" ]; then
+            ${xml} ed -L -d '//KnownProxies/*' "$f"
+            if [ -n "$addr" ]; then
+              ${xml} ed -L -s '//KnownProxies' -t elem -n string -v "$addr" "$f"
+            fi
           fi
-        fi
-      '';
+        '')
+        # An empty CastReceiverApplications hides Google Cast in every client (jellyfin#11502); jellarr cannot set it.
+        ''
+          f=${config.services.jellyfin.configDir}/system.xml
+          if [ -f "$f" ] && [ "$(${xml} sel -t -v 'count(//CastReceiverApplications/*)' "$f")" = 0 ]; then
+            ${xml} ed -L ${castReceiverArgs} "$f"
+          fi
+        ''
+      ];
       cosmos.services.netbird.client.proxy.restartUnits = ["jellyfin.service"];
 
       # Password logins reach jellyfin from the proxy, past nginx; jellyfin-bf bans brute force at the edge.
