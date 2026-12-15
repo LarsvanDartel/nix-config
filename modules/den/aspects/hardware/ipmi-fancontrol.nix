@@ -82,12 +82,14 @@
 
                 max_ratio=0
                 for line in "''${lines[@]}"; do
-                  current=$(echo "$line" | grep -Eo "\+[0-9]+\.[0-9]+" | head -n1 | tr -d "+")
-                  high=$(echo "$line" | grep -Eo "high = \+[0-9]+\.[0-9]+" | grep -Eo "[0-9]+\.[0-9]+" | head -n1)
+                  # The reading follows the label; N/A (an unreadable sensor) yields nothing and is skipped.
+                  current=$(echo "$line" | grep -Eo ":[[:space:]]+\+[0-9]+\.[0-9]+" | grep -Eo "[0-9]+\.[0-9]+" | head -n1 || true)
+                  high=$(echo "$line" | grep -Eo "high =[[:space:]]+\+[0-9]+\.[0-9]+" | grep -Eo "[0-9]+\.[0-9]+" | head -n1 || true)
 
                   if [ -z "$current" ] || [ -z "$high" ]; then
                     continue
                   fi
+                  [ "$(${pkgs.gawk}/bin/awk "BEGIN {print ($high > 0)}")" -eq 1 ] || continue
 
                   threshold=$(${pkgs.gawk}/bin/awk "BEGIN {print 0.8 * $high}")
                   ratio=$(${pkgs.gawk}/bin/awk "BEGIN {print $current / $threshold}")
