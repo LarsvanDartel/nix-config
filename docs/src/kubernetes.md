@@ -116,7 +116,7 @@ Rollback is `git revert` of the merge, `nixidy switch .#prod`, commit, push, `de
 - **kubectl**: `k3s kubectl …` as root on endeavour; `k3s` is not on voyager, so run it over `ssh -p 2222 root@endeavour.nb.lvdar.nl '…'`.
 - **Debugging a route**: `curl -I https://<domain>` (DNS → edge TLS → netbird-proxy → Envoy); on endeavour `curl -sI -H 'Host: <domain>' http://100.68.151.172:8120/` skips gaia; then `k3s kubectl -n X get pods,events,httproute`. An unknown Host answers 404 from Envoy.
 - **Logs and metrics**: Loki `{job="kubernetes", namespace="X"}`; cluster metrics are in the host's Prometheus with the usual labels.
-- **Alerts** (Prometheus group `kubernetes`): `KubePodNotReady`, `KubeContainerRestarting`, `ArgoAppOutOfSync`, `ArgoAppUnhealthy`, `KubeMetricsAbsent`.
+- **Alerts** (Prometheus group `kubernetes`): `KubePodNotReady`, `KubeContainerRestarting`, `ArgoAppOutOfSync`, `ArgoAppUnhealthy`, `KubeMetricsAbsent`. A reboot's crash burst while the CNPG databases start does not alert (restarts must continue for 15 minutes), nor do the pods the kubelet killed at shutdown; those stay listed as `Failed`/`Completed` until deleted.
 - **Database dumps**: each CNPG app's `<app>-db-dump` CronJob writes `/persist/var/backup/cnpg/<app>.dump` at 01:30, which restic backs up.
 
 ## What stays on NixOS
