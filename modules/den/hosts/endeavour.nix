@@ -328,6 +328,9 @@ in {
           "hosts/endeavour.nix: nixpkgs' default kernel is now >= 7.1; delete the linuxPackages_latest override"
           pkgs.linuxPackages_latest;
 
+        # The 990 PRO fell off the bus leaving a low-power state (CSTS=0xffffffff, D3cold); keep it in PS0, ASPM off.
+        kernelParams = ["nvme_core.default_ps_max_latency_us=0" "pcie_aspm=off"];
+
         # Cap ARC at 16 GiB: fast builds outrun ARC eviction and the watchdog resets the host.
         extraModprobeConfig = ''
           options zfs zfs_arc_max=17179869184
