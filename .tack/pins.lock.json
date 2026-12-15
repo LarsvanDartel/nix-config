@@ -323,9 +323,9 @@
     "type": "git",
     "url": "https://knot.lvdar.nl/did:plc:cqv2kfof3l53jrrzj553e6fb",
     "ref": "HEAD",
-    "rev": "a5f8ce3a8948e7f4de45919c1e4f0cdcfcdd4661",
-    "narHash": "sha256-GQawj4XtjL5rh39DC/G1wJE8LOn7HfITRBe2aWNBi6Q=",
-    "lastModified": 1792844497
+    "rev": "eed28c3c274a68d3a22302910537c3305e297ad2",
+    "narHash": "sha256-JmXespmb3K+Ph8ymiGcJLvT0VO6dZbOrRFFvXbji/wc=",
+    "lastModified": 1797344927
   },
   "nur": {
     "type": "github",
