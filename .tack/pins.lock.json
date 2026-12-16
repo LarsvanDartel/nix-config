@@ -63,9 +63,9 @@
     "type": "github",
     "owner": "denful",
     "repo": "den",
-    "rev": "956841b09e73c9c6d641d7788ed99e7732056cc6",
-    "narHash": "sha256-cJV7exuBisYNgUdKwYIVimMe2+j32GTCwiS55164ezo=",
-    "lastModified": 1797397706,
+    "rev": "a47e6addb40c813118b0725634598a83aa404a16",
+    "narHash": "sha256-iiH7ZToO+Bz4bhLBX51VL3UfGke+58IwaMaBd5djQFo=",
+    "lastModified": 1797461711,
     "public": true
   },
   "deploy-rs": {
@@ -192,9 +192,9 @@
     "type": "github",
     "owner": "noctalia-dev",
     "repo": "luciole",
-    "rev": "3b21d21ad9c3d57fa68c74c055bfa9a7b59461fa",
-    "narHash": "sha256-h5u/WkX9FG+OnG/L6YBUHvwSyZSIvmVDoXc65M5vbgM=",
-    "lastModified": 1797414587,
+    "rev": "284f6d1dfcbaad1f9a6a44ac4f2f0e4b1c6d99ea",
+    "narHash": "sha256-TfKjkZi1GoWGFcLOz9zyTIHilzwN0/C0A1QafXt2mTw=",
+    "lastModified": 1797438370,
     "public": true
   },
   "make-shell": {
@@ -315,9 +315,9 @@
     "type": "github",
     "owner": "NixOS",
     "repo": "nixpkgs",
-    "rev": "898d20eb25585b8c1943adfe41b3da52a14f4575",
-    "narHash": "sha256-QIzgOLs/p0uKpRZtU7d/7knPZcySQOLh6c7C5qun2bg=",
-    "lastModified": 1797256537,
+    "rev": "082643466abda56ec087bdb1279e1e1777d9c5ca",
+    "narHash": "sha256-2VVwU8LVi3pCaTKz7EF8w75z/H5ATOS0bn8xeiRgv70=",
+    "lastModified": 1797314405,
     "public": true
   },
   "noctalia-netbird": {
@@ -332,9 +332,9 @@
     "type": "github",
     "owner": "nix-community",
     "repo": "NUR",
-    "rev": "3c4f2aa78188aa867e9bb1688601f4c7eed7d0a9",
-    "narHash": "sha256-H9UxHsW6EDlUB3i6uOiFSQ/n+dbNejMdEyhkzba89AM=",
-    "lastModified": 1797421880,
+    "rev": "32bb39c8abb4c1f402f7f01ed0faf63d21759409",
+    "narHash": "sha256-GUDjbNL88k3gZW3QrH5WYHC/xLMswI4uSOsezOuKllU=",
+    "lastModified": 1797462125,
     "public": true
   },
   "omp": {
@@ -438,9 +438,9 @@
     "type": "git",
     "url": "https://tangled.org/tangled.org/core",
     "ref": "HEAD",
-    "rev": "404bf16b0f4e29dc5879bfc55f925e02fe489a5e",
-    "narHash": "sha256-tdxjfI77VzJG858A09jdzG3h7DdTtDNHmRoP80PD0to=",
-    "lastModified": 1797419775
+    "rev": "2a6f50ef10dad52dbd6e513f6b1736d397b36e53",
+    "narHash": "sha256-/J6wHevbdWJaKH5obbqFHKpS3iL53Ar+dTJRdgv3Ikw=",
+    "lastModified": 1797456764
   },
   "treefmt-nix": {
     "type": "github",
