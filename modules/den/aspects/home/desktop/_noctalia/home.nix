@@ -177,6 +177,9 @@ in {
 
       customPalettes.stylix = {
         dark.mPrimary = lib.mkForce config.lib.stylix.colors.withHashtag.${cosmosStyling.accent};
+        # Menus and the launcher highlight rows with a secondary-container tint; stylix's
+        # target would take base0E, a pink.
+        dark.mSecondary = lib.mkForce config.lib.stylix.colors.withHashtag.${cosmosStyling.secondaryAccent};
         # The light half; stylix's target writes only the default mode's.
         light = lib.mkIf modes.enable modes.rendered.light.programs.noctalia.customPalettes.stylix.dark;
       };

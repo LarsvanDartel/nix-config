@@ -14,12 +14,15 @@
       icons = "everforest";
       # Its green; stylix's noctalia target would take base0D, a blue.
       accent = "base0B";
+      # Its blue, over the green accent: noctalia's menus highlight with a secondary-container tint of this.
+      secondaryAccent = "base0D";
     };
     nord = {
       dark = "nord";
       light = "nord-light";
       icons = "nordzy";
       accent = "base0D";
+      secondaryAccent = "base0B";
     };
   };
   theme = "everforest";
@@ -48,7 +51,7 @@ in {
   _module.args.cosmosStyling = {
     inherit theme defaultMode modes schemeFile stateDir;
     iconTheme = themes.${theme}.icons;
-    inherit (themes.${theme}) accent;
+    inherit (themes.${theme}) accent secondaryAccent;
     # Load-bearing: `terminal` also flips btop's/helix's `transparent`, or TUIs paint opaque boxes.
     # noctalia reads these by hand (_noctalia/home.nix); `applications` stays 1.0 deliberately.
     opacity = {

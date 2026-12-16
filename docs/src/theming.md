@@ -19,7 +19,7 @@ Thunderbird stays light in both modes (`ui.systemUsesDarkTheme = 0`): its genera
 
 ## Changing theme or default mode
 
-`modules/den/aspects/desktop/styling.nix`: `themes` lists each theme's dark and light scheme, icon theme and accent (the base16 slot for noctalia's primary and the focused-window colour in niri and Umbriel; Everforest's green), `theme` picks one, `defaultMode` is what the system and a fresh home start in.
+`modules/den/aspects/desktop/styling.nix`: `themes` lists each theme's dark and light scheme, icon theme and two accent slots (Everforest's green and blue): `accent`, the base16 slot for noctalia's primary and the focused-window colour in niri and Umbriel, and `secondaryAccent`, the base16 slot for noctalia's secondary, from which menus and the launcher tint their row highlights. `theme` picks one, `defaultMode` is what the system and a fresh home start in.
 
 ## Fonts
 
