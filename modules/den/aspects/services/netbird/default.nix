@@ -299,14 +299,15 @@ in {
             inherit (s) domain mode enabled;
             listen_port = s.listenPort;
             pass_host_header = s.passHostHeader;
-            targets = map (t:
-              {
-                inherit (t) peer port protocol;
-                target_type = "peer";
-                enabled = true;
-              }
-              // lib.optionalAttrs (t.path != null) {inherit (t) path;})
-            s.targets;
+            targets =
+              map (t:
+                {
+                  inherit (t) peer port protocol;
+                  target_type = "peer";
+                  enabled = true;
+                }
+                // lib.optionalAttrs (t.path != null) {inherit (t) path;})
+              s.targets;
             access_restrictions.crowdsec_mode = s.crowdsec;
             # Must nest under `auth`: the API drops a top-level `bearer_auth`, publishing the service ungated.
             auth.bearer_auth = {
@@ -562,14 +563,15 @@ in {
 
           (lib.mkIf (mesh.fleet != []) {
             groups = lib.mapAttrs' (n: g: lib.nameValuePair "guest-${n}-targets" g.peers) mesh.guests;
-            policies = lib.mapAttrs' (n: g:
-              lib.nameValuePair "guest-${n}" {
-                description = "Setup-key guests to ${ref "guest-${n}-targets"}, ${g.protocol} ${toString g.ports.start}-${toString g.ports.end}";
-                sources = ["guest-${n}"];
-                destinations = ["guest-${n}-targets"];
-                inherit (g) protocol ports;
-              })
-            mesh.guests;
+            policies =
+              lib.mapAttrs' (n: g:
+                lib.nameValuePair "guest-${n}" {
+                  description = "Setup-key guests to ${ref "guest-${n}-targets"}, ${g.protocol} ${toString g.ports.start}-${toString g.ports.end}";
+                  sources = ["guest-${n}"];
+                  destinations = ["guest-${n}-targets"];
+                  inherit (g) protocol ports;
+                })
+              mesh.guests;
           })
         ];
 

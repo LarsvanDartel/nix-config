@@ -217,16 +217,17 @@
             cfg.servers;
         };
 
-        systemd.services = mapAttrs' (name: s:
-          nameValuePair "minecraft-server-${name}" {
-            # Upstream's createHome would otherwise put worlds on the root subvolume, which impermanence wipes.
-            unitConfig.AssertPathIsMountPoint = cfg.dataDir;
+        systemd.services =
+          mapAttrs' (name: s:
+            nameValuePair "minecraft-server-${name}" {
+              # Upstream's createHome would otherwise put worlds on the root subvolume, which impermanence wipes.
+              unitConfig.AssertPathIsMountPoint = cfg.dataDir;
 
-            # mkForce: upstream defines this as `!conf.enableReload`. Nested, not at aspect top level,
-            # where mkForce recurses under facter (see hosts/pioneer.nix).
-            restartIfChanged = lib.mkForce (!s.deferRestart);
-          })
-        cfg.servers;
+              # mkForce: upstream defines this as `!conf.enableReload`. Nested, not at aspect top level,
+              # where mkForce recurses under facter (see hosts/pioneer.nix).
+              restartIfChanged = lib.mkForce (!s.deferRestart);
+            })
+          cfg.servers;
 
         cosmos.services.netbird.client.exposedPorts =
           map (s: s.port) (attrValues cfg.servers);

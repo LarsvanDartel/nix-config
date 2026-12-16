@@ -31,23 +31,24 @@
     sops.secrets = lib.mapAttrs' (name: _: lib.nameValuePair (sopsKey name) {}) secured;
 
     networking.networkmanager.ensureProfiles = {
-      profiles = lib.mapAttrs (_: net: let
-        slot = slotOf net;
-      in
-        lib.foldl' lib.recursiveUpdate {
-          connection = {
-            id = idOf net;
-            type = "wifi";
-          };
-          wifi.mode = "infrastructure";
-          ipv4.method = "auto";
-          ipv6.method = "auto";
-        } [
-          net
-          # Agent-owned: nm-file-secret-agent passes the file verbatim, so no keyfile escaping.
-          (lib.optionalAttrs (slot != null) {${slot.group}."${slot.key}-flags" = 1;})
-        ])
-      networks;
+      profiles =
+        lib.mapAttrs (_: net: let
+          slot = slotOf net;
+        in
+          lib.foldl' lib.recursiveUpdate {
+            connection = {
+              id = idOf net;
+              type = "wifi";
+            };
+            wifi.mode = "infrastructure";
+            ipv4.method = "auto";
+            ipv6.method = "auto";
+          } [
+            net
+            # Agent-owned: nm-file-secret-agent passes the file verbatim, so no keyfile escaping.
+            (lib.optionalAttrs (slot != null) {${slot.group}."${slot.key}-flags" = 1;})
+          ])
+        networks;
 
       secrets.entries =
         lib.mapAttrsToList (name: net: let

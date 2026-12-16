@@ -164,12 +164,13 @@ in {
                       DB_NAME.valueFrom = fromDb "dbname";
                     };
                   envFrom = mkIf (cfg.envFrom != []) (map (s: {secretRef.name = s;}) cfg.envFrom);
-                  volumeMounts = mapAttrs' (vol: v:
-                    nameValuePair v.mountPath {
-                      name = vol;
-                      inherit (v) readOnly;
-                    })
-                  cfg.volumes;
+                  volumeMounts =
+                    mapAttrs' (vol: v:
+                      nameValuePair v.mountPath {
+                        name = vol;
+                        inherit (v) readOnly;
+                      })
+                    cfg.volumes;
                   resources = mkIf cfg.gpu {limits.${node.gpu.resource} = 1;};
                 };
                 volumes = mapAttrs (vol: v: {persistentVolumeClaim.claimName = claimName name vol v.path;}) cfg.volumes;

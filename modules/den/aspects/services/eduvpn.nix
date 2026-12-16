@@ -73,34 +73,35 @@
       # re-lookup lands in eduvpn's table and oif never matches the ingress interface.
       networking.firewall.checkReversePath = "loose";
 
-      systemd.services = lib.mapAttrs' (_: netbird: let
-        deviceUnit = "sys-subsystem-net-devices-${utils.escapeSystemdPath netbird.interface}.device";
-      in
-        lib.nameValuePair "eduvpn-mesh-priority-${netbird.interface}" {
-          description = "Keep the NetBird mesh on ${netbird.interface} reachable while eduvpn is connected";
-          documentation = ["man:ip-rule(8)"];
+      systemd.services =
+        lib.mapAttrs' (_: netbird: let
+          deviceUnit = "sys-subsystem-net-devices-${utils.escapeSystemdPath netbird.interface}.device";
+        in
+          lib.nameValuePair "eduvpn-mesh-priority-${netbird.interface}" {
+            description = "Keep the NetBird mesh on ${netbird.interface} reachable while eduvpn is connected";
+            documentation = ["man:ip-rule(8)"];
 
-          # Bound to the device unit, not the agent's service; DefaultDependencies=no keeps boot from waiting on it.
-          # See docs/src/notes/services-eduvpn.md#unit-ordering.
-          unitConfig.DefaultDependencies = false;
-          after = [deviceUnit "${netbird.service.name}.service" "basic.target"];
-          requires = ["sysinit.target"];
-          before = ["shutdown.target"];
-          conflicts = ["shutdown.target"];
-          bindsTo = [deviceUnit];
-          # multi-user only for agents that start at boot: otherwise the device job times out on every boot.
-          wantedBy = [deviceUnit] ++ lib.optional (lib.elem "multi-user.target" config.systemd.services.${netbird.service.name}.wantedBy) "multi-user.target";
+            # Bound to the device unit, not the agent's service; DefaultDependencies=no keeps boot from waiting on it.
+            # See docs/src/notes/services-eduvpn.md#unit-ordering.
+            unitConfig.DefaultDependencies = false;
+            after = [deviceUnit "${netbird.service.name}.service" "basic.target"];
+            requires = ["sysinit.target"];
+            before = ["shutdown.target"];
+            conflicts = ["shutdown.target"];
+            bindsTo = [deviceUnit];
+            # multi-user only for agents that start at boot: otherwise the device job times out on every boot.
+            wantedBy = [deviceUnit] ++ lib.optional (lib.elem "multi-user.target" config.systemd.services.${netbird.service.name}.wantedBy) "multi-user.target";
 
-          serviceConfig = {
-            Type = "oneshot";
-            RemainAfterExit = true;
-            ExecStart = "${meshPriority}/bin/eduvpn-mesh-priority start ${netbird.interface}";
-            ExecStop = "${meshPriority}/bin/eduvpn-mesh-priority stop ${netbird.interface}";
-            Restart = "on-failure";
-            RestartSec = 30;
-          };
-        })
-      config.services.netbird.clients;
+            serviceConfig = {
+              Type = "oneshot";
+              RemainAfterExit = true;
+              ExecStart = "${meshPriority}/bin/eduvpn-mesh-priority start ${netbird.interface}";
+              ExecStop = "${meshPriority}/bin/eduvpn-mesh-priority stop ${netbird.interface}";
+              Restart = "on-failure";
+              RestartSec = 30;
+            };
+          })
+        config.services.netbird.clients;
     };
 
     # state.json holds OAuth tokens; unpersisted, every boot re-runs the

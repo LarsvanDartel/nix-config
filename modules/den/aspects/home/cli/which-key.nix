@@ -13,22 +13,24 @@
     options.cosmos.cli.programs.tmux.plugins.which-key = {
       package = mkPackageOption pkgs ["tmuxPlugins" "tmux-which-key"] {};
       settings = mkOption {
-        type = with lib.types; let
-          valueType =
-            nullOr (oneOf [
-              bool
-              int
-              float
-              str
-              path
-              (attrsOf valueType)
-              (listOf valueType)
-            ])
-            // {
-              description = "tmux-which-key configuration value";
-            };
-        in
-          valueType;
+        type =
+          with lib.types;
+          let
+            valueType =
+              nullOr (oneOf [
+                bool
+                int
+                float
+                str
+                path
+                (attrsOf valueType)
+                (listOf valueType)
+              ])
+              // {
+                description = "tmux-which-key configuration value";
+              };
+          in
+            valueType;
         default = let
           fromYaml = file: let
             convertedJson =

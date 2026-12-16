@@ -41,6 +41,7 @@ in {
   tack.inputs.stylix = {
     url = "github:nix-community/stylix";
     group = "desktop";
+    patches = ["patches/stylix/river-classic.patch"];
   };
 
   # Plain data, not read from the home user's stylix (a home→nixos cross-eval).
@@ -73,14 +74,14 @@ in {
     font = pkgs: name:
       lib.findFirst (f: f.name == name) (throw "cosmosStyling: no font file named ${name}")
       (map (f:
-        {
-          recommendedSize = null;
-          pixelGrid = null;
-          boldFamily = null;
-          fallbackFonts = [];
-        }
-        // import (fontsDir + "/${f}") {inherit pkgs lib;})
-      fontFiles);
+          {
+            recommendedSize = null;
+            pixelGrid = null;
+            boldFamily = null;
+            fallbackFonts = [];
+          }
+          // import (fontsDir + "/${f}") {inherit pkgs lib;})
+        fontFiles);
 
     # Built once per mode: each bin/ entry execs the runtime mode's variant, so a new launch
     # follows `theme`. share/ and desktop files are the default mode's. `mk` takes the mode.

@@ -1,0 +1,13 @@
+diff --git a/modules/river/hm.nix b/modules/river/hm.nix
+index 4dbed4d..fd0fbea 100644
+--- a/modules/river/hm.nix
++++ b/modules/river/hm.nix
+@@ -3,7 +3,7 @@
+     config.lib.stylix.mkEnableTarget "River" true;
+ 
+   config = lib.mkIf (config.stylix.enable && config.stylix.targets.river.enable) {
+-    wayland.windowManager.river.settings =
++    wayland.windowManager.river-classic.settings =
+       let
+         inherit (config.lib.stylix) colors mkHexColor;
+         inherit (config.stylix) cursor;

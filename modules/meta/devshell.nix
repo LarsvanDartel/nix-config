@@ -16,6 +16,7 @@
     make-shells.default = {
       packages = with pkgs; [
         nix
+        rom
         git
         pre-commit
         deadnix

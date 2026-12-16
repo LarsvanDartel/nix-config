@@ -290,13 +290,14 @@ in {
             spec = {
               containers.opencloud = {
                 ports.wopi.containerPort = ports.wopi;
-                volumeMounts = lib.mapAttrs' (file: _:
-                  lib.nameValuePair "/etc/opencloud/${file}" {
-                    name = "settings";
-                    subPath = file;
-                    readOnly = true;
-                  })
-                configData;
+                volumeMounts =
+                  lib.mapAttrs' (file: _:
+                    lib.nameValuePair "/etc/opencloud/${file}" {
+                      name = "settings";
+                      subPath = file;
+                      readOnly = true;
+                    })
+                  configData;
               };
               volumes.settings.configMap.name = "opencloud-config";
             };

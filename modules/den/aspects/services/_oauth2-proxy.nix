@@ -73,7 +73,9 @@ in {
   '';
 
   # Hand-written equivalent of oauth2-proxy-nginx.nix.
-  locations = {allowedGroups ? []}: {
+  locations = {
+    allowedGroups ? [],
+  }: {
     "= /oauth2/auth" = {
       proxyPass =
         "${upstream}/oauth2/auth"

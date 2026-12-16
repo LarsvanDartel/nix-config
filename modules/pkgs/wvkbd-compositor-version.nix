@@ -3,7 +3,7 @@
   nixpkgs.overlays = [
     (_final: prev: {
       wvkbd =
-        prev.lib.warnIf (prev.wvkbd.version != "0.21") ''
+        prev.lib.warnIf (prev.wvkbd.version != "0.21.1") ''
           modules/pkgs/wvkbd-compositor-version.nix: nixpkgs' wvkbd is now ${prev.wvkbd.version}.
           Check whether main.c still binds wl_compositor at a fixed version 6; delete the override or bump this guard.
         ''

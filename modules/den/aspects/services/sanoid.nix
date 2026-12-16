@@ -81,17 +81,18 @@
           enable = true;
           interval = cfg.pruneSchedule;
 
-          datasets = lib.mapAttrs (_: retention:
-            retention
-            // {
-              # autoprune without autosnap would expire snapshots nothing creates.
-              autosnap = true;
-              autoprune = true;
+          datasets =
+            lib.mapAttrs (_: retention:
+              retention
+              // {
+                # autoprune without autosnap would expire snapshots nothing creates.
+                autosnap = true;
+                autoprune = true;
 
-              # `recursive` on tank/media would silently pick up future children.
-              recursive = false;
-            })
-          cfg.datasets;
+                # `recursive` on tank/media would silently pick up future children.
+                recursive = false;
+              })
+            cfg.datasets;
         };
       };
     };

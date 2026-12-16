@@ -23,11 +23,12 @@ in {
 
     cfg = config.cosmos.system.impermanence;
 
-    persistedPaths = map (d:
-      if builtins.isAttrs d
-      then d.directory
-      else d)
-    cfg.persist.directories;
+    persistedPaths =
+      map (d:
+        if builtins.isAttrs d
+        then d.directory
+        else d)
+      cfg.persist.directories;
 
     rootDeviceUnit = "${utils.escapeSystemdPath cfg.device}.device";
   in {

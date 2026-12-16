@@ -147,26 +147,27 @@ in {
       verbs = lib.attrNames (hookScripts "");
 
       scripts = lib.listToAttrs (lib.concatMap (server:
-        lib.mapAttrsToList (verb: lib.nameValuePair "${verb}-${server}") (hookScripts server))
-      servers);
+          lib.mapAttrsToList (verb: lib.nameValuePair "${verb}-${server}") (hookScripts server))
+        servers);
 
-      hooks = lib.mapAttrs (_: h:
-        {
-          execute-command = lib.getExe h.script;
-          command-working-directory = "/tmp";
-          include-command-output-in-response = true;
-        }
-        // lib.optionalAttrs (h.takesBody or false) {
-          # Raw body, not JSON: avoids escaping disagreements with the sender.
-          pass-arguments-to-command = [{source = "raw-request-body";}];
-        })
-      scripts;
+      hooks =
+        lib.mapAttrs (_: h:
+          {
+            execute-command = lib.getExe h.script;
+            command-working-directory = "/tmp";
+            include-command-output-in-response = true;
+          }
+          // lib.optionalAttrs (h.takesBody or false) {
+            # Raw body, not JSON: avoids escaping disagreements with the sender.
+            pass-arguments-to-command = [{source = "raw-request-body";}];
+          })
+        scripts;
 
       # Path units, not sudo (execWheelOnly refuses non-wheel users at exec) or polkit (off on headless hosts).
       forActions = f:
         lib.listToAttrs (lib.concatMap (server:
-          map (verb: lib.nameValuePair "mc-${verb}-${server}" (f server verb)) lifecycleVerbs)
-        servers);
+            map (verb: lib.nameValuePair "mc-${verb}-${server}" (f server verb)) lifecycleVerbs)
+          servers);
 
       # Dashes are not legal in nginx variable names.
       mayVar = server: "mc_may_${lib.replaceStrings ["-"] ["_"] server}";
@@ -294,10 +295,10 @@ in {
           }
           # Makes a stop outlast a deploy; also governs manual `systemctl start`.
           // lib.listToAttrs (map (server:
-            lib.nameValuePair "minecraft-server-${server}" {
-              unitConfig.ConditionPathExists = "!${stopped server}";
-            })
-          servers)
+              lib.nameValuePair "minecraft-server-${server}" {
+                unitConfig.ConditionPathExists = "!${stopped server}";
+              })
+            servers)
           // forActions (server: verb: {
             description = "${verb} the ${server} Minecraft server on request";
             serviceConfig = {
@@ -353,15 +354,15 @@ in {
               "/hooks/".extraConfig = "return 403;";
             }
             // lib.listToAttrs (map (server:
-              lib.nameValuePair
-              "~ ^/hooks/(${lib.concatStringsSep "|" verbs})-${server}$" {
-                # No URI part: nginx forbids one in a regex location.
-                proxyPass = "http://127.0.0.1:${toString cfg.webhookPort}";
-                extraConfig = ''
-                  if (${"$" + mayVar server} = 0) { return 403; }
-                '';
-              })
-            servers);
+                lib.nameValuePair
+                "~ ^/hooks/(${lib.concatStringsSep "|" verbs})-${server}$" {
+                  # No URI part: nginx forbids one in a regex location.
+                  proxyPass = "http://127.0.0.1:${toString cfg.webhookPort}";
+                  extraConfig = ''
+                    if (${"$" + mayVar server} = 0) { return 403; }
+                  '';
+                })
+              servers);
         };
 
         # Maps must live in the http block.

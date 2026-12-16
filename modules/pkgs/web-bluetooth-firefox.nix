@@ -1,15 +1,26 @@
 # web-bluetooth-firefox — native messaging host and extension giving Firefox forks `navigator.bluetooth`; upstream code is AI-written, review changes.
-{...}: {
+{inputs, ...}: {
+  tack.inputs.web-bluetooth-firefox = {
+    url = "github:rfvx/web-bluetooth-firefox-linux";
+    type = "fetch";
+    patches = [
+      "patches/web-bluetooth-firefox/pause-scan-on-connect.patch"
+      "patches/web-bluetooth-firefox/advertisement-event-shape.patch"
+    ];
+    group = "desktop";
+  };
+
   nixpkgs.overlays = [
     (final: _prev: {
       web-bluetooth-firefox-host = final.callPackage (
         {
           lib,
           stdenvNoCC,
-          fetchFromGitHub,
           python3,
           runtimeShell,
         }: let
+          # Already carries its patches: .tack/patches/web-bluetooth-firefox/.
+          src = inputs.web-bluetooth-firefox;
           # Host reads client.services (bleak >= 1 shape), so nixpkgs'
           # current bleak is right, not the >=0.20 the installer pins.
           python = python3.withPackages (ps: [ps.bleak]);
@@ -18,18 +29,9 @@
             pname = "web-bluetooth-firefox-host";
             version = "0-unstable-2026-08-28";
 
-            src = fetchFromGitHub {
-              owner = "rfvx";
-              repo = "web-bluetooth-firefox-linux";
-              rev = "1aaf5ea62e8d11769c0cd643dcf59972f54fc9ca";
-              hash = "sha256-t0hzIAB2/ZFprUFSsqiwtM+VlOUXLsbNy3crq+b+lLc=";
-            };
+            inherit src;
 
             dontBuild = true;
-
-            # BlueZ refuses a connect during discovery; the patch pauses and restarts it, since the extension
-            # only re-sends watch_advertisements on a false->true edge.
-            patches = [./_web-bluetooth/pause-scan-on-connect.patch];
 
             # `name` must match the manifest file's basename.
             installPhase = ''
@@ -90,10 +92,6 @@
             inherit (final.web-bluetooth-firefox-host) src;
 
             nativeBuildInputs = [zip];
-
-            # A patch, not substituteInPlace: the change spans several lines
-            # whose exact text matters.
-            patches = [./_web-bluetooth/advertisement-event-shape.patch];
 
             # Laid out like home-manager's firefox addons for extensions.packages; the manifest id must
             # match the host's allowed_extensions.

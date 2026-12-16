@@ -3,7 +3,7 @@
   nixpkgs.overlays = [
     (_final: prev: {
       zotero =
-        prev.lib.warnIf (prev.zotero.version != "10.0.9") ''
+        prev.lib.warnIf (prev.zotero.version != "10.0.10") ''
           modules/pkgs/zotero.nix: nixpkgs' zotero is now ${prev.zotero.version}.
           If it no longer bundles firefox-esr-140-bin (Zotero 11 moves to ESR 153), delete this file; else bump this guard.
         ''

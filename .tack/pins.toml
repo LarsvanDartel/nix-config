@@ -159,6 +159,7 @@ url = "github:mic92/sops-nix"
 
 [inputs.stylix]
 group = "desktop"
+patches = ["patches/stylix/river-classic.patch"]
 url = "github:nix-community/stylix"
 
 [inputs.tack]
@@ -187,6 +188,12 @@ url = "github:Maroka-chan/VPN-Confinement"
 group = "own"
 type = "fetch"
 url = "knot:did:plc:nmkqw2d6qov4smqqvovwmwof"
+
+[inputs.web-bluetooth-firefox]
+group = "desktop"
+patches = ["patches/web-bluetooth-firefox/pause-scan-on-connect.patch", "patches/web-bluetooth-firefox/advertisement-event-shape.patch"]
+type = "fetch"
+url = "github:rfvx/web-bluetooth-firefox-linux"
 
 [inputs.zen-browser]
 group = "desktop"
