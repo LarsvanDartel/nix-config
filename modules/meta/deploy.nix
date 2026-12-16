@@ -56,13 +56,39 @@ in {
     make-shells.default.packages = [
       (pkgs.writeShellApplication {
         name = "deploy";
-        text = ''
+        text = let
+          deploy-rs = lib.getExe' inputs'.deploy-rs.packages.deploy-rs "deploy";
+        in ''
+          before=() after=() seen=0
           for arg in "$@"; do
+            if [[ $seen -eq 1 ]]; then
+              after+=("$arg")
+            elif [[ $arg == "--" ]]; then
+              seen=1
+            else
+              before+=("$arg")
+            fi
+          done
+
+          targets=0
+          for arg in "''${before[@]}"; do
             case "$arg" in
-              .* | *"#"*) exec ${lib.getExe' inputs'.deploy-rs.packages.deploy-rs "deploy"} --skip-checks "$@" ;;
+              .* | *"#"* | --targets) targets=1 ;;
             esac
           done
-          exec ${lib.getExe' inputs'.deploy-rs.packages.deploy-rs "deploy"} --skip-checks "$@" --targets ${defaultTargets}
+          if [[ $targets -eq 0 ]]; then
+            before+=(--targets ${defaultTargets})
+          fi
+
+          # Forward internal-json so rom's pipe mode can draw the eval, check
+          # and build phases; the final `nix copy` to the target stays plain.
+          if [[ -t 2 ]] && command -v rom > /dev/null; then
+            set +e
+            ${deploy-rs} --skip-checks "''${before[@]}" -- "''${after[@]}" --log-format internal-json 2>&1 | rom
+            # deploy-rs's status, not rom's, is the deploy's status.
+            exit "''${PIPESTATUS[0]}"
+          fi
+          exec ${deploy-rs} --skip-checks "''${before[@]}" -- "''${after[@]}"
         '';
       })
     ];
