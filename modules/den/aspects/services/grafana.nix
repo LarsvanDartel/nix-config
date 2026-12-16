@@ -139,21 +139,16 @@ in {
             # Without an overrides file the dashboards page's quota banner 501s and logs an error
             # per visit. Empty means the default limit.
             unified_storage.overrides_path =
-              lib.warnIf (grafanaVersion != "13.3.2") ''
+              lib.warnIf (grafanaVersion != "13.4.0") ''
                 modules/den/aspects/services/grafana.nix: nixpkgs' grafana is now ${grafanaVersion}.
                 Check whether /dashboards still requests quotas.grafana.app usage without an overrides file; drop overrides_path or bump this guard.
               ''
               "${pkgs.writeText "grafana-overrides.yaml" (builtins.toJSON {overrides = {};})}";
 
-            # No setting stops either loop (cleanup ticker every 10 min; the manifest watcher polls an
-            # empty discovery source), so filter their logs.
+            # No setting stops the cleanup ticker (every 10 min), so filter its logs. The manifest
+            # watcher's zero-manifests case became debug in 13.4.0 (#137058), needing no filter.
             log.filters = lib.concatStringsSep " " [
               "cleanup:warn"
-              (lib.warnIf (grafanaVersion != "13.3.2") ''
-                  modules/den/aspects/services/grafana.nix: nixpkgs' grafana is now ${grafanaVersion}.
-                  Check whether search-manifest-watcher still warns on zero manifests; drop its log filter or bump this guard.
-                ''
-                "search-manifest-watcher:error")
             ];
 
             security = {
@@ -203,7 +198,7 @@ in {
                 # Loki's drilldown-limits route 401s "no org id" unless the tenant is sent. A tenant name, not
                 # a secret: via $__file only because the module warns on inline secureJsonData.
                 jsonData.httpHeaderName1 = "X-Scope-OrgID";
-                secureJsonData.httpHeaderValue1 = lib.warnIf (config.services.loki.package.version != "3.7.10") ''
+                secureJsonData.httpHeaderValue1 = lib.warnIf (config.services.loki.package.version != "3.7.11") ''
                   modules/den/aspects/services/grafana.nix: nixpkgs' loki is now ${config.services.loki.package.version}.
                   Check whether /loki/api/v1/drilldown-limits still 401s without X-Scope-OrgID; drop the header or bump this guard.
                 '' "$__file{${pkgs.writeText "loki-tenant" "fake"}}";
