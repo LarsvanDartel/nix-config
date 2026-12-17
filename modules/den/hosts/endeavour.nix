@@ -53,9 +53,7 @@ in {
       services.cdrom
       hardware.ipmi-fancontrol
       services.ipmi-exporter
-      services.arr.vpn
-      services.arr.transmission
-      services.arr.sabnzbd
+      k8s.downloads
       k8s.prowlarr
       k8s.radarr
       k8s.sonarr
@@ -271,7 +269,6 @@ in {
 
       sops.secrets = {
         "keys/zfs/tank" = {};
-        "keys/eweka".owner = config.cosmos.services.arr.sabnzbd.user;
       };
 
       cosmos.system.impermanence.device = "/dev/disk/by-label/nixos";
@@ -311,35 +308,6 @@ in {
         arr = {
           stateDir = "/var/lib/arr";
           mediaDir = "/tank/media";
-
-          transmission.vpn.enable = true;
-
-          sabnzbd = {
-            vpn.enable = true;
-            secretFiles = [config.sops.secrets."keys/eweka".path];
-            extraSettings = {
-              misc = {
-                host_whitelist = "${config.networking.hostName}, sabnzbd.lvdar.nl";
-                # Pause downloading below this: a full pool wedges every import.
-                download_free = "150G";
-              };
-              servers.eweka = {
-                displayname = "Eweka";
-                name = "Eweka News Server";
-                host = "news.eweka.nl";
-              };
-            };
-          };
-
-          vpn = {
-            address = "10.2.0.2/32";
-            dns = "10.2.0.1";
-            peer = {
-              publicKey = "D8Sqlj3TYwwnTkycV08HAlxcXXS3Ura4oamz8rB5ImM=";
-              endpoint = "103.69.224.4:51820";
-            };
-            accessibleFrom = ["192.168.2.0/24"];
-          };
         };
 
         traccar = {

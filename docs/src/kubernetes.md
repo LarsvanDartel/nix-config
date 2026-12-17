@@ -45,9 +45,10 @@ flowchart LR
 - **Client IP**: a `ClientTrafficPolicy` trusts one `X-Forwarded-For` hop, netbird-proxy; only mesh and LAN reach 8120. Apps trust `10.42.0.0/16`.
 - **State stays in place**: static `local` PVs (storageClass `static`, `Retain`, node affinity `endeavour`) on the existing paths, so restic and sanoid are unchanged. Media and download paths are mounted at the same path in the container, because the arr apps and download clients store absolute paths. CNPG uses k3s's local-path provisioner under `/tank/k8s`.
 - **Host helpers** of an app stay in its k8s aspect's `nixos` block and reach the app through a helper NodePort on its old port, or through its files.
-- **Namespaces**: one per app, labelled `pod-security.kubernetes.io/enforce: baseline`; `privileged` only where a pod needs host access (`monitoring` for Alloy's hostPath; later `downloads` and `opencloud`). The device plugin runs in `kube-system`.
+- **Namespaces**: one per app, labelled `pod-security.kubernetes.io/enforce: baseline`; `privileged` only where a pod needs host access (`monitoring` for Alloy's hostPath; `downloads` for gluetun's tun device, later `opencloud`). The device plugin runs in `kube-system`.
 - **Pods** run with `hostUsers: false` except GPU pods and the few that need host privileges.
-- **DNS**: pods resolve through CoreDNS, which forwards to unbound on `cni0` (10.42.0.1).
+- **DNS**: pods resolve through CoreDNS, which forwards to unbound on `cni0` (10.42.0.1). The exception is the `downloads` pod, whose lookups go to its gluetun sidecar and through the tunnel.
+- **Downloads**: sabnzbd and transmission share one pod (one WireGuard key allows one session) with gluetun as a native sidecar. The clients start once gluetun's startup probe passes, and its firewall blocks everything outside the tunnel except the pod and service CIDRs. Only sabnzbd has a route (behind the NetBird gate); the *arrs reach `sabnzbd.downloads.svc:6336` and `transmission.downloads.svc:9091`. Verify the tunnel with `k3s kubectl -n downloads exec deploy/sabnzbd -c gluetun -- wget -qO- https://ipinfo.io/ip`, which prints the VPN's address, not the host's.
 
 ### Sync waves
 

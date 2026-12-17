@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: sabnzbd-config-2fd48192
+spec:
+  accessModes:
+    - ReadWriteOnce
+  capacity:
+    storage: 1Ti
+  local:
+    path: /persist/var/lib/arr/sabnzbd
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - endeavour
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: static

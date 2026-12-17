@@ -1,6 +1,5 @@
 # services.arr.jellyseerr — seerr, the media request front-end for users other than the admin.
 {den, ...}: let
-  inherit (import ./_lib.nix) vpnVhost;
   # Not upstream's 5055: traccar's osmand protocol holds that.
   defaultPort = 4055;
 in {
@@ -26,7 +25,7 @@ in {
     }: let
       inherit (lib.options) mkOption mkPackageOption;
       inherit (lib.types) path bool str port;
-      inherit (lib.modules) mkIf mkMerge;
+      inherit (lib.modules) mkIf;
       inherit (lib.meta) getExe;
       inherit (lib.lists) optional;
       inherit (lib.strings) removePrefix;
@@ -73,15 +72,11 @@ in {
         };
         openFirewall = mkOption {
           type = bool;
-          default = !cfg.vpn.enable;
+          default = true;
         };
         user = mkOption {
           type = str;
           default = "seerr";
-        };
-        vpn.enable = mkOption {
-          type = bool;
-          default = false;
         };
         expose = mkOption {
           type = bool;
@@ -109,13 +104,6 @@ in {
 
       config = {
         cosmos.services.netbird.client.exposedPorts = [cfg.port];
-
-        assertions = [
-          {
-            assertion = !(cfg.vpn.enable && cfg.expose);
-            message = "seerr.vpn.enable conflicts with seerr.expose.";
-          }
-        ];
 
         systemd.tmpfiles.rules = ["d '${cfg.stateDir}' 0700 ${cfg.user} root - -"];
 
@@ -165,35 +153,18 @@ in {
 
         networking.firewall.allowedTCPPorts = optional cfg.openFirewall cfg.port;
 
-        services.nginx.virtualHosts = mkMerge [
-          (mkIf cfg.expose {
-            "seerr.lvdar.nl" = {
-              forceSSL = true;
-              enableACME = false;
-              sslCertificate = "/var/lib/acme/lvdar.nl/fullchain.pem";
-              sslCertificateKey = "/var/lib/acme/lvdar.nl/key.pem";
-              locations."/" = {
-                recommendedProxySettings = true;
-                proxyWebsockets = true;
-                proxyPass = "http://127.0.0.1:${toString cfg.port}";
-              };
+        services.nginx.virtualHosts = mkIf cfg.expose {
+          "seerr.lvdar.nl" = {
+            forceSSL = true;
+            enableACME = false;
+            sslCertificate = "/var/lib/acme/lvdar.nl/fullchain.pem";
+            sslCertificateKey = "/var/lib/acme/lvdar.nl/key.pem";
+            locations."/" = {
+              recommendedProxySettings = true;
+              proxyWebsockets = true;
+              proxyPass = "http://127.0.0.1:${toString cfg.port}";
             };
-          })
-          (mkIf cfg.vpn.enable (vpnVhost cfg.port))
-        ];
-
-        systemd.services.seerr.vpnConfinement = mkIf cfg.vpn.enable {
-          enable = true;
-          vpnNamespace = cfg-arr.vpn.name;
-        };
-
-        vpnNamespaces.${cfg-arr.vpn.name} = mkIf cfg.vpn.enable {
-          portMappings = [
-            {
-              from = cfg.port;
-              to = cfg.port;
-            }
-          ];
+          };
         };
       };
     };

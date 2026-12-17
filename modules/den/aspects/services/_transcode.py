@@ -1,4 +1,4 @@
-# transcode — re-encodes video to AV1 on the GPU in place: the library nightly, or a sabnzbd download before import; configured via environment by services/transcode.nix.
+# transcode — re-encodes video to AV1 on the GPU in place: the library, nightly; configured via environment by services/transcode.nix.
 
 import json
 import logging
@@ -25,7 +25,6 @@ QUALITY = os.environ["QUALITY"]
 DRY_RUN = os.environ["DRY_RUN"] == "1"
 UNMONITOR = os.environ["UNMONITOR"] == "1"
 STATE_FILE = Path(os.environ["STATE_FILE"])
-IMPORT_DIR = Path(os.environ["IMPORT_DIR"])
 
 SUFFIXES = {".mkv", ".mp4", ".m4v", ".avi", ".mov", ".ts", ".wmv", ".mpg"}
 
@@ -435,121 +434,11 @@ def process_one(size, path, info, state, state_lock, arr_lock, budget):
         budget.release(size)
 
 
-def request_import(nzo_id, category, index, path):
-    """Queue one finished file for its arr: confined sabnzbd cannot reach it, so the
-    transcode-import unit sends it. A symlink, so the request appears atomically.
-    """
-    (IMPORT_DIR / f"{category}.{nzo_id}.{index:04d}").symlink_to(path)
-
-
-def wait_for_imports(nzo_id, timeout=3600):
-    """Hold the job in post-processing until its files are imported, so the arr's
-    own import of the folder never races a file still being moved.
-    """
-    deadline = time.time() + timeout
-    while any(IMPORT_DIR.glob(f"*.{nzo_id}.*")):
-        if time.time() > deadline:
-            LOGGER.warning("imports still pending after %ds", timeout)
-            return
-        time.sleep(5)
-
-
-def run_imports():
-    """Hand each queued file to its arr; one that fails is left for the folder import."""
-    for link in sorted(IMPORT_DIR.iterdir()):
-        try:
-            category, download_id, _ = link.name.split(".")
-            entry = next(a for a in ARRS if a["name"] == category)
-            key = api_key(entry["name"])
-            scan = ("DownloadedMoviesScan" if entry["kind"] == "movie"
-                    else "DownloadedEpisodesScan")
-            cmd = api(entry["url"], key, "command", "POST",
-                      {"name": scan, "path": os.readlink(link),
-                       "downloadClientId": download_id, "importMode": "Move"})
-            wait_for_command(entry["url"], key, cmd, timeout=1800)
-            LOGGER.info("%s: import of %s finished", category, Path(os.readlink(link)).name)
-        except (ValueError, StopIteration, error.URLError, error.HTTPError,
-                OSError) as exc:
-            LOGGER.warning("%s: import request failed: %s", link.name, exc)
-        finally:
-            link.unlink(missing_ok=True)
-    return 0
-
-
-def inbox(folder):
-    """sabnzbd post-processing: encode a finished download before the arr imports it, so
-    the original never lands in the snapshotted library. Skipped files import as they are.
-    Each file is imported as soon as it is done, not when the whole pack is.
-    """
-    if os.environ.get("SAB_PP_STATUS", "0") != "0":
-        print("download failed, not encoding")
-        return 0
-    if not vaapi_works():
-        print("no VA-API encoder, imported unencoded")
-        return 0
-
-    nzo_id = os.environ.get("SAB_NZO_ID", "")
-    category = os.environ.get("SAB_CAT", "")
-    per_file = bool(nzo_id) and any(a["name"] == category for a in ARRS)
-
-    found = []
-    for path in folder.rglob("*"):
-        if path.suffix.lower() not in SUFFIXES or not path.is_file():
-            continue
-        size = path.stat().st_size
-        if size < MIN_SIZE:
-            continue
-        info = probe(path)
-        if info is None or info["codec"] in SKIP_CODECS:
-            continue
-        found.append((size, path, info))
-    # Name order, so a season pack arrives E01 first.
-    found.sort(key=lambda t: t[1])
-
-    verdicts = []
-    for index, (size, path, info) in enumerate(found):
-        if DRY_RUN:
-            LOGGER.info("would encode %s (%s, %.1f GiB)",
-                        path, info["codec"], size / 1024 ** 3)
-            continue
-        if free_bytes(folder) - size < MIN_FREE:
-            LOGGER.warning("%s: too little free space, imported unencoded",
-                           path.name)
-            verdicts.append("skipped")
-        else:
-            verdicts.append(transcode_in_place(path, size, info))
-        if per_file:
-            request_import(nzo_id, category, index, path)
-
-    if per_file:
-        wait_for_imports(nzo_id)
-
-    # sabnzbd shows the last line in its history.
-    summary = ", ".join(f"{verdicts.count(v)} {v}"
-                        for v in ("done", "no-gain", "failed", "skipped")
-                        if v in verdicts)
-    print(f"AV1: {summary or 'nothing to encode'}")
-    return 0
-
-
-
-
 def main():
     logging.basicConfig(
         level=logging.INFO, stream=sys.stdout,
         format="%(levelname)s %(message)s",
     )
-
-    if sys.argv[1:] == ["--imports"]:
-        return run_imports()
-
-    if len(sys.argv) > 1:
-        # Never non-zero: with script_can_fail, sabnzbd fails the job and the arr blocklists it.
-        try:
-            return inbox(Path(sys.argv[1]))
-        except Exception:
-            LOGGER.exception("inbox encode failed, importing unencoded")
-            return 0
 
     if not vaapi_works():
         # Exit clean: a failing unit makes deploy-rs roll back the deploy.

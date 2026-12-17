@@ -307,8 +307,7 @@ in {
             listenAddr = "0.0.0.0:${toString sCfg.port}";
             repoDir = "${sCfg.stateDir}/repos";
 
-            # Upstream's default 127.0.0.1:9091 collides with transmission on
-            # endeavour, crash-looping the spindle. 9501: see services/node-exporter.nix.
+            # Not upstream's default 127.0.0.1:9091. 9501: see services/node-exporter.nix.
             metricsListenAddr = "127.0.0.1:9501";
 
             # The tangled.org web app calls the spindle from the browser, logs websocket included;

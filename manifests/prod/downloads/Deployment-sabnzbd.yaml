@@ -1,0 +1,119 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sabnzbd
+  namespace: downloads
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sabnzbd
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sabnzbd
+    spec:
+      containers:
+        - env:
+            - name: PGID
+              value: "987"
+            - name: PUID
+              value: "986"
+          image: lscr.io/linuxserver/sabnzbd:5.2.0-ls288
+          name: sabnzbd
+          ports:
+            - containerPort: 6336
+              name: http
+          volumeMounts:
+            - mountPath: /config
+              name: config
+              readOnly: false
+            - mountPath: /tank/media/usenet
+              name: usenet
+              readOnly: false
+        - env:
+            - name: PEERPORT
+              value: "50000"
+            - name: PGID
+              value: "987"
+            - name: PUID
+              value: "70"
+            - name: WHITELIST
+              value: 127.0.0.1,10.42.*
+          image: lscr.io/linuxserver/transmission:4.1.5-r0-ls376
+          name: transmission
+          volumeMounts:
+            - mountPath: /config
+              name: transmission-config
+            - mountPath: /tank/media/torrents
+              name: torrents
+      dnsConfig:
+        nameservers:
+          - 127.0.0.1
+      dnsPolicy: None
+      enableServiceLinks: false
+      hostUsers: true
+      initContainers:
+        - env:
+            - name: FIREWALL_INPUT_PORTS
+              value: 6336,9091,9999
+            - name: FIREWALL_OUTBOUND_SUBNETS
+              value: 10.42.0.0/16,10.43.0.0/16
+            - name: FIREWALL_VPN_INPUT_PORTS
+              value: "50000"
+            - name: HEALTH_SERVER_ADDRESS
+              value: :9999
+            - name: VPN_SERVICE_PROVIDER
+              value: custom
+            - name: VPN_TYPE
+              value: wireguard
+            - name: WIREGUARD_ADDRESSES
+              value: 10.2.0.2/32
+            - name: WIREGUARD_ENDPOINT_IP
+              value: 103.69.224.4
+            - name: WIREGUARD_ENDPOINT_PORT
+              value: "51820"
+            - name: WIREGUARD_PUBLIC_KEY
+              value: D8Sqlj3TYwwnTkycV08HAlxcXXS3Ura4oamz8rB5ImM=
+          envFrom:
+            - secretRef:
+                name: gluetun
+          image: qmcgaw/gluetun:v3.41.3
+          lifecycle:
+            postStart:
+              exec:
+                command:
+                  - /bin/sh
+                  - -c
+                  - (ip rule del table 51820; ip -6 rule del table 51820) || true
+          name: gluetun
+          resources:
+            limits:
+              memory: 1Gi
+          restartPolicy: Always
+          securityContext:
+            privileged: true
+          startupProbe:
+            failureThreshold: 60
+            httpGet:
+              path: /
+              port: 9999
+            periodSeconds: 5
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: sabnzbd-config-2fd48192
+        - name: torrents
+          persistentVolumeClaim:
+            claimName: transmission-torrents-4f736d7f
+        - name: transmission-config
+          persistentVolumeClaim:
+            claimName: transmission-config-4104a02c
+        - name: usenet
+          persistentVolumeClaim:
+            claimName: sabnzbd-usenet-5d1e779d

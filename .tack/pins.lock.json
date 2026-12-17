@@ -37,7 +37,6 @@
     "tangled": "git+https://tangled.org/tangled.org/core",
     "treefmt-nix": "github:numtide/treefmt-nix",
     "typstnique": "github:LarsvanDartel/typstnique",
-    "vpn-confinement": "github:Maroka-chan/VPN-Confinement",
     "wallpapers": "git+https://knot.lvdar.nl/did:plc:nmkqw2d6qov4smqqvovwmwof",
     "web-bluetooth-firefox": "github:rfvx/web-bluetooth-firefox-linux",
     "zen-browser": "github:0xc000022070/zen-browser-flake"
@@ -448,15 +447,6 @@
     "rev": "c3ca3eb8394a7e959cf41cdda47b79e0b15fe30f",
     "narHash": "sha256-7bEYGrVMU0Bo2aMuc1vLc2iZGM0LBerTITl6Wy9lK28=",
     "lastModified": 1796622218,
-    "public": true
-  },
-  "vpn-confinement": {
-    "type": "github",
-    "owner": "Maroka-chan",
-    "repo": "VPN-Confinement",
-    "rev": "73836e4c0ea2d6bab55f985bf0b4d699b28fb8df",
-    "narHash": "sha256-b+WGxoM76hqS2oGzGmqbSLLsF622stZf4FCMEM5Z0zM=",
-    "lastModified": 1796942940,
     "public": true
   },
   "wallpapers": {

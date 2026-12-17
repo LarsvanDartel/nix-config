@@ -176,10 +176,6 @@ exclude_follow = ["*"]
 group = "own"
 url = "github:LarsvanDartel/typstnique"
 
-[inputs.vpn-confinement]
-group = "services"
-url = "github:Maroka-chan/VPN-Confinement"
-
 [inputs.wallpapers]
 group = "own"
 type = "fetch"

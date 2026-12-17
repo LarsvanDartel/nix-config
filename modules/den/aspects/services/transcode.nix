@@ -20,7 +20,6 @@
 
       user = "transcode";
       stateDir = "/var/lib/transcode";
-      importDir = "${stateDir}/import";
 
       # Not pkgs.ffmpeg: intel-media-driver 26.1.6 needs libva >= 2.24, which
       # nixpkgs' ffmpeg (libva 2.22) lacks; jellyfin-ffmpeg carries 2.24.
@@ -72,17 +71,8 @@
           then "1"
           else "0";
         STATE_FILE = "${stateDir}/state.json";
-        IMPORT_DIR = importDir;
         PYTHONUNBUFFERED = "1";
       };
-
-      # sabnzbd runs every executable in script_dir by file name.
-      sabnzbdScripts = pkgs.runCommand "sabnzbd-scripts" {} ''
-        install -Dm755 ${pkgs.writeShellScript "transcode" ''
-          ${lib.concatStringsSep "\n" (lib.mapAttrsToList (name: value: "export ${name}=${lib.escapeShellArg value}") env)}
-          exec ${pkgs.util-linux}/bin/ionice -c 3 ${pkgs.coreutils}/bin/nice -n 19 ${pkgs.python3}/bin/python ${script} "$1"
-        ''} $out/transcode
-      '';
 
       # One per arr, not per library: sonarr owns both shows and anime.
       arrNames = lib.unique (map (a: a.name) arrs);
@@ -263,18 +253,6 @@
           '';
         };
 
-        beforeImport = mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = ''
-            Also encode radarr and sonarr downloads as a sabnzbd post-processing
-            script, before the arr imports them, so a REMUX never lands in the
-            snapshotted library. Each file is imported as soon as its encode
-            ends; files it skips (too little space, no gain, failure) import as
-            they are and are left to the nightly run.
-          '';
-        };
-
         schedule = mkOption {
           type = str;
           default = "*-*-* 03:00:00";
@@ -282,109 +260,74 @@
         };
       };
 
-      config = lib.mkIf cfg.enable (lib.mkMerge [
-        {
-          sops.secrets = lib.genAttrs (map apiKey arrNames) (_: {});
+      config = lib.mkIf cfg.enable {
+        sops.secrets = lib.genAttrs (map apiKey arrNames) (_: {});
 
-          cosmos.system.impermanence.persist.directories = [
-            {
-              directory = stateDir;
-              inherit user;
-              group = "media";
-              mode = "0750";
-            }
-          ];
-
-          # `media` as the *primary* group, as the arrs do: replaced files must
-          # stay writable by them. render/video reach the GPU.
-          users.users.${user} = {
-            isSystemUser = true;
+        cosmos.system.impermanence.persist.directories = [
+          {
+            directory = stateDir;
+            inherit user;
             group = "media";
-            home = stateDir;
-            extraGroups = ["render" "video"];
-          };
+            mode = "0750";
+          }
+        ];
 
-          systemd.services.transcode = {
-            description = "Re-encode library video to AV1";
-            after = ["network-online.target"];
-            # After without wants is an eval warning, fatal under abort-on-warn.
-            wants = ["network-online.target"];
-            # A run lasts hours; restarting it on deploy would block switch-to-configuration until it ends.
-            restartIfChanged = false;
+        # `media` as the *primary* group, as the arrs do: replaced files must
+        # stay writable by them. render/video reach the GPU.
+        users.users.${user} = {
+          isSystemUser = true;
+          group = "media";
+          home = stateDir;
+          extraGroups = ["render" "video"];
+        };
 
-            environment = env;
+        systemd.services.transcode = {
+          description = "Re-encode library video to AV1";
+          after = ["network-online.target"];
+          # After without wants is an eval warning, fatal under abort-on-warn.
+          wants = ["network-online.target"];
+          # A run lasts hours; restarting it on deploy would block switch-to-configuration until it ends.
+          restartIfChanged = false;
 
-            serviceConfig =
-              sandbox
-              // {
-                Type = "oneshot";
-                User = user;
-                Group = "media";
-                ExecStart = "${pkgs.python3}/bin/python ${script}";
-                # Oneshot units count SIGTERM as failure; here it only comes from a deliberate stop or shutdown,
-                # which must not page via notify-failure.
-                SuccessExitStatus = "SIGTERM";
-                LoadCredential = credentials;
+          environment = env;
 
-                StateDirectory = baseNameOf stateDir;
-                WorkingDirectory = stateDir;
+          serviceConfig =
+            sandbox
+            // {
+              Type = "oneshot";
+              User = user;
+              Group = "media";
+              ExecStart = "${pkgs.python3}/bin/python ${script}";
+              # Oneshot units count SIGTERM as failure; here it only comes from a deliberate stop or shutdown,
+              # which must not page via notify-failure.
+              SuccessExitStatus = "SIGTERM";
+              LoadCredential = credentials;
 
-                Nice = 19;
-                IOSchedulingClass = "idle";
+              StateDirectory = baseNameOf stateDir;
+              WorkingDirectory = stateDir;
 
-                # PrivateDevices hides /dev/dri and MemoryDenyWriteExecute breaks the
-                # GPU userspace, so neither is set.
-                DeviceAllow = ["${cfg.device} rw"];
-                ReadWritePaths = cfg.libraries ++ [stateDir];
-              };
-          };
+              Nice = 19;
+              IOSchedulingClass = "idle";
 
-          # Not Persistent: a missed night is skipped, not a burst at boot.
-          systemd.timers.transcode = {
-            description = "Nightly library re-encode";
-            wantedBy = ["timers.target"];
-            timerConfig = {
-              OnCalendar = cfg.schedule;
-              RandomizedDelaySec = "30m";
-              Persistent = false;
-              Unit = "transcode.service";
+              # PrivateDevices hides /dev/dri and MemoryDenyWriteExecute breaks the
+              # GPU userspace, so neither is set.
+              DeviceAllow = ["${cfg.device} rw"];
+              ReadWritePaths = cfg.libraries ++ [stateDir];
             };
-          };
-        }
+        };
 
-        (lib.mkIf (cfg.beforeImport && config.services.sabnzbd.enable) {
-          # The script runs inside sabnzbd's unit, so its user needs the GPU.
-          users.users.${config.services.sabnzbd.user}.extraGroups = ["render" "video"];
-          services.sabnzbd.settings = {
-            misc.script_dir = "${sabnzbdScripts}";
-            categories = lib.genAttrs ["radarr" "sonarr"] (_: {script = "transcode";});
+        # Not Persistent: a missed night is skipped, not a burst at boot.
+        systemd.timers.transcode = {
+          description = "Nightly library re-encode";
+          wantedBy = ["timers.target"];
+          timerConfig = {
+            OnCalendar = cfg.schedule;
+            RandomizedDelaySec = "30m";
+            Persistent = false;
+            Unit = "transcode.service";
           };
-
-          # sabnzbd's VPN namespace cannot reach the arrs, so it queues imports here for transcode-import.
-          systemd.tmpfiles.rules = ["d ${importDir} 0770 ${user} media - -"];
-
-          systemd.paths.transcode-import = {
-            description = "Watch for downloads ready to import";
-            wantedBy = ["paths.target"];
-            pathConfig.DirectoryNotEmpty = importDir;
-          };
-
-          systemd.services.transcode-import = {
-            description = "Import encoded downloads one file at a time";
-            environment = env;
-            serviceConfig =
-              sandbox
-              // {
-                Type = "oneshot";
-                User = user;
-                Group = "media";
-                ExecStart = "${pkgs.python3}/bin/python ${script} --imports";
-                LoadCredential = credentials;
-                ReadWritePaths = [importDir];
-              };
-          };
-        })
-      ]);
+        };
+      };
     };
   };
 }
