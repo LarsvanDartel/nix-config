@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bazarr
+  namespace: bazarr
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: bazarr
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: bazarr
+    spec:
+      containers:
+        - env:
+            - name: PGID
+              value: "987"
+            - name: PUID
+              value: "984"
+            - name: TZ
+              value: Europe/Amsterdam
+          image: lscr.io/linuxserver/bazarr:1.6.3-ls377
+          name: bazarr
+          ports:
+            - containerPort: 6767
+              name: http
+          volumeMounts:
+            - mountPath: /config
+              name: config
+              readOnly: false
+            - mountPath: /tank/media
+              name: media
+              readOnly: false
+      enableServiceLinks: false
+      hostUsers: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: bazarr-config-ad0425c0
+        - name: media
+          persistentVolumeClaim:
+            claimName: bazarr-media-85402dd0
