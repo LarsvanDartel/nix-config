@@ -109,7 +109,7 @@ in {
       k8s.sonarr
       k8s.lidarr
       k8s.bazarr
-      services.arr.lingarr
+      k8s.lingarr
       services.arr.jellyseerr
       services.transcode
       services.prometheus

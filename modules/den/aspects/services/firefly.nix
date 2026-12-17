@@ -424,7 +424,7 @@ in {
           "keys/firefly/importer-access-token" = {owner = "firefly-iii-data-importer";};
           "keys/firefly/enable-banking-app-id".owner = "firefly-iii-data-importer";
           "keys/firefly/enable-banking-private-key".owner = "firefly-iii-data-importer";
-          # Shared with librechat and lingarr; firefly-classify sends uncategorized transactions to it.
+          # Shared with librechat, paperless and lingarr; firefly-classify sends uncategorized transactions to it.
           "keys/openrouter/api-key" = {};
         };
 

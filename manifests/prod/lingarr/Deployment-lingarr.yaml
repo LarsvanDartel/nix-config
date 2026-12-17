@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lingarr
+  namespace: lingarr
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: lingarr
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: lingarr
+    spec:
+      containers:
+        - env:
+            - name: ASPNETCORE_URLS
+              value: http://0.0.0.0:9876
+            - name: DB_CONNECTION
+              value: sqlite
+            - name: DB_HANGFIRE_SQLITE_PATH
+              value: /app/config/Hangfire.db
+            - name: ENCRYPTION_KEYS
+              value: /app/config/keys
+            - name: LOCAL_AI_ENDPOINT
+              value: https://openrouter.ai/api/v1/chat/completions
+            - name: LOCAL_AI_MODEL
+              value: anthropic/claude-haiku-5.5
+            - name: MAX_CONCURRENT_JOBS
+              value: "4"
+            - name: RADARR_URL
+              value: http://radarr.radarr.svc
+            - name: SERVICE_TYPE
+              value: '["localai"]'
+            - name: SONARR_URL
+              value: http://sonarr.sonarr.svc
+            - name: SOURCE_LANGUAGES
+              value: '[{"code":"en","name":"English"}]'
+            - name: SQLITE_DB_PATH
+              value: /app/config/local.db
+            - name: TARGET_LANGUAGES
+              value: '[{"code":"nl","name":"Dutch"}]'
+            - name: TELEMETRY_ENABLED
+              value: "false"
+          envFrom:
+            - secretRef:
+                name: lingarr
+          image: ghcr.io/lingarr-translate/lingarr:1.5.0
+          name: lingarr
+          ports:
+            - containerPort: 9876
+              name: http
+          volumeMounts:
+            - mountPath: /app/config
+              name: data
+              readOnly: false
+      enableServiceLinks: false
+      hostUsers: false
+      securityContext:
+        runAsGroup: 987
+        runAsUser: 947
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: lingarr-data-427ce8a3

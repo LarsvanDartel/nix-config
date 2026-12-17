@@ -1,0 +1,91 @@
+# k8s.lingarr — subtitle translation through OpenRouter, gated by NetBird, on endeavour's k3s.
+{den, ...}: let
+  stage = "live";
+  live = stage == "live";
+
+  edge = import ./_edge.nix;
+
+  # The owner of the data dir on the host (user lingarr, group media); pinned now that no NixOS module declares it.
+  uid = 947;
+  gid = 987;
+  port = 9876;
+  stateDir =
+    if live
+    then "/persist/var/lib/arr/lingarr"
+    else "/tank/k8s-test/lingarr/data";
+  # The image's VOLUME; the database and keys live below it.
+  configDir = "/app/config";
+in {
+  den.aspects.k8s.lingarr = {
+    includes = [den.aspects.services.k3s];
+
+    # Gated: lingarr has no login of its own.
+    netbird-service = {host, ...}: {
+      lingarr.targets = edge.targets {inherit host;};
+    };
+
+    kanidm-provision = import ../services/_netbird-groups.nix "netbird-lingarr";
+
+    nixos = {
+      cosmos.k8s = {
+        secrets.lingarr.lingarr.data = {
+          LOCAL_AI_API_KEY.key = "keys/openrouter/api-key";
+          RADARR_API_KEY.key = "keys/radarr/api-key";
+          SONARR_API_KEY.key = "keys/sonarr/api-key";
+        };
+
+        applications.lingarr.templates.webApp.lingarr = {
+          image = "ghcr.io/lingarr-translate/lingarr:1.5.0";
+          inherit port;
+          hostnames = [
+            (
+              if live
+              then "lingarr.lvdar.nl"
+              else edge.testDomain "lingarr"
+            )
+          ];
+          runAs = {inherit uid gid;};
+          envFrom = ["lingarr"];
+
+          volumes.data = {
+            path = stateDir;
+            mountPath = configDir;
+          };
+
+          # Settings below are written into lingarr's database on every start; UI edits revert on restart.
+          env = {
+            ASPNETCORE_URLS = "http://0.0.0.0:${toString port}";
+            DB_CONNECTION = "sqlite";
+            SQLITE_DB_PATH = "${configDir}/local.db";
+            DB_HANGFIRE_SQLITE_PATH = "${configDir}/Hangfire.db";
+            ENCRYPTION_KEYS = "${configDir}/keys";
+            TELEMETRY_ENABLED = "false";
+            # Hangfire workers across all queues, so media syncs share these slots.
+            MAX_CONCURRENT_JOBS = "4";
+
+            # "localai" = upstream's generic OpenAI-compatible client.
+            SERVICE_TYPE = builtins.toJSON ["localai"];
+            LOCAL_AI_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
+            LOCAL_AI_MODEL = "anthropic/claude-haiku-5.5";
+
+            SOURCE_LANGUAGES = builtins.toJSON [
+              {
+                name = "English";
+                code = "en";
+              }
+            ];
+            TARGET_LANGUAGES = builtins.toJSON [
+              {
+                name = "Dutch";
+                code = "nl";
+              }
+            ];
+
+            SONARR_URL = "http://sonarr.sonarr.svc";
+            RADARR_URL = "http://radarr.radarr.svc";
+          };
+        };
+      };
+    };
+  };
+}
