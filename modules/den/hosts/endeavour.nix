@@ -92,6 +92,7 @@ in {
       services.ddns
       services.crowdsec.remote
       k8s.opencloud
+      k8s.jellyfin
       services.typstnique
       services.gewisAoc
       services.tino

@@ -1,0 +1,106 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/instance: jellyfin
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jellyfin
+    app.kubernetes.io/version: "12.4"
+    helm.sh/chart: jellyfin-3.7.0
+  name: jellyfin
+  namespace: jellyfin
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: jellyfin
+      app.kubernetes.io/name: jellyfin
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: jellyfin
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: jellyfin
+        app.kubernetes.io/version: "12.4"
+        helm.sh/chart: jellyfin-3.7.0
+    spec:
+      containers:
+        - env:
+            - name: JELLYFIN_CACHE_DIR
+              value: /var/cache/jellyfin
+            - name: JELLYFIN_CONFIG_DIR
+              value: /var/lib/jellyfin/config
+            - name: JELLYFIN_DATA_DIR
+              value: /var/lib/jellyfin
+            - name: JELLYFIN_LOG_DIR
+              value: /var/lib/jellyfin/log
+            - name: TZ
+              value: Europe/Amsterdam
+          image: docker.io/jellyfin/jellyfin:12.4
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+          name: jellyfin
+          ports:
+            - containerPort: 8096
+              name: http
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+          resources:
+            limits:
+              devic.es/arc: 1
+          securityContext: {}
+          startupProbe:
+            failureThreshold: 30
+            initialDelaySeconds: 0
+            periodSeconds: 10
+            tcpSocket:
+              port: http
+          volumeMounts:
+            - mountPath: /config
+              name: config
+            - mountPath: /media
+              name: media
+              readOnly: true
+            - mountPath: /cache
+              name: cache
+            - mountPath: /var/lib/jellyfin
+              name: state
+            - mountPath: /tank/media/library
+              name: library
+              readOnly: true
+            - mountPath: /var/cache/jellyfin
+              name: cache-host
+      securityContext:
+        runAsGroup: 988
+        runAsUser: 991
+        seccompProfile:
+          type: RuntimeDefault
+        supplementalGroups:
+          - 987
+      serviceAccountName: jellyfin
+      volumes:
+        - emptyDir: {}
+          name: config
+        - emptyDir: {}
+          name: media
+        - emptyDir: {}
+          name: cache
+        - name: state
+          persistentVolumeClaim:
+            claimName: jellyfin-state-a22679a9
+        - name: library
+          persistentVolumeClaim:
+            claimName: jellyfin-library-2cfd1491
+        - emptyDir: {}
+          name: cache-host

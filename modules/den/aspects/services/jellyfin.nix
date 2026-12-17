@@ -55,7 +55,7 @@ in {
     oauth2.jellyfin = {
       displayName = "Jellyfin";
       basicSecret = "keys/jellyfin/oauth-client-secret";
-      originUrl = "https://jellyfin.lvdar.nl/sso/OID/redirect/kanidm";
+      originUrl = ["https://jellyfin.lvdar.nl/sso/OID/redirect/kanidm"];
       originLanding = "https://jellyfin.lvdar.nl";
       scopeMaps.jellyfin-users = ["openid" "profile" "email"];
       supplementaryScopeMaps.jellyfin-users = ["jellyfin_groups"];
