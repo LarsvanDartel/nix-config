@@ -30,6 +30,33 @@ in {
       inherit (lib.meta) getExe;
       inherit (lib.lists) optional;
       inherit (lib.strings) removePrefix;
+      inherit (lib.attrsets) mapAttrs;
+      inherit (builtins) toJSON;
+
+      # jq merges onto settings.json; the file does not exist until first start, so the first boot needs a restart.
+      emailPatch = pkgs.writeShellApplication {
+        name = "seerr-email-settings";
+        runtimeInputs = [pkgs.jq];
+        text = ''
+          file=${cfg.stateDir}/settings.json
+          [ -e "$file" ] || exit 0
+          jq --argjson email ${lib.escapeShellArg (toJSON {
+            enabled = true;
+            options = {
+              emailFrom = cfg.email.from;
+              senderName = cfg.email.senderName;
+              smtpHost = cfg.email.host;
+              smtpPort = cfg.email.port;
+              # The relay is plain SMTP: without ignoreTls nodemailer upgrades opportunistically.
+              secure = false;
+              ignoreTls = true;
+              requireTls = false;
+              allowSelfSigned = false;
+            };
+          })} '.notifications.agents.email |= (. // {}) * $email' "$file" > "$file.tmp"
+          mv "$file.tmp" "$file"
+        '';
+      };
 
       cfg-arr = config.cosmos.services.arr;
       cfg = cfg-arr.seerr;
@@ -59,6 +86,24 @@ in {
         expose = mkOption {
           type = bool;
           default = false;
+        };
+        email = mapAttrs (_: mkOption) {
+          from = {
+            type = str;
+            default = "seerr@lvdar.nl";
+          };
+          senderName = {
+            type = str;
+            default = "Seerr";
+          };
+          host = {
+            type = str;
+            default = "gaia.nb.lvdar.nl";
+          };
+          port = {
+            type = port;
+            default = 2525;
+          };
         };
       };
 
@@ -90,6 +135,7 @@ in {
             DynamicUser = false;
             User = cfg.user;
             Group = "seerr";
+            ExecStartPre = getExe emailPatch;
             ExecStart = getExe cfg.package;
             Restart = "on-failure";
             ProtectHome = true;
