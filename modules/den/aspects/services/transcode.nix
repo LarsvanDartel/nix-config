@@ -3,8 +3,8 @@
   den.aspects.services.transcode = {
     includes = with den.aspects.services; [
       arr
-      arr.radarr
       arr.sonarr
+      k3s
     ];
 
     nixos = {
@@ -27,11 +27,12 @@
       # nixpkgs' ffmpeg (libva 2.22) lacks; jellyfin-ffmpeg carries 2.24.
       ffmpeg = pkgs.jellyfin-ffmpeg;
 
+      # radarr runs in k3s; its NodePort keeps the old port (k8s.radarr).
       arrs = [
         {
           name = "radarr";
           kind = "movie";
-          url = "http://127.0.0.1:${toString arr.radarr.port}";
+          url = "http://${config.cosmos.k8s.nodeAddress}:7878";
           library = "${arr.mediaDir}/library/movies";
         }
         {
@@ -86,9 +87,10 @@
 
       # Read as root by systemd, so no access to the arr state dirs.
       # One per arr, not per library: sonarr owns both shows and anime.
-      credentials =
-        map (name: "${name}-config:${arr.stateDir}/${name}/config.xml")
-        (lib.unique (map (a: a.name) arrs));
+      credentials = [
+        "radarr-api-key:${config.sops.secrets."keys/radarr/api-key".path}"
+        "sonarr-config:${arr.stateDir}/sonarr/config.xml"
+      ];
 
       sandbox = {
         CapabilityBoundingSet = [""];
@@ -285,6 +287,8 @@
 
       config = lib.mkIf cfg.enable (lib.mkMerge [
         {
+          sops.secrets."keys/radarr/api-key" = {};
+
           cosmos.system.impermanence.persist.directories = [
             {
               directory = stateDir;
@@ -305,7 +309,7 @@
 
           systemd.services.transcode = {
             description = "Re-encode library video to AV1";
-            after = ["network-online.target" "radarr.service" "sonarr.service"];
+            after = ["network-online.target" "sonarr.service"];
             # After without wants is an eval warning, fatal under abort-on-warn.
             wants = ["network-online.target"];
             # A run lasts hours; restarting it on deploy would block switch-to-configuration until it ends.

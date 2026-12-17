@@ -5,7 +5,7 @@
 in {
   # Settings below are written into lingarr's database on every start; UI edits revert on restart.
   den.aspects.services.arr.lingarr = {
-    includes = [den.aspects.services.arr];
+    includes = [den.aspects.services.arr den.aspects.services.k3s];
     inherit (gatedService "lingarr" defaultPort) netbird-service kanidm-provision;
     nixos = {
       config,
@@ -29,7 +29,6 @@ in {
 
       arrs = {
         SONARR = config.services.sonarr;
-        RADARR = config.services.radarr;
       };
 
       # Upstream hardcodes /app/Statics; provided by a namespace bind, not a source patch.
@@ -91,11 +90,14 @@ in {
           group = "media";
         };
 
-        sops.secrets."keys/openrouter/api-key" = {};
+        sops.secrets = {
+          "keys/openrouter/api-key" = {};
+          "keys/radarr/api-key" = {};
+        };
 
         systemd.services.lingarr = {
           description = "lingarr";
-          after = ["network-online.target" "sonarr.service" "radarr.service"];
+          after = ["network-online.target" "sonarr.service"];
           wants = ["network-online.target"];
           wantedBy = ["multi-user.target"];
 
@@ -119,8 +121,8 @@ in {
 
             SONARR_URL = "http://127.0.0.1:${toString arrs.SONARR.settings.server.port}";
             SONARR_API_KEY_FILE = "%t/lingarr/sonarr";
-            RADARR_URL = "http://127.0.0.1:${toString arrs.RADARR.settings.server.port}";
-            RADARR_API_KEY_FILE = "%t/lingarr/radarr";
+            RADARR_URL = "http://${config.cosmos.k8s.nodeAddress}:7878";
+            RADARR_API_KEY_FILE = "%d/radarr";
           };
 
           serviceConfig = {
@@ -132,7 +134,10 @@ in {
             WorkingDirectory = appDir;
             RuntimeDirectory = "lingarr";
             RuntimeDirectoryMode = "0700";
-            LoadCredential = ["openrouter:${config.sops.secrets."keys/openrouter/api-key".path}"];
+            LoadCredential = [
+              "openrouter:${config.sops.secrets."keys/openrouter/api-key".path}"
+              "radarr:${config.sops.secrets."keys/radarr/api-key".path}"
+            ];
             TemporaryFileSystem = "/app";
             BindReadOnlyPaths = ["${appDir}/Statics:/app/Statics"];
 

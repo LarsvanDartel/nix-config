@@ -207,12 +207,12 @@ def api(base, key, path, method="GET", body=None):
 
 
 def api_key(name):
-    """The arr's own config.xml, handed over by systemd as a credential.
-
-    Not copied into sops: the arr generates/rolls the key, a copy would go stale.
-    """
-    cred = Path(os.environ["CREDENTIALS_DIRECTORY"]) / f"{name}-config"
-    return ET.fromstring(cred.read_text()).findtext("ApiKey")
+    """The arr's API key, handed over by systemd as a credential."""
+    creds = Path(os.environ["CREDENTIALS_DIRECTORY"])
+    plain = creds / f"{name}-api-key"
+    if plain.exists():
+        return plain.read_text().strip()
+    return ET.fromstring((creds / f"{name}-config").read_text()).findtext("ApiKey")
 
 
 def wait_for_command(base, key, command, timeout=180):
