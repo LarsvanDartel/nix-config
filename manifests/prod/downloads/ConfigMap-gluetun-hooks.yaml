@@ -1,0 +1,23 @@
+apiVersion: v1
+data:
+  transmission-port.sh: |
+    #!/bin/sh
+    # Backgrounded: gluetun waits for this command and the clients start only after its tunnel is up.
+    port=$1
+    rpc=http://127.0.0.1:9091/transmission/rpc
+    (
+      for _ in $(seq 1 300); do
+        # The first request is refused with 409, and the refusal carries the session id.
+        sid=$(wget -S -qO /dev/null --post-data '{}' "$rpc" 2>&1 | awk 'tolower($1) == "x-transmission-session-id:" {print $2}' | tr -d '\r')
+        if [ -n "$sid" ] && wget -qO /dev/null --header "X-Transmission-Session-Id: $sid" --post-data "{\"method\":\"session-set\",\"arguments\":{\"peer-port\":$port}}" "$rpc"; then
+          echo "transmission peer-port set to $port"
+          exit 0
+        fi
+        sleep 2
+      done
+      echo "transmission RPC unreachable, peer-port not set to $port" >&2
+    ) >/proc/1/fd/1 2>&1 &
+kind: ConfigMap
+metadata:
+  name: gluetun-hooks
+  namespace: downloads

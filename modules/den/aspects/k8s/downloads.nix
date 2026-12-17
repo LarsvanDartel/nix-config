@@ -15,9 +15,28 @@
   ports = {
     sabnzbd = 6336;
     transmission = 9091;
-    peer = 50000;
     health = 9999;
   };
+
+  # gluetun runs this when Proton assigns a port, on every (re)connect: transmission has no way to follow it.
+  hookScript = ''
+    #!/bin/sh
+    # Backgrounded: gluetun waits for this command and the clients start only after its tunnel is up.
+    port=$1
+    rpc=http://127.0.0.1:${toString ports.transmission}/transmission/rpc
+    (
+      for _ in $(seq 1 300); do
+        # The first request is refused with 409, and the refusal carries the session id.
+        sid=$(wget -S -qO /dev/null --post-data '{}' "$rpc" 2>&1 | awk 'tolower($1) == "x-transmission-session-id:" {print $2}' | tr -d '\r')
+        if [ -n "$sid" ] && wget -qO /dev/null --header "X-Transmission-Session-Id: $sid" --post-data "{\"method\":\"session-set\",\"arguments\":{\"peer-port\":$port}}" "$rpc"; then
+          echo "transmission peer-port set to $port"
+          exit 0
+        fi
+        sleep 2
+      done
+      echo "transmission RPC unreachable, peer-port not set to $port" >&2
+    ) >/proc/1/fd/1 2>&1 &
+  '';
 
   # The Proton peer the old namespace dialled. Hand-synced with the key in keys/proton/private-key.
   vpn = {
@@ -75,6 +94,8 @@ in {
               # privileged: gluetun opens /dev/net/tun, which containerd withholds from unprivileged containers.
               namespaces.downloads.metadata.labels."pod-security.kubernetes.io/enforce" = "privileged";
 
+              configMaps.gluetun-hooks.data."transmission-port.sh" = hookScript;
+
               # The Service's http port is the HTTPRoute's; this one is the clients' URL, sabnzbd.downloads.svc:6336.
               services.sabnzbd.spec.ports.sabnzbd = {
                 port = ports.sabnzbd;
@@ -88,6 +109,9 @@ in {
                   targetPort = ports.transmission;
                 };
               };
+
+              # A changed hook does not restart the pod on its own.
+              deployments.sabnzbd.spec.template.metadata.annotations."checksum/hooks" = builtins.hashString "sha256" hookScript;
 
               deployments.sabnzbd.spec.template.spec = {
                 # gluetun's resolver sends the clients' lookups through the tunnel; the cluster's would leave it.
@@ -110,8 +134,11 @@ in {
                     FIREWALL_OUTBOUND_SUBNETS = value "10.42.0.0/16,10.43.0.0/16";
                     # The health port is for kubelet's probe, which gluetun's firewall would otherwise drop.
                     FIREWALL_INPUT_PORTS = value (lib.concatMapStringsSep "," toString [ports.sabnzbd ports.transmission ports.health]);
-                    FIREWALL_VPN_INPUT_PORTS = value (toString ports.peer);
                     HEALTH_SERVER_ADDRESS = value ":${toString ports.health}";
+                    # Proton's NAT-PMP port; gluetun opens it in its firewall and hands it to the hook.
+                    VPN_PORT_FORWARDING = value "on";
+                    VPN_PORT_FORWARDING_PROVIDER = value "protonvpn";
+                    VPN_PORT_FORWARDING_UP_COMMAND = value "/bin/sh /hooks/transmission-port.sh {{PORT}}";
                   };
                   envFrom = [{secretRef.name = "gluetun";}];
                   startupProbe = {
@@ -125,6 +152,10 @@ in {
                   # A container restarted inside its pod finds its old policy rules and fails on them.
                   lifecycle.postStart.exec.command = ["/bin/sh" "-c" "(ip rule del table 51820; ip -6 rule del table 51820) || true"];
                   resources.limits.memory = "1Gi";
+                  volumeMounts."/hooks" = {
+                    name = "hooks";
+                    readOnly = true;
+                  };
                 };
 
                 containers.transmission = {
@@ -132,7 +163,6 @@ in {
                   env = {
                     PUID = value (toString transmissionUid);
                     PGID = value (toString mediaGid);
-                    PEERPORT = value (toString ports.peer);
                     WHITELIST = value "127.0.0.1,10.42.*";
                   };
                   volumeMounts = {
@@ -142,6 +172,7 @@ in {
                 };
 
                 volumes = {
+                  hooks.configMap.name = "gluetun-hooks";
                   transmission-config.persistentVolumeClaim.claimName = transmissionConfig.claim;
                   torrents.persistentVolumeClaim.claimName = torrents.claim;
                 };
