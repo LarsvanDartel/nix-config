@@ -23,7 +23,7 @@ spec:
               value: "984"
             - name: TZ
               value: Europe/Amsterdam
-          image: lscr.io/linuxserver/bazarr:1.6.3-ls377
+          image: lscr.io/linuxserver/bazarr:v1.6.3-ls377
           name: bazarr
           ports:
             - containerPort: 6767

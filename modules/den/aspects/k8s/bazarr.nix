@@ -20,7 +20,7 @@ in {
 
     nixos = {
       cosmos.k8s.applications.bazarr.templates.webApp.bazarr = {
-        image = "lscr.io/linuxserver/bazarr:1.6.3-ls377";
+        image = "lscr.io/linuxserver/bazarr:v1.6.3-ls377";
         inherit port;
         hostnames = ["bazarr.lvdar.nl"];
 
