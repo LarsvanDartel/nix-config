@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lidarr
+  namespace: lidarr
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: lidarr
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: lidarr
+    spec:
+      containers:
+        - env:
+            - name: PGID
+              value: "987"
+            - name: PUID
+              value: "306"
+            - name: TZ
+              value: Europe/Amsterdam
+          image: lscr.io/linuxserver/lidarr:3.1.6.5079-ls53
+          name: lidarr
+          ports:
+            - containerPort: 8686
+              name: http
+          volumeMounts:
+            - mountPath: /config
+              name: config
+              readOnly: false
+            - mountPath: /tank/media
+              name: media
+              readOnly: false
+      enableServiceLinks: false
+      hostUsers: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+        supplementalGroups:
+          - 987
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: lidarr-config-e389bbdd
+        - name: media
+          persistentVolumeClaim:
+            claimName: lidarr-media-85402dd0
