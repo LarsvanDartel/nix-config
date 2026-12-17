@@ -76,7 +76,7 @@
             OnCalendar =
               lib.warnIf (config.cosmos.security.apparmor.state == "enforce")
               "core.apparmor-review: AppArmor enforces on ${config.networking.hostName}; delete the reminder aspect."
-              "2026-12-17 09:00:00";
+              "2026-12-24 09:00:00";
             Persistent = true;
           };
         };

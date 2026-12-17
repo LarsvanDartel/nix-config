@@ -1,4 +1,4 @@
-# core.apparmor — AppArmor with apparmor.d profiles (one state for every policy, complain for now) and the NixOS adaptations they need.
+# core.apparmor — AppArmor with apparmor.d profiles (one state for every policy, enforce unless a host opts out) and the NixOS adaptations they need.
 {...}: {
   den.aspects.core.apparmor.nixos = {
     config,
@@ -10,7 +10,6 @@
     inherit (lib.types) enum listOf str;
 
     cfg = config.cosmos.security.apparmor;
-    openssh = config.services.openssh.package;
 
     # Reached by name from local/sshd*, never by path (NixOS has no libexec/openssh/), so match.py cannot list them.
     sshChain = ["sshd-session" "sshd-auth" "sftp-server"];
@@ -87,7 +86,7 @@
     options.cosmos.security.apparmor = {
       state = mkOption {
         type = enum ["complain" "enforce"];
-        default = "complain";
+        default = "enforce";
         description = "Mode for every apparmor.d and hand-written policy.";
       };
       coverage = mkOption {
@@ -145,8 +144,15 @@
             @{run}/nscd/socket rw,
           '';
           "abstractions/attached/nameservice-strict.d/nixos" = ''
-            @{att}@{run}/nscd/socket rw,
+            @{att}{@{run},}/nscd/socket rw,
             @{att}@{run}/systemd/userdb/io.systemd.Machine rw,
+          '';
+          # su, sudo and fusermount reattach paths but include the plain nameservice abstraction.
+          "abstractions/app/sudo.d/nixos" = ''
+            @{att}@{run}/nscd/socket rw,
+          '';
+          "abstractions/app/fusermount.d/nixos" = ''
+            @{att}@{run}/nscd/socket rw,
           '';
           # PAM runs the setuid wrapper, which execs the store unix_chkpwd inside the same profile.
           "abstractions/authentication.d/nixos" = ''
@@ -156,13 +162,14 @@
             /run/wrappers/wrappers.*/unix_chkpwd mr,
             @{bin}/unix_chkpwd rix,
           '';
+          # Globs, not this generation's openssh: a switch reloads policy before sshd restarts on the new store path.
           "local/sshd" = ''
-            ${openssh}/libexec/sshd-session px -> sshd-session,
+            /nix/store/*/libexec/sshd-session px -> sshd-session,
             ${lib.concatMapStrings (k: "${k.path} r,\n${k.path}.pub r,\n") config.services.openssh.hostKeys}
           '';
           "local/sshd-session" = ''
-            ${openssh}/libexec/sshd-auth px -> sshd-auth,
-            ${openssh}/libexec/sftp-server px -> sftp-server,
+            /nix/store/*/libexec/sshd-auth px -> sshd-auth,
+            /nix/store/*/libexec/sftp-server px -> sftp-server,
             @{att}@{run}/systemd/io.systemd.Login rw,
             signal send set=term peer=sshd-auth,
           '';
@@ -187,6 +194,7 @@
             @{run}/resolvconf/{,**} rwk,
             @{sys}/devices/**/net/*/uevent r,
             @{sys}/devices/virtual/net/*/bridge/bridge_id r,
+            @{run}/netns/ r,
           '';
           # Called as root on files dhcpcd's user owns; upstream's rules are owner-only.
           "local/resolvconf" = ''
@@ -200,8 +208,14 @@
             capability sys_ptrace,
             /build/logrotate.conf rk,
           '';
+          # environment.stub-ld's loader link.
           "local/systemd-tmpfiles" = ''
             /nix/var/nix/builds/{,**} rw,
+            /{lib,lib64}/{,.#}ld-linux-*.so.* rw,
+          '';
+          "local/systemd-coredump" = ''
+            network inet dgram,
+            network inet6 dgram,
           '';
           # networking.tempAddresses' udev rule.
           "local/systemd-udevd" = ''

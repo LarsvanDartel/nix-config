@@ -1,6 +1,6 @@
 # AppArmor
 
-`core.apparmor` (in `roles.default`) turns on AppArmor and loads [apparmor.d](https://github.com/roddhjav/apparmor.d) profiles plus a few hand-written ones. It runs on the servers. **voyager `excludes` it**: it reboots daily, so the load time lands on every boot, and its biggest risks (zen, the session) have no profile anyway. Every policy shares one mode, `cosmos.security.apparmor.state`. It is **`complain`** for now; switching to `enforce` is a single change, made after reviewing the logs.
+`core.apparmor` (in `roles.default`) turns on AppArmor and loads [apparmor.d](https://github.com/roddhjav/apparmor.d) profiles plus a few hand-written ones. It runs on the servers. **voyager `excludes` it**: it reboots daily, so the load time lands on every boot, and its biggest risks (zen, the session) have no profile anyway. Every policy shares one mode, `cosmos.security.apparmor.state`. It defaults to **`enforce`** (gaia, pioneer). **endeavour stays in `complain`**: its k3s pods run unconfined, so host profiles attach inside them (see [Traps](#traps)).
 
 ## Pieces
 
@@ -40,6 +40,9 @@
   - It stays uncached. Store mtimes are constant, so the parser's cache can't tell when a profile changed. The parser also refuses to cache `--Complain`, which is how the mode is applied.
   - A cache was tried and reverted (2026-11-17: 2.2 s on pioneer). It needed every complain policy rewritten at build time, which wasn't worth it on servers that rarely reboot.
 - **ssh reaches its child profiles by name.** NixOS has no `libexec/openssh/`, so `sshd-session`, `sshd-auth` and `sftp-server` attach through `px` rules in `local/sshd` and `local/sshd-session`, not by path.
+  - The rules glob `/nix/store/*/libexec/`, not this generation's openssh. A switch reloads policy before sshd restarts, and the old sshd's next exec would otherwise land in a `null-` profile. In enforce that refuses every login for those seconds, including deploy-rs's rollback check.
+- **Unconfined containers get host profiles.** apparmor.d's attachments (`/{nix/store/*/,}{,usr/}bin/<x>`) also match FHS paths inside a container. podman's containers run under `containers-default`, which keeps them out. k3s's containerd doesn't see AppArmor (it looks for `/sbin/apparmor_parser`), so its pods run unconfined, and e.g. paperless' entrypoint ran `usermod` under the host's `usermod` profile. That keeps endeavour in complain mode until its pods run under a container profile.
+- **Rare runs can't be reviewed.** gaia disables the `grub-*` profiles: grub-install runs only when GRUB changes, so a review window never shows it.
 - **NoNewPrivileges units refuse `px` and `cx` too.** dhcpcd and logrotate run with NNP, so their `local/` files pull the hooks, openresolv and `systemctl` into the profile with `ix`. In complain mode the refused transition only shows as `info="no new privs"`.
 - **Store-path attachment reaches nix builds.** A store binary run inside a build sandbox attaches its profile like anywhere else. Enforce would then fail builds that write `/build` or their own output.
   - `git`, `systemd-hwdb` and `update-mime-database` are excluded.
@@ -68,5 +71,5 @@
   - apparmor.d profile: add its name to `cosmos.security.apparmor.disabledProfiles` in the host's `nixos` body.
   - Hand-written profile: add the missing allow rule, or drop the `deny` line it hit.
 - **New software:** profiles are matched by attachment path against what is installed or running. To regenerate the lists, follow the procedure in the header of `core/_apparmor/match.py` (it uses `collect.sh` per host).
-- **Review reminder:** `core.apparmor-review` (in `roles.server`) posts each host's 7-day `ALLOWED`/`DENIED` summary to ntfy on 2026-12-17. Delete the aspect after the review. Once a host enforces, it warns, and the warning fails the build.
+- **Review reminder:** `core.apparmor-review`, included by endeavour, posts its 7-day `ALLOWED`/`DENIED` summary to ntfy on 2026-12-24. Once endeavour enforces, the aspect warns, and the warning fails the build: delete it then.
 - **Won't boot:** pick the previous generation in the boot menu. On GRUB/extlinux hosts, adding `apparmor=0` to the kernel cmdline also works.

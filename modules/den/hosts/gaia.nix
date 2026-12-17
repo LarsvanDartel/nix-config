@@ -51,7 +51,11 @@
         ./_hw/gaia/disko.nix
       ];
 
-      cosmos.security.apparmor.profiles = import ./_apparmor/gaia.nix;
+      cosmos.security.apparmor = rec {
+        profiles = import ./_apparmor/gaia.nix;
+        # grub-install runs only on a GRUB bump, too rarely for complain logs to vouch for its profile.
+        disabledProfiles = lib.filter (lib.hasPrefix "grub-") profiles;
+      };
 
       cosmos.system = {
         boot = {
