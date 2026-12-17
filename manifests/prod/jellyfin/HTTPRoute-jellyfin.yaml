@@ -5,7 +5,7 @@ metadata:
   namespace: jellyfin
 spec:
   hostnames:
-    - jellyfin-k8s.lvdar.nl
+    - jellyfin.lvdar.nl
   parentRefs:
     - name: edge
       namespace: envoy-gateway-system

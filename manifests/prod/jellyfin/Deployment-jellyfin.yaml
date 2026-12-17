@@ -81,6 +81,7 @@ spec:
               readOnly: true
             - mountPath: /var/cache/jellyfin
               name: cache-host
+      enableServiceLinks: false
       securityContext:
         runAsGroup: 988
         runAsUser: 991
@@ -98,7 +99,7 @@ spec:
           name: cache
         - name: state
           persistentVolumeClaim:
-            claimName: jellyfin-state-a22679a9
+            claimName: jellyfin-state-a42d5895
         - name: library
           persistentVolumeClaim:
             claimName: jellyfin-library-2cfd1491

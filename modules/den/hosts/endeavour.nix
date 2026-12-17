@@ -28,7 +28,6 @@ in {
       services.kanidm-login
       services.remote-desktop
       services.contest-desktop
-      services.jellyfin
       services.kavita
       k8s.microbin
       k8s.paperless
@@ -290,11 +289,6 @@ in {
         unbound.oisd = {
           enable = true;
           nsfw = true;
-        };
-
-        jellyfin = {
-          openFirewall = true;
-          vaapiDevice = config.cosmos.hardware.arcRenderNode;
         };
 
         # Runs are CPU-bound: 24 files a night, two at a time.

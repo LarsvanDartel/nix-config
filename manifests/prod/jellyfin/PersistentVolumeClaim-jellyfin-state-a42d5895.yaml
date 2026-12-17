@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: jellyfin-state-a22679a9
+  name: jellyfin-state-a42d5895
   namespace: jellyfin
 spec:
   accessModes:
@@ -10,4 +10,4 @@ spec:
     requests:
       storage: 1Ti
   storageClassName: static
-  volumeName: jellyfin-state-a22679a9
+  volumeName: jellyfin-state-a42d5895
