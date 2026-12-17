@@ -36,10 +36,8 @@
 
           if [[ $addr != "$current" ]]; then
             printf 'set_real_ip_from %s;\nreal_ip_header X-Forwarded-For;\nreal_ip_recursive on;\n' "$addr" >nginx-realip.conf.tmp
-            printf 'allow %s;\n' "$addr" >nginx-allow.conf.tmp
             printf '%s\n' "$addr" >address.tmp
             mv nginx-realip.conf.tmp nginx-realip.conf
-            mv nginx-allow.conf.tmp nginx-allow.conf
             mv address.tmp address
             echo "netbird-proxy moved from ''${current:-nothing} to $addr"
             ${lib.optionalString config.services.nginx.enable "systemctl try-reload-or-restart nginx.service"}

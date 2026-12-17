@@ -1,7 +1,20 @@
 # services.minecraft.packs — packs.lvdar.nl, serving every packwiz pack in the modpacks input to players' installers.
-{den, ...}: let
+{
+  den,
+  inputs,
+  ...
+}: let
   defaultPort = 8089;
 in {
+  # The packwiz packs (pkgs.modpacks.<pack>), released apart from the fleet. HTTPS (the knot: shorturl),
+  # not git@knot: keyless builds (spindle CI) have no SSH credential.
+  tack.inputs.modpacks = {
+    url = "knot:did:plc:lz6wnhglzbatsbxadexhf3bx";
+    group = "own";
+  };
+
+  nixpkgs.overlays = [inputs.modpacks.overlays.default];
+
   den.aspects.services.minecraft.packs = {
     includes = [den.aspects.services.nginx den.aspects.services.netbird.client];
 

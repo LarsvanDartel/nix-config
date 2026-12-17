@@ -25,7 +25,7 @@
   - [kubernetes](notes/kubernetes.md)
   - [services.eduvpn](notes/services-eduvpn.md)
   - [services.fleet-dns](notes/services-fleet-dns.md)
-  - [services.minecraft](notes/services-minecraft.md)
+  - [k8s.minecraft](notes/services-minecraft.md)
   - [services.netbird-gewis](notes/services-netbird-gewis.md)
   - [services.netbird](notes/services-netbird.md)
   - [services.stalwart](notes/services-stalwart.md)

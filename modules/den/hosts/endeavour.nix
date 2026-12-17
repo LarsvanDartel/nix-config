@@ -2,20 +2,9 @@
 {
   den,
   inputs,
-  lib,
   ...
 }: let
   meshAddress = "100.68.151.172";
-  createPort = 25565;
-  # Simple Voice Chat (in the create pack).
-  voicePort = 24454;
-
-  # Per-server kanidm groups, checked against X-NetBird-Groups.
-  minecraftAccess = {
-    create = ["netbird-minecraft-create" "netbird-minecraft-control"];
-  };
-  # The gate group (netbird-minecraft-control) and one per server.
-  minecraftGroups = lib.unique (lib.concatLists (lib.attrValues minecraftAccess));
 in {
   den.hosts.x86_64-linux.endeavour = {
     users.nixos = {};
@@ -27,43 +16,6 @@ in {
   den.aspects.endeavour = {
     provides.to-users.homeManager = {...}: {
       cosmos.system.impermanence.persist.directories = ["dev"];
-    };
-
-    # Own gate, not an *arr one: shared with people who administer nothing else.
-    kanidm-provision =
-      lib.foldl' lib.recursiveUpdate {}
-      (map (import ../aspects/services/_netbird-groups.nix) minecraftGroups);
-
-    netbird-service = {host, ...}: let
-      targets = port: [
-        {
-          peer = host.name;
-          inherit port;
-        }
-      ];
-    in {
-      # Gate is wider than the default because the service authorises per
-      # server from the stamped groups.
-      minecraft-control.bearerAuth.groups = minecraftGroups;
-
-      # A game client can't follow an IdP redirect; the whitelist is the access control.
-      minecraft-create = {
-        domain = "create.lvdar.nl";
-        mode = "tcp";
-        listenPort = createPort;
-        bearerAuth.enable = false;
-        targets = targets createPort;
-      };
-
-      # A broken voice port is silent while the game still works. L4 routes by listen port,
-      # so the client's default (game address, this port) lands here.
-      minecraft-create-voice = {
-        domain = "create-voice.lvdar.nl";
-        mode = "udp";
-        listenPort = voicePort;
-        bearerAuth.enable = false;
-        targets = targets voicePort;
-      };
     };
 
     includes = with den.aspects; [
@@ -126,8 +78,7 @@ in {
       services.tangled
       services.tangled.spindle
       k8s.pds
-      services.minecraft
-      services.minecraft.control
+      k8s.minecraft
       services.minecraft.packs
       k8s.librechat
       k8s.taskchampion
@@ -204,33 +155,6 @@ in {
 
       cosmos.services.tino.accentColour = "red";
 
-      # Whitelist UUIDs from world/players/data; the UUID is the identity,
-      # the name a mutable label.
-      cosmos.services.minecraft.servers.create = {
-        port = createPort;
-        motd = "lvdar.nl — Create";
-
-        # Hand-synced with packs/create/pack.toml [versions] in the modpacks
-        # repo; bump both together.
-        package = pkgs.neoforgeServers.neoforge-1_21_1-21_1_259;
-        modpack = pkgs.modpacks.create.server;
-
-        # ~150 mods; the 6 GiB default is a vanilla-sized heap.
-        heapGiB = 10;
-
-        whitelist = {
-          Svenie23 = "1fd240dc-faa7-4a34-a12b-5465dec604d1";
-          DeProGamer2015 = "584d73d3-c9e5-4d75-9fba-9c35d41531e7";
-          DutchRD = "7239bc30-af4e-482c-9434-7ce3005cb917";
-          Netwerk2009 = "88392a55-9cbc-4311-9fe1-9945a16abf72";
-          PittyPfert = "f2bfe527-e914-4d2b-b72b-3f1708452082";
-        };
-      };
-
-      # Gate group alone shows an empty page; the per-server groups in minecraftAccess
-      # decide which servers a user gets.
-      cosmos.services.minecraft.control.access = minecraftAccess;
-
       networking.hostId = "b8433556";
 
       # Deny the iDRAC NIC: its instant 169.254 address counts as online, and units that
@@ -290,8 +214,8 @@ in {
         # sanoid snapshots live in the pool they protect; this survives the array.
         # Repos, sealed key store and the knot's SSH host key; the master key is in sops.
         "/tank/knot"
-        # Same as the knot.
-        "/tank/minecraft"
+        # The mc-backup tarballs; the worlds themselves are in the hourly snapshots.
+        "/tank/minecraft/backups"
       ];
 
       # max-jobs=auto (72) x cores=0 livelocks the host on memory; 8 x 8 bounds it to 64 compilers.
@@ -307,9 +231,6 @@ in {
 
         # Advertises 192.168.2.0/24 to roaming peers; enables IP forwarding.
         routingFeatures = "server";
-
-        # Simple Voice Chat; TCP ports come from each service's aspect.
-        exposedUdpPorts = [voicePort];
       };
 
       hardware = {

@@ -1,0 +1,227 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  labels:
+    app: create-minecraft
+    app.kubernetes.io/instance: create-minecraft
+    app.kubernetes.io/name: minecraft
+    app.kubernetes.io/version: 5.4.1
+    chart: minecraft-5.4.1
+    heritage: Helm
+    release: create
+  name: create-minecraft
+  namespace: minecraft
+spec:
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: create-minecraft
+  serviceName: create-minecraft
+  template:
+    metadata:
+      labels:
+        app: create-minecraft
+        app.kubernetes.io/instance: create-minecraft
+        app.kubernetes.io/name: minecraft
+        app.kubernetes.io/version: 5.4.1
+    spec:
+      containers:
+        - env:
+            - name: EULA
+              value: "TRUE"
+            - name: TYPE
+              value: NEOFORGE
+            - name: VERSION
+              value: 1.21.1
+            - name: WHITELIST
+              value: 584d73d3-c9e5-4d75-9fba-9c35d41531e7,7239bc30-af4e-482c-9434-7ce3005cb917,88392a55-9cbc-4311-9fe1-9945a16abf72,f2bfe527-e914-4d2b-b72b-3f1708452082,1fd240dc-faa7-4a34-a12b-5465dec604d1
+            - name: SERVER_PORT
+              value: "25565"
+            - name: MOTD
+              value: lvdar.nl — Create
+            - name: LEVEL
+              value: world
+            - name: MODRINTH_DOWNLOAD_DEPENDENCIES
+              value: none
+            - name: MEMORY
+              value: 10G
+            - name: ENABLE_RCON
+              value: "true"
+            - name: RCON_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: rcon-password
+                  name: minecraft-rcon
+            - name: CF_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: cf-api-key
+                  name: create-minecraft-curseforge
+            - name: CF_PARALLEL_DOWNLOADS
+              value: "4"
+            - name: ENFORCE_WHITELIST
+              value: "TRUE"
+            - name: NEOFORGE_VERSION
+              value: 21.1.259
+            - name: PACKWIZ_URL
+              value: https://packs.lvdar.nl/create/pack.toml
+            - name: USE_AIKAR_FLAGS
+              value: "true"
+          image: itzg/minecraft-server:2026.12.0-java21
+          imagePullPolicy: IfNotPresent
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - touch
+                  - /data/.paused
+          livenessProbe:
+            exec:
+              command:
+                - mc-health
+            failureThreshold: 20
+            initialDelaySeconds: 30
+            periodSeconds: 5
+            successThreshold: 1
+            timeoutSeconds: 1
+          name: create-minecraft
+          ports:
+            - containerPort: 25565
+              name: minecraft
+              protocol: TCP
+            - containerPort: 25575
+              name: rcon
+              protocol: TCP
+            - containerPort: 24454
+              name: voice
+              protocol: UDP
+          readinessProbe:
+            exec:
+              command:
+                - mc-health
+            failureThreshold: 20
+            initialDelaySeconds: 30
+            periodSeconds: 5
+            successThreshold: 1
+            timeoutSeconds: 1
+          resources:
+            requests:
+              cpu: "1"
+              memory: 11Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          startupProbe:
+            exec:
+              command:
+                - mc-health
+            failureThreshold: 60
+            periodSeconds: 10
+          stdin: true
+          tty: true
+          volumeMounts:
+            - mountPath: /tmp
+              name: tmp
+            - mountPath: /data
+              name: datadir
+            - mountPath: /backups
+              name: backupdir
+              readOnly: true
+        - env:
+            - name: SRC_DIR
+              value: /data
+            - name: BACKUP_NAME
+              value: create
+            - name: INITIAL_DELAY
+              value: 2m
+            - name: BACKUP_INTERVAL
+              value: 24h
+            - name: PRUNE_BACKUPS_DAYS
+              value: "7"
+            - name: PAUSE_IF_NO_PLAYERS
+              value: "false"
+            - name: SERVER_PORT
+              value: "25565"
+            - name: RCON_HOST
+              value: localhost
+            - name: RCON_PORT
+              value: "25575"
+            - name: RCON_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: rcon-password
+                  name: minecraft-rcon
+            - name: RCON_RETRIES
+              value: "5"
+            - name: RCON_RETRY_INTERVAL
+              value: 10s
+            - name: EXCLUDES
+              value: '*.jar,cache,logs'
+            - name: BACKUP_METHOD
+              value: tar
+            - name: DEST_DIR
+              value: /backups
+            - name: LINK_LATEST
+              value: "false"
+            - name: TAR_COMPRESS_METHOD
+              value: gzip
+            - name: ZSTD_PARAMETERS
+              value: -3 --long=25 --single-thread
+          image: itzg/mc-backup:2026.12.3
+          imagePullPolicy: IfNotPresent
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - bash
+                  - -c
+                  - |
+                    while true; do
+                      if mc-monitor status --host "${SERVER_HOST}" --port "${SERVER_PORT}" &>/dev/null; then
+                        sleep 1
+                        continue
+                      fi
+                      break
+                    done
+                    /usr/bin/backup now
+          name: create-minecraft-mc-backup
+          resources:
+            requests:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /tmp
+              name: tmp
+            - mountPath: /data
+              name: datadir
+              readOnly: true
+            - mountPath: /backups
+              name: backupdir
+      hostUsers: false
+      securityContext:
+        runAsGroup: 960
+        runAsNonRoot: true
+        runAsUser: 961
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 300
+      volumes:
+        - emptyDir: {}
+          name: tmp
+        - name: datadir
+          persistentVolumeClaim:
+            claimName: minecraft-data-c6c443a5
+        - name: backupdir
+          persistentVolumeClaim:
+            claimName: minecraft-backups-44d05af5
+  updateStrategy:
+    type: RollingUpdate

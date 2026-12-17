@@ -16,7 +16,6 @@
     "make-shell": "github:nicknovitski/make-shell",
     "modpacks": "git+https://knot.lvdar.nl/did:plc:lz6wnhglzbatsbxadexhf3bx",
     "nix-index-database": "github:nix-community/nix-index-database",
-    "nix-minecraft": "github:Infinidoge/nix-minecraft",
     "nix-secrets": "git+ssh://git@github.com/LarsvanDartel/nix-secrets.git",
     "nix-topology": "github:oddlama/nix-topology",
     "nix-wrapper-modules": "github:nix-community/nix-wrapper-modules",
@@ -223,22 +222,13 @@
     "lastModified": 1797180189,
     "public": true
   },
-  "nix-minecraft": {
-    "type": "github",
-    "owner": "Infinidoge",
-    "repo": "nix-minecraft",
-    "rev": "1e76a1bde26cf375a9cf94550026cc8175d816b7",
-    "narHash": "sha256-oHlr8COT+VCntILhMZyMuen7vYheawMZ8nCAgCbx5Mw=",
-    "lastModified": 1797362221,
-    "public": true
-  },
   "nix-secrets": {
     "type": "git",
     "url": "ssh://git@github.com/LarsvanDartel/nix-secrets.git",
     "ref": "HEAD",
-    "rev": "31070fdffcf7c98d288f96d500dc22eb65513e64",
-    "narHash": "sha256-bavEGK3lAhbzSZWTQAUvskHTk0Ggf5Isq4o0Zz3Kff0=",
-    "lastModified": 1797543626
+    "rev": "72655c337dce45ea7c3c6bdf07158d18fd5e17d6",
+    "narHash": "sha256-ghiaqCtMdlfknUUJxxsaTGBiiHnA/DXK/eUNURVthvg=",
+    "lastModified": 1797543869
   },
   "nix-topology": {
     "type": "github",

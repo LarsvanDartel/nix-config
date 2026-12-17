@@ -84,10 +84,6 @@ url = "knot:did:plc:lz6wnhglzbatsbxadexhf3bx"
 group = "desktop"
 url = "github:nix-community/nix-index-database"
 
-[inputs.nix-minecraft]
-group = "services"
-url = "github:Infinidoge/nix-minecraft"
-
 [inputs.nix-secrets]
 group = "own"
 url = "git+ssh://git@github.com/LarsvanDartel/nix-secrets.git"

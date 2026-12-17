@@ -1,0 +1,29 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/instance: mc-router
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: mc-router
+    app.kubernetes.io/version: 1.0.0
+    helm.sh/chart: mc-router-1.5.1
+  name: mc-router
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - services
+    verbs:
+      - watch
+      - list
+  - apiGroups:
+      - apps
+    resources:
+      - statefulsets
+      - statefulsets/scale
+    verbs:
+      - watch
+      - list
+      - get
+      - update
+      - patch

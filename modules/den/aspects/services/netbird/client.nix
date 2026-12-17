@@ -110,19 +110,6 @@
             nginx server-block directives restoring the visitor's address on a
             vhost netbird-proxy targets. Recurses X-Forwarded-For: the proxy
             appends to it but passes a client-sent X-Real-IP through untouched.
-            Not for a vhost gated on proxyAllow, whose rules would then see the visitor.
-          '';
-        };
-
-        proxyAllow = mkOption {
-          type = lines;
-          readOnly = true;
-          default = lib.optionalString (cfg.client.proxy.reporter != null) ''
-            include ${cfg.client.proxy.stateDir}/nginx-allow.conf*;
-          '';
-          description = ''
-            nginx `allow` for netbird-proxy alone. Follow it with `deny all;`:
-            the include matches nothing until the address is first learned.
           '';
         };
       };

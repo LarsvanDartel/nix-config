@@ -1,0 +1,108 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/instance: mc-router
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: mc-router
+    app.kubernetes.io/version: 1.0.0
+    helm.sh/chart: mc-router-1.5.1
+  name: mc-router
+  namespace: minecraft
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: mc-router
+      app.kubernetes.io/name: mc-router
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: mc-router
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: mc-router
+        app.kubernetes.io/version: 1.0.0
+        helm.sh/chart: mc-router-1.5.1
+    spec:
+      containers:
+        - env:
+            - name: IN_KUBE_CLUSTER
+              value: "true"
+            - name: API_BINDING
+              value: :8080
+            - name: PORT
+              value: "25565"
+            - name: AUTO_SCALE_UP
+              value: "true"
+            - name: AUTO_SCALE_DOWN
+              value: "true"
+            - name: AUTO_SCALE_DOWN_AFTER
+              value: 10m
+            - name: CONNECTION_RATE_LIMIT
+              value: "1"
+            - name: DEBUG
+              value: "false"
+            - name: METRICS_BACKEND
+              value: discard
+            - name: SIMPLIFY_SRV
+              value: "false"
+            - name: USE_PROXY_PROTOCOL
+              value: "false"
+            - name: VERSION
+              value: "false"
+            - name: AUTO_SCALE_ASLEEP_MOTD
+              value: 'Asleep: join to start the server.'
+            - name: AUTO_SCALE_WAKE_KICK_MESSAGE
+              value: The server is starting. Rejoin in a few minutes.
+          image: itzg/mc-router:1.57.4
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 20
+            httpGet:
+              httpHeaders:
+                - name: Accept
+                  value: application/json
+              path: /routes
+              port: 8080
+            initialDelaySeconds: 30
+          name: mc-router
+          ports:
+            - containerPort: 8080
+              name: api
+              protocol: TCP
+            - containerPort: 25565
+              name: minecraft
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 20
+            httpGet:
+              httpHeaders:
+                - name: Accept
+                  value: application/json
+              path: /routes
+              port: 8080
+            initialDelaySeconds: 30
+          resources: {}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65534
+          startupProbe:
+            failureThreshold: 30
+            httpGet:
+              httpHeaders:
+                - name: Accept
+                  value: application/json
+              path: /routes
+              port: 8080
+      hostUsers: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: mc-router

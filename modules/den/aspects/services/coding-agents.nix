@@ -166,7 +166,7 @@ in {
       deny /run/credentials/** rwlkmx,
       deny /run/keys/** rwlkmx,
       deny /persist/** rwlkmx,
-      deny /run/{docker.sock,podman/**,libpod/**,containers/**,phpfpm/**,postgresql/**,kanidmd/**,minecraft/**,nginx/**} rwlkmx,
+      deny /run/{docker.sock,podman/**,libpod/**,containers/**,phpfpm/**,postgresql/**,kanidmd/**,nginx/**} rwlkmx,
       deny /var/lib/** rwlkmx,
       deny /tank/** rwlkmx,
       deny /home/nixos/** rwlkmx,

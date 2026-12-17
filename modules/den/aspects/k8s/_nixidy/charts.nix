@@ -49,6 +49,20 @@
     chartHash = "sha256-JK1JlgpUN+wVHNsY9xs6/NIB6eXSmcQpSCrh+zUEr3c=";
   };
 
+  minecraft = {
+    repo = "https://itzg.github.io/minecraft-server-charts";
+    chart = "minecraft";
+    version = "5.4.1";
+    chartHash = "sha256-ZI2du8tHNCiQdUoAPLBEKnlMgyw0NRK9kYp6KYcPXtQ=";
+  };
+
+  mcRouter = {
+    repo = "https://itzg.github.io/minecraft-server-charts";
+    chart = "mc-router";
+    version = "1.5.1";
+    chartHash = "sha256-dORNY6zD5vcT8jzBmsfjW7dXjHd7M/zgss9CSVmeL+c=";
+  };
+
   immich = {
     repo = "oci://ghcr.io/immich-app/immich-charts";
     chart = "immich";
