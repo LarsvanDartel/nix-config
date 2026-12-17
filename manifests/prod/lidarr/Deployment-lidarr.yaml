@@ -35,6 +35,9 @@ spec:
             - mountPath: /tank/media
               name: media
               readOnly: false
+            - mountPath: /tank/media/usenet
+              name: usenet
+              readOnly: false
       enableServiceLinks: false
       hostUsers: false
       securityContext:
@@ -49,3 +52,6 @@ spec:
         - name: media
           persistentVolumeClaim:
             claimName: lidarr-media-85402dd0
+        - name: usenet
+          persistentVolumeClaim:
+            claimName: lidarr-usenet-5d1e779d

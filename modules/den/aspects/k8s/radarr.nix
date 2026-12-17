@@ -39,6 +39,8 @@ in {
             config.mountPath = "/config";
             # Same path as on the host: radarr and the download clients store absolute paths.
             media.path = "/tank/media";
+            # Its own dataset (fast/usenet): idmapped mounts do not carry submounts.
+            usenet.path = "/tank/media/usenet";
           };
         };
 
