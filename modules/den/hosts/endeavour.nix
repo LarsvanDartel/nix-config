@@ -106,7 +106,7 @@ in {
       services.arr.sabnzbd
       k8s.prowlarr
       k8s.radarr
-      services.arr.sonarr
+      k8s.sonarr
       services.arr.lidarr
       services.arr.bazarr
       services.arr.lingarr

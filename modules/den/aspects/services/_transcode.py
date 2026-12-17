@@ -7,7 +7,6 @@ import subprocess
 import sys
 import threading
 import time
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib import error, request
 
@@ -208,11 +207,7 @@ def api(base, key, path, method="GET", body=None):
 
 def api_key(name):
     """The arr's API key, handed over by systemd as a credential."""
-    creds = Path(os.environ["CREDENTIALS_DIRECTORY"])
-    plain = creds / f"{name}-api-key"
-    if plain.exists():
-        return plain.read_text().strip()
-    return ET.fromstring((creds / f"{name}-config").read_text()).findtext("ApiKey")
+    return (Path(os.environ["CREDENTIALS_DIRECTORY"]) / f"{name}-api-key").read_text().strip()
 
 
 def wait_for_command(base, key, command, timeout=180):
@@ -327,7 +322,7 @@ def notify_arr(path):
             LOGGER.info("sonarr: unmonitored %d episode(s) of %s",
                         len(ids), series["title"])
             return rename(entry, key, series["id"], ef["id"]) if ef else None
-    except (error.URLError, error.HTTPError, ET.ParseError, OSError) as exc:
+    except (error.URLError, error.HTTPError, OSError) as exc:
         LOGGER.warning("%s: could not notify: %s", entry["name"], exc)
         return None
 
@@ -474,7 +469,7 @@ def run_imports():
             wait_for_command(entry["url"], key, cmd, timeout=1800)
             LOGGER.info("%s: import of %s finished", category, Path(os.readlink(link)).name)
         except (ValueError, StopIteration, error.URLError, error.HTTPError,
-                ET.ParseError, OSError) as exc:
+                OSError) as exc:
             LOGGER.warning("%s: import request failed: %s", link.name, exc)
         finally:
             link.unlink(missing_ok=True)

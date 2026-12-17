@@ -3,7 +3,6 @@
   den.aspects.services.transcode = {
     includes = with den.aspects.services; [
       arr
-      arr.sonarr
       k3s
     ];
 
@@ -27,7 +26,7 @@
       # nixpkgs' ffmpeg (libva 2.22) lacks; jellyfin-ffmpeg carries 2.24.
       ffmpeg = pkgs.jellyfin-ffmpeg;
 
-      # radarr runs in k3s; its NodePort keeps the old port (k8s.radarr).
+      # radarr and sonarr run in k3s; their NodePorts keep the old ports.
       arrs = [
         {
           name = "radarr";
@@ -38,13 +37,13 @@
         {
           name = "sonarr";
           kind = "series";
-          url = "http://127.0.0.1:${toString arr.sonarr.port}";
+          url = "http://${config.cosmos.k8s.nodeAddress}:8989";
           library = "${arr.mediaDir}/library/shows";
         }
         {
           name = "sonarr";
           kind = "series";
-          url = "http://127.0.0.1:${toString arr.sonarr.port}";
+          url = "http://${config.cosmos.k8s.nodeAddress}:8989";
           library = "${arr.mediaDir}/library/anime";
         }
       ];
@@ -85,12 +84,10 @@
         ''} $out/transcode
       '';
 
-      # Read as root by systemd, so no access to the arr state dirs.
       # One per arr, not per library: sonarr owns both shows and anime.
-      credentials = [
-        "radarr-api-key:${config.sops.secrets."keys/radarr/api-key".path}"
-        "sonarr-config:${arr.stateDir}/sonarr/config.xml"
-      ];
+      arrNames = lib.unique (map (a: a.name) arrs);
+      apiKey = name: "keys/${name}/api-key";
+      credentials = map (name: "${name}-api-key:${config.sops.secrets.${apiKey name}.path}") arrNames;
 
       sandbox = {
         CapabilityBoundingSet = [""];
@@ -287,7 +284,7 @@
 
       config = lib.mkIf cfg.enable (lib.mkMerge [
         {
-          sops.secrets."keys/radarr/api-key" = {};
+          sops.secrets = lib.genAttrs (map apiKey arrNames) (_: {});
 
           cosmos.system.impermanence.persist.directories = [
             {
@@ -309,7 +306,7 @@
 
           systemd.services.transcode = {
             description = "Re-encode library video to AV1";
-            after = ["network-online.target" "sonarr.service"];
+            after = ["network-online.target"];
             # After without wants is an eval warning, fatal under abort-on-warn.
             wants = ["network-online.target"];
             # A run lasts hours; restarting it on deploy would block switch-to-configuration until it ends.

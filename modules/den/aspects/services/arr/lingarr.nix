@@ -27,10 +27,6 @@ in {
         };
       };
 
-      arrs = {
-        SONARR = config.services.sonarr;
-      };
-
       # Upstream hardcodes /app/Statics; provided by a namespace bind, not a source patch.
       appDir = "${cfg.package}/lib/lingarr";
     in {
@@ -93,11 +89,12 @@ in {
         sops.secrets = {
           "keys/openrouter/api-key" = {};
           "keys/radarr/api-key" = {};
+          "keys/sonarr/api-key" = {};
         };
 
         systemd.services.lingarr = {
           description = "lingarr";
-          after = ["network-online.target" "sonarr.service"];
+          after = ["network-online.target"];
           wants = ["network-online.target"];
           wantedBy = ["multi-user.target"];
 
@@ -119,8 +116,8 @@ in {
             SOURCE_LANGUAGES = builtins.toJSON cfg.sourceLanguages;
             TARGET_LANGUAGES = builtins.toJSON cfg.targetLanguages;
 
-            SONARR_URL = "http://127.0.0.1:${toString arrs.SONARR.settings.server.port}";
-            SONARR_API_KEY_FILE = "%t/lingarr/sonarr";
+            SONARR_URL = "http://${config.cosmos.k8s.nodeAddress}:8989";
+            SONARR_API_KEY_FILE = "%d/sonarr";
             RADARR_URL = "http://${config.cosmos.k8s.nodeAddress}:7878";
             RADARR_API_KEY_FILE = "%d/radarr";
           };
@@ -132,21 +129,14 @@ in {
             SyslogIdentifier = "lingarr";
             # ASP.NET resolves wwwroot relative to the working directory.
             WorkingDirectory = appDir;
-            RuntimeDirectory = "lingarr";
-            RuntimeDirectoryMode = "0700";
             LoadCredential = [
               "openrouter:${config.sops.secrets."keys/openrouter/api-key".path}"
               "radarr:${config.sops.secrets."keys/radarr/api-key".path}"
+              "sonarr:${config.sops.secrets."keys/sonarr/api-key".path}"
             ];
             TemporaryFileSystem = "/app";
             BindReadOnlyPaths = ["${appDir}/Statics:/app/Statics"];
 
-            ExecStartPre = "+${pkgs.writeShellScript "lingarr-arr-keys" (lib.concatStrings (lib.mapAttrsToList (name: arr: ''
-                key=$(${lib.getExe pkgs.xmlstarlet} sel -t -v /Config/ApiKey '${arr.dataDir}/config.xml')
-                install -m 0400 -o ${cfg.user} /dev/null "$RUNTIME_DIRECTORY/${lib.toLower name}"
-                printf '%s' "$key" > "$RUNTIME_DIRECTORY/${lib.toLower name}"
-              '')
-              arrs))}";
             ExecStart = lib.getExe cfg.package;
             Restart = "on-failure";
           };
