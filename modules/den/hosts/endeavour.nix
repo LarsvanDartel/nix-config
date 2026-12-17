@@ -103,7 +103,7 @@ in {
       services.arr.vpn
       services.arr.transmission
       services.arr.sabnzbd
-      services.arr.prowlarr
+      k8s.prowlarr
       services.arr.radarr
       services.arr.sonarr
       services.arr.lidarr
