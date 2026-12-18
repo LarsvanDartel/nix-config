@@ -246,24 +246,25 @@ in {
         groups.jellyfin.gid = gid;
       };
 
-      # The log files are for crowdsec: the directory is the pod's umask (0755) and crowdsec may traverse the 0700 state directory.
-      systemd.tmpfiles.rules = lib.mkIf live (
-        [
-          "d ${hostStateDir} 0700 jellyfin jellyfin -"
-          "d ${hostStateDir}/log 0755 jellyfin jellyfin -"
-        ]
-        ++ lib.optional config.services.crowdsec.enable "a+ ${hostStateDir} - - - - u:crowdsec:--x"
-      );
+      systemd.tmpfiles.rules = lib.mkIf live ["d ${hostStateDir} 0700 jellyfin jellyfin -"];
 
       # Password logins reach jellyfin from the proxy, past nginx; jellyfin-bf bans brute force at the edge.
+      # Loki, not the log files: they are 0600 and crowdsec is a DynamicUser that no ACL can name at boot.
       services.crowdsec = lib.mkIf config.services.crowdsec.enable {
         hub.collections = ["LePresidente/jellyfin"];
         settings.acquisitions = [
           {
-            filenames = ["${hostStateDir}/log/log_*.log"];
+            source = "loki";
+            url = "http://127.0.0.1:${toString config.cosmos.services.loki.port}";
+            query = ''{namespace="jellyfin",container="jellyfin"}'';
+            wait_for_ready = "120s";
             labels.type = "jellyfin";
           }
         ];
+      };
+      systemd.services.crowdsec = lib.mkIf config.services.crowdsec.enable {
+        after = ["loki.service"];
+        wants = ["loki.service"];
       };
 
       # No bootstrap: it stops the host's jellyfin.service and writes its database; the key is already in the migrated one.
