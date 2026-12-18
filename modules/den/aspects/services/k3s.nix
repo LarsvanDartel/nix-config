@@ -312,6 +312,7 @@ in {
             curl -fs http://${registryAddress}/v2/ >/dev/null || exit 1
             REGISTRY_AUTH_FILE=$(mktemp)
             export REGISTRY_AUTH_FILE
+            echo '{}' > "$REGISTRY_AUTH_FILE"
             trap 'rm -f "$REGISTRY_AUTH_FILE"' EXIT
             skopeo --insecure-policy login --tls-verify=false -u pusher --password-stdin ${registryAddress} < "$CREDENTIALS_DIRECTORY/pusher"
             ${lib.concatStrings (lib.mapAttrsToList (_: i: ''
