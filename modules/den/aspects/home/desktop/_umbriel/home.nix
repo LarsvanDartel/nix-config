@@ -47,18 +47,18 @@
       };
     };
 
-  # A bare digit selects a position; named workspaces 1..9 persist and sort first. Keys are keyd's
+  # `--index` is a position on the pointer's output; a bare digit is a global name. Keys are keyd's
   # digit-row keysyms (desktop.keyd): Umbriel also matches shifted symbols, which collide across layouts.
   workspaceBinds = lib.listToAttrs (
     lib.flatten (
       lib.imap1 (i: key: [
         {
           name = "Mod+${key}";
-          value = "workspace-switch ${toString i}";
+          value = "workspace-switch --index ${toString i}";
         }
         {
           name = "Mod+Shift+${key}";
-          value = "column-move-to-workspace ${toString i}";
+          value = "column-move-to-workspace --index ${toString i}";
         }
       ])
       osConfig.cosmos.desktops.input.workspaceKeysyms
@@ -111,8 +111,11 @@
       tabs.default_display = "tabbed";
     };
 
-    # Every output gets its own persistent 1..9 (no `output` key).
-    workspace = map (i: {name = toString i;}) (lib.range 1 9);
+    # Every output holds a fixed 1..9. No wildcard section exists, so this lists the panel, USB-C/MST
+    # and DisplayLink (evdi) connectors; layout stays with shikane, as `workspaces` alone sets no state.
+    output = lib.genAttrs (
+      ["eDP-1"] ++ lib.concatMap (p: map (i: "${p}-${toString i}") (lib.range 1 8)) ["DP" "DVI-I"]
+    ) (_: {workspaces = 9;});
 
     # As noctalia's Umbriel settings page, except corners and shadows, which follow niri's:
     # square tiles; only floating windows rounded with a shadow (window_rule below).
