@@ -180,8 +180,8 @@ in {
                     PUID = value (toString transmissionUid);
                     PGID = value (toString mediaGid);
                     WHITELIST = value "127.0.0.1,10.42.*";
-                    # transmission 4 answers 421 to a Host it does not list.
-                    HOST_WHITELIST = value "transmission.lvdar.nl";
+                    # transmission 4 refuses a Host it does not list: the route's and the *arrs' Service names.
+                    HOST_WHITELIST = value "transmission.lvdar.nl,transmission,transmission.downloads,transmission.downloads.svc,transmission.downloads.svc.cluster.local";
                   };
                   volumeMounts = {
                     "/config".name = "transmission-config";

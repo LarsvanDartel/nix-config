@@ -37,7 +37,7 @@ spec:
               readOnly: false
         - env:
             - name: HOST_WHITELIST
-              value: transmission.lvdar.nl
+              value: transmission.lvdar.nl,transmission,transmission.downloads,transmission.downloads.svc,transmission.downloads.svc.cluster.local
             - name: PGID
               value: "987"
             - name: PUID
