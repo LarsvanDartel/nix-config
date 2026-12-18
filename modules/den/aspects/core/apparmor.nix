@@ -177,8 +177,10 @@
           "local/sshd-auth" = ''
             signal receive set=term peer=sshd-session,
           '';
+          # pam_systemd gives local-seat sessions ambient CAP_WAKE_ALARM; enforce refuses it without an audit record.
           "local/login" = ''
             @{att}@{run}/systemd/io.systemd.Login rw,
+            capability wake_alarm,
           '';
           "local/systemd-logind" = ''
             @{run}/systemd/io.systemd.Login rw,
