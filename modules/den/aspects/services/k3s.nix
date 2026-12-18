@@ -162,6 +162,8 @@ in {
             "--kube-apiserver-arg=oidc-username-prefix=oidc:"
             "--kube-apiserver-arg=oidc-groups-claim=kubernetes_groups"
             "--kube-apiserver-arg=oidc-groups-prefix=oidc:"
+            # kanidm signs ES256; the apiserver accepts only RS256 unless told otherwise.
+            "--kube-apiserver-arg=oidc-signing-algs=ES256"
           ];
 
           manifests = {
