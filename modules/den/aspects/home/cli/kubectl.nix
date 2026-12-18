@@ -41,7 +41,7 @@
           name = "lvdar";
           user.exec = {
             apiVersion = "client.authentication.k8s.io/v1beta1";
-            command = "${pkgs.kubelogin-oidc}/bin/kubelogin";
+            command = "${pkgs.kubelogin-oidc}/bin/kubectl-oidc_login";
             interactiveMode = "IfAvailable";
             args = [
               "get-token"
