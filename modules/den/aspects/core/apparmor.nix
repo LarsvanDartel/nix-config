@@ -144,7 +144,8 @@
             @{run}/nscd/socket rw,
           '';
           "abstractions/attached/nameservice-strict.d/nixos" = ''
-            @{att}{@{run},}/nscd/socket rw,
+            @{att}@{run}/nscd/socket rw,
+            @{att}/nscd/socket rw,
             @{att}@{run}/systemd/userdb/io.systemd.Machine rw,
           '';
           # su, sudo and fusermount reattach paths but include the plain nameservice abstraction.
