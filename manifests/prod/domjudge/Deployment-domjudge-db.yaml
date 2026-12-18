@@ -40,8 +40,11 @@ spec:
             - containerPort: 3306
               name: mysql
           readinessProbe:
-            tcpSocket:
-              port: 3306
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb-admin --user=root ping
           volumeMounts:
             - mountPath: /var/lib/mysql
               name: data

@@ -275,7 +275,8 @@ in {
                   MARIADB_PASSWORD = secret "db-password";
                   MARIADB_ROOT_PASSWORD = secret "db-root-password";
                 };
-                readinessProbe.tcpSocket.port = 3306;
+                # A bare TCP probe logs "Aborted connection ... unauthenticated" every period.
+                readinessProbe.exec.command = ["/bin/sh" "-c" "MYSQL_PWD=\"$MARIADB_ROOT_PASSWORD\" exec mariadb-admin --user=root ping"];
                 volumeMounts."/var/lib/mysql".name = "data";
               };
               volumes.data.persistentVolumeClaim.claimName = db.claim;
