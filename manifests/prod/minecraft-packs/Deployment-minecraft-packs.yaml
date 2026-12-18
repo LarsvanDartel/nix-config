@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - env: []
-          image: registry.k3s.internal:5000/minecraft-packs:mhccm3arj7pd95l56135iip1d4frc46j
+          image: registry.k3s.internal:5000/minecraft-packs:1m00yx4bsk2l5qlvzbir5y1nsqjm55q5
           name: minecraft-packs
           ports:
             - containerPort: 8080

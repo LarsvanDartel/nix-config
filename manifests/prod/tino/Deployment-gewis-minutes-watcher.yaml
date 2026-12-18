@@ -30,7 +30,7 @@ spec:
           envFrom:
             - secretRef:
                 name: watcher
-          image: registry.k3s.internal:5000/gewis-minutes-watcher:693x5fs7pzk17n4vbwj27v9xc0jwq5d5
+          image: registry.k3s.internal:5000/gewis-minutes-watcher:iqwpbmyijmlfb955g4gni9dn2xcxy31y
           name: gewis-minutes-watcher
           volumeMounts:
             - mountPath: /var/lib/gewis-minutes-watcher

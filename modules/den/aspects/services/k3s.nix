@@ -310,11 +310,14 @@ in {
               sleep 5
             done
             curl -fs http://${registryAddress}/v2/ >/dev/null || exit 1
+            REGISTRY_AUTH_FILE=$(mktemp)
+            export REGISTRY_AUTH_FILE
+            trap 'rm -f "$REGISTRY_AUTH_FILE"' EXIT
+            skopeo --insecure-policy login --tls-verify=false -u pusher --password-stdin ${registryAddress} < "$CREDENTIALS_DIRECTORY/pusher"
             ${lib.concatStrings (lib.mapAttrsToList (_: i: ''
                 ref=${registryAddress}/${i.imageName}:${i.imageTag}
                 skopeo --insecure-policy inspect --tls-verify=false docker://$ref >/dev/null 2>&1 \
                   || ${i} | skopeo --insecure-policy copy --dest-tls-verify=false \
-                    --dest-creds "pusher:$(cat "$CREDENTIALS_DIRECTORY/pusher")" \
                     docker-archive:/dev/stdin docker://$ref
               '')
               cfg.images)}

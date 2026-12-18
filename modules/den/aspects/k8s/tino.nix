@@ -112,7 +112,7 @@ in {
           extraCommands = "mkdir -m 1777 tmp";
           config = {
             Entrypoint = ["gunicorn" "-k" "uvicorn.workers.UvicornWorker" "-w" "1" "-b" "0.0.0.0:${toString port}" "--worker-tmp-dir" "/tmp" "--chdir" "/tmp" "tino:create_app()"];
-            Env = ["PATH=/bin"];
+            Env = ["PATH=/bin" "SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt"];
             ExposedPorts."${toString port}/tcp" = {};
           };
         };
@@ -123,7 +123,7 @@ in {
           extraCommands = "mkdir -m 1777 tmp";
           config = {
             Entrypoint = ["gewis-minutes-watcher"];
-            Env = ["PATH=/bin"];
+            Env = ["PATH=/bin" "SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt"];
           };
         };
 

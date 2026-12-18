@@ -59,6 +59,8 @@ spec:
               name: php
               readOnly: true
               subPath: ds.ini
+            - mountPath: /opt/domjudge/domserver/webapp/var
+              name: var
             - mountPath: /scripts/start.ro
               name: start
               readOnly: true
@@ -115,3 +117,7 @@ spec:
             defaultMode: 493
             name: domjudge-start
           name: start
+        - emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi
+          name: var

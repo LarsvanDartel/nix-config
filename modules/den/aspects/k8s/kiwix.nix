@@ -258,12 +258,12 @@ in {
 
           resources = {
             deployments.kiwix-docs.spec.template.spec.containers.kiwix-docs.args =
-              ["--address" "0.0.0.0" "--port" (toString port)]
-              ++ map (zim: "${docsZims}/${zim.name}") devdocs;
+              ["--address" "all" "--port" (toString port)]
+              ++ map toString devdocs;
 
             deployments.kiwix-wiki.spec.template.spec.containers.kiwix-wiki.args = [
               "--address"
-              "0.0.0.0"
+              "all"
               "--port"
               (toString port)
               "--library"

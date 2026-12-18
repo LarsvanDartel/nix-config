@@ -38,7 +38,7 @@ spec:
           envFrom:
             - secretRef:
                 name: tino
-          image: registry.k3s.internal:5000/tino:0xgw7826b8364p7np31laryprskgd7c2
+          image: registry.k3s.internal:5000/tino:fi6ykvvwic112nfbdmn2gll10nqnwnbg
           name: tino
           ports:
             - containerPort: 3040

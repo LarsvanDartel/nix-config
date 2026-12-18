@@ -37,7 +37,11 @@ in {
       ...
     }: let
       # The deployed input, not the knot, so players sync exactly the revision the servers run.
-      root = pkgs.linkFarm "minecraft-packs" (lib.mapAttrs (_: p: p.src) pkgs.modpacks);
+      # Copied, not linked: static-web-server refuses a symlink that resolves outside its root.
+      root = pkgs.runCommand "minecraft-packs" {} ''
+        mkdir $out
+        ${lib.concatStringsSep "\n" (lib.mapAttrsToList (name: p: "cp -r --no-preserve=mode ${p.src} $out/${name}") pkgs.modpacks)}
+      '';
     in {
       cosmos.k8s = {
         images.minecraft-packs = pkgs.dockerTools.streamLayeredImage {

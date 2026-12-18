@@ -309,6 +309,7 @@ in {
                       subPath = "ds.ini";
                       readOnly = true;
                     };
+                    "/opt/domjudge/domserver/webapp/var".name = "var";
                   };
                 };
 
@@ -365,6 +366,11 @@ in {
                   defaultMode = 493;
                 };
                 php.configMap.name = "domjudge-php";
+                # tmpfs: the setup script's setfacl fails on the overlay over ZFS without posixacl.
+                var.emptyDir = {
+                  medium = "Memory";
+                  sizeLimit = "1Gi";
+                };
               };
             })
 

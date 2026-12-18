@@ -18,18 +18,18 @@ spec:
       containers:
         - args:
             - --address
-            - 0.0.0.0
+            - all
             - --port
             - "8080"
-            - /nix/store/44nn0j76m9iqrdsczagmii6cppzjxyqi-kiwix-devdocs/devdocs_en_c_2026-10.zim
-            - /nix/store/44nn0j76m9iqrdsczagmii6cppzjxyqi-kiwix-devdocs/devdocs_en_cpp_2026-10.zim
-            - /nix/store/44nn0j76m9iqrdsczagmii6cppzjxyqi-kiwix-devdocs/devdocs_en_go_2026-10.zim
-            - /nix/store/44nn0j76m9iqrdsczagmii6cppzjxyqi-kiwix-devdocs/devdocs_en_javascript_2026-10.zim
-            - /nix/store/44nn0j76m9iqrdsczagmii6cppzjxyqi-kiwix-devdocs/devdocs_en_kotlin_2026-10.zim
-            - /nix/store/44nn0j76m9iqrdsczagmii6cppzjxyqi-kiwix-devdocs/devdocs_en_node_2026-08.zim
-            - /nix/store/44nn0j76m9iqrdsczagmii6cppzjxyqi-kiwix-devdocs/devdocs_en_openjdk_2026-08.zim
-            - /nix/store/44nn0j76m9iqrdsczagmii6cppzjxyqi-kiwix-devdocs/devdocs_en_python_2026-10.zim
-            - /nix/store/44nn0j76m9iqrdsczagmii6cppzjxyqi-kiwix-devdocs/devdocs_en_rust_2026-10.zim
+            - /nix/store/y708ihscghk5pxmfhbinvdq95ny2pr75-devdocs_en_c_2026-10.zim
+            - /nix/store/2vzz85n5s22x0wb329b48m18qlmffi4d-devdocs_en_cpp_2026-10.zim
+            - /nix/store/xlhhwmixc1c82c6p8v61zylgdd4aama7-devdocs_en_go_2026-10.zim
+            - /nix/store/dy6r765r9jgabnmm37gg80zm3wn5h0cg-devdocs_en_javascript_2026-10.zim
+            - /nix/store/kggds2f7876mbj12y3vi14zq4brg813s-devdocs_en_kotlin_2026-10.zim
+            - /nix/store/gll4c7alshri43xhv78zyb9zs5v0wn7s-devdocs_en_node_2026-08.zim
+            - /nix/store/zrmdpdnmcplilwmpwg6vfi8qll282031-devdocs_en_openjdk_2026-08.zim
+            - /nix/store/fv9mddcvymai010kdsp8yqb4lpx3c63z-devdocs_en_python_2026-10.zim
+            - /nix/store/cxx778gchkrid6bf7sjmlsh1k7ra9x8s-devdocs_en_rust_2026-10.zim
           env: []
           image: registry.k3s.internal:5000/kiwix:jrsy59rc436mj7xg86ldnibm203lxd2w
           name: kiwix-docs
