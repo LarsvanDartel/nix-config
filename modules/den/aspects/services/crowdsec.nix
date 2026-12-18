@@ -82,7 +82,8 @@ in {
 
       whitelistFqdns = mkOption {
         type = listOf str;
-        default = ["lvdar.nl"];
+        # home.lvdar.nl is the home connection (services.ddns); cluster pods leave through it too.
+        default = ["lvdar.nl" "home.lvdar.nl"];
         description = ''
           Names resolved at decision time rather than at build time, for
           addresses that move. Costs a lookup per overflow, so keep it short.
