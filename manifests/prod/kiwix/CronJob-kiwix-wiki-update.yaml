@@ -12,7 +12,7 @@ spec:
           containers:
             - args:
                 - wikipedia_en_all_maxi
-              image: registry.k3s.internal:5000/kiwix-update:gg27i5p93w4dfb45awricdm2k0yas9wh
+              image: registry.k3s.internal:5500/kiwix-update:gg27i5p93w4dfb45awricdm2k0yas9wh
               name: update
               volumeMounts:
                 - mountPath: /tank/kiwix

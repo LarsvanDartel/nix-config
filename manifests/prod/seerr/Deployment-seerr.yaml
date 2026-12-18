@@ -23,7 +23,7 @@ spec:
               value: info
             - name: PORT
               value: "4055"
-          image: registry.k3s.internal:5000/seerr:1wybcnha121p5v0m8qxafqs9n9fxy1vp
+          image: registry.k3s.internal:5500/seerr:1wybcnha121p5v0m8qxafqs9n9fxy1vp
           name: seerr
           ports:
             - containerPort: 4055

@@ -31,7 +31,7 @@ spec:
             - /nix/store/fv9mddcvymai010kdsp8yqb4lpx3c63z-devdocs_en_python_2026-10.zim
             - /nix/store/cxx778gchkrid6bf7sjmlsh1k7ra9x8s-devdocs_en_rust_2026-10.zim
           env: []
-          image: registry.k3s.internal:5000/kiwix:jrsy59rc436mj7xg86ldnibm203lxd2w
+          image: registry.k3s.internal:5500/kiwix:jrsy59rc436mj7xg86ldnibm203lxd2w
           name: kiwix-docs
           ports:
             - containerPort: 8080

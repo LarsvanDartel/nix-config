@@ -29,7 +29,7 @@ spec:
               value: 0.0.0.0:3032
             - name: RUST_LOG
               value: info
-          image: registry.k3s.internal:5000/gewis-aoc:85wsa0sh4z6rg9kflfs8xqdpx5p6lw17
+          image: registry.k3s.internal:5500/gewis-aoc:85wsa0sh4z6rg9kflfs8xqdpx5p6lw17
           name: gewis-aoc
           ports:
             - containerPort: 3032

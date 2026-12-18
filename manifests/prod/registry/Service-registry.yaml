@@ -7,7 +7,7 @@ spec:
   externalTrafficPolicy: Local
   ports:
     - name: http
-      nodePort: 5000
+      nodePort: 5500
       port: 5000
       targetPort: 5000
   selector:

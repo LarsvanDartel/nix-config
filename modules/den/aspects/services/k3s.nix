@@ -62,7 +62,7 @@ in {
       cfg = config.cosmos.k8s;
       commonSecrets = "${builtins.toString inputs.nix-secrets}/hosts/common/secrets.yaml";
 
-      registryAddress = "${cfg.nodeAddress}:5000";
+      registryAddress = "${cfg.nodeAddress}:5500";
 
       secretKey = ns: name: k: "k8s/${ns}/${name}/${k}";
       eachSecret = f: concatMapAttrs (ns: concatMapAttrs (name: f ns name)) cfg.secrets;
@@ -119,7 +119,7 @@ in {
 
         registry.host = mkOption {
           type = str;
-          default = "registry.k3s.internal:5000";
+          default = "registry.k3s.internal:5500";
           description = "The image host in manifests. It need not resolve: containerd's mirror points it at the registry on the node.";
         };
 
@@ -339,6 +339,8 @@ in {
         cosmos.services.restic.paths = ["/persist/var/backup/cnpg"];
 
         systemd.services.k3s = {
+          # Read only at start.
+          restartTriggers = [config.environment.etc."rancher/k3s/registries.yaml".source];
           unitConfig.RequiresMountsFor = ["/var/lib/rancher/k3s/agent" "/tank/k8s" "/tank/media"];
           # containerd loads its default pod profile with apparmor_parser from PATH, or no pod starts.
           path = lib.mkIf config.security.apparmor.enable [pkgs.apparmor-parser];

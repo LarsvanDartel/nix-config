@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - env: []
-          image: registry.k3s.internal:5000/regexr:5bhnq6v4ahr082xlck9pk56ijwdyrinj
+          image: registry.k3s.internal:5500/regexr:5bhnq6v4ahr082xlck9pk56ijwdyrinj
           name: regexr
           ports:
             - containerPort: 8080

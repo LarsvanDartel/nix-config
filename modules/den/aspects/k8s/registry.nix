@@ -3,6 +3,8 @@
   static = import ./_nixidy/static-volume.nix;
 
   port = 5000;
+  # Not 5000: kavita listens there on the host, and a NodePort on the same address would shadow it.
+  nodePort = 5500;
   # The owner of /tank/registry; nothing else on the host uses it.
   uid = 945;
   dataDir = "/tank/registry";
@@ -111,9 +113,8 @@ in {
                 externalTrafficPolicy = "Local";
                 selector = labels;
                 ports.http = {
-                  inherit port;
+                  inherit port nodePort;
                   targetPort = port;
-                  nodePort = port;
                 };
               };
             }

@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - env: []
-          image: registry.k3s.internal:5000/typstnique:i0njrx35gksm61xdsd4jcjk24rki4wf1
+          image: registry.k3s.internal:5500/typstnique:i0njrx35gksm61xdsd4jcjk24rki4wf1
           name: typstnique
           ports:
             - containerPort: 3030

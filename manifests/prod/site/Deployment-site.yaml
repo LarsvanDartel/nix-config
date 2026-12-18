@@ -49,7 +49,7 @@ spec:
               value: "false"
             - name: SITE_TITLE
               value: Lars van Dartel
-          image: registry.k3s.internal:5000/site:76pfi9mamw7ark7l3y16dhsz5jdzr34b
+          image: registry.k3s.internal:5500/site:76pfi9mamw7ark7l3y16dhsz5jdzr34b
           name: site
           ports:
             - containerPort: 3031
