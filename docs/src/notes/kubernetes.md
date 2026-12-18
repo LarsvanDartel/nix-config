@@ -107,7 +107,7 @@ What remains, and why nothing replaces it yet:
 |`traccar.nix` hand-rolled unit|~150 of 290|nixpkgs' `services.traccar` uses `DynamicUser`, which breaks under impermanence (EBUSY, as `services.site` notes)|nixpkgs drops `DynamicUser`|
 |`tile-traccar` inline Python|~155|the only other bridge (JaxProjex/tileTraccar) lacks the stable client UUID and dedup|—|
 |`deploy-drift`|98|push deploys; comin would mean pull mode|—|
-|DOMjudge import/sync jobs, `install-host.sh`, `fleet-dns`, `coding-agents` wrapper|—|bespoke, and outside this migration|—|
+|`install-host.sh`, `fleet-dns`, `coding-agents` wrapper|—|bespoke, and outside this migration|—|
 
 ## Stayed on NixOS
 

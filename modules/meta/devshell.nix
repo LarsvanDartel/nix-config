@@ -21,6 +21,14 @@
         pre-commit
         deadnix
         mdbook
+        kubectl
+        kubelogin-oidc
+        k9s
+        stern
+        kubernetes-helm
+        argocd
+        kubectl-cnpg
+        kubeconform
         inputs'.tack.packages.tack
         inputs'.launchpad.packages.nvim-nix
       ];

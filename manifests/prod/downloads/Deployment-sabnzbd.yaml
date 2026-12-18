@@ -36,6 +36,8 @@ spec:
               name: usenet
               readOnly: false
         - env:
+            - name: HOST_WHITELIST
+              value: transmission.lvdar.nl
             - name: PGID
               value: "987"
             - name: PUID

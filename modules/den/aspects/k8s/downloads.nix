@@ -58,9 +58,10 @@ in {
     # Gated: the web UI's login is its only auth, and the *arrs reach it in-cluster.
     netbird-service = {host, ...}: {
       sabnzbd.targets = edge.targets {inherit host;};
+      transmission.targets = edge.targets {inherit host;};
     };
 
-    kanidm-provision = import ../services/_netbird-groups.nix "netbird-sabnzbd";
+    kanidm-provision = lib.recursiveUpdate (import ../services/_netbird-groups.nix "netbird-sabnzbd") (import ../services/_netbird-groups.nix "netbird-transmission");
 
     nixos = {
       cosmos.k8s = {
@@ -91,6 +92,21 @@ in {
             transmissionConfig.resources
             torrents.resources
             {
+              httpRoutes.transmission.spec = {
+                parentRefs = [edge.parentRef];
+                hostnames = ["transmission.lvdar.nl"];
+                rules = [
+                  {
+                    backendRefs = [
+                      {
+                        name = "transmission";
+                        port = ports.transmission;
+                      }
+                    ];
+                  }
+                ];
+              };
+
               # privileged: gluetun opens /dev/net/tun, which containerd withholds from unprivileged containers.
               namespaces.downloads.metadata.labels."pod-security.kubernetes.io/enforce" = "privileged";
 
@@ -164,6 +180,8 @@ in {
                     PUID = value (toString transmissionUid);
                     PGID = value (toString mediaGid);
                     WHITELIST = value "127.0.0.1,10.42.*";
+                    # transmission 4 answers 421 to a Host it does not list.
+                    HOST_WHITELIST = value "transmission.lvdar.nl";
                   };
                   volumeMounts = {
                     "/config".name = "transmission-config";

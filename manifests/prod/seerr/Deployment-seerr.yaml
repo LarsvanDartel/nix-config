@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: seerr
+  namespace: seerr
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: seerr
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: seerr
+    spec:
+      containers:
+        - env:
+            - name: CONFIG_DIRECTORY
+              value: /config
+            - name: LOG_LEVEL
+              value: info
+            - name: PORT
+              value: "4055"
+          image: registry.k3s.internal:5000/seerr:1wybcnha121p5v0m8qxafqs9n9fxy1vp
+          name: seerr
+          ports:
+            - containerPort: 4055
+              name: http
+          volumeMounts:
+            - mountPath: /config
+              name: config
+              readOnly: false
+      enableServiceLinks: false
+      hostUsers: false
+      securityContext:
+        runAsGroup: 971
+        runAsUser: 971
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: seerr-config-870dcb11

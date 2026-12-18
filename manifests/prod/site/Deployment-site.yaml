@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: site
+  namespace: site
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: site
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: site
+    spec:
+      containers:
+        - env:
+            - name: LEPTOS_ENV
+              value: PROD
+            - name: LEPTOS_OUTPUT_NAME
+              value: site
+            - name: LEPTOS_SITE_ADDR
+              value: 0.0.0.0:3031
+            - name: LEPTOS_SITE_PKG_DIR
+              value: pkg
+            - name: LEPTOS_SITE_ROOT
+              value: /nix/store/x1lpfh6r5gnbcmcz7yclmbgvsl261k94-site-0.1.0/share/site/site
+            - name: RUST_LOG
+              value: info,hyper=warn,tower=warn
+            - name: SITE_AUTHOR
+              value: Lars van Dartel
+            - name: SITE_BASE_URL
+              value: https://lvdar.nl
+            - name: SITE_CONTENT_BRANCH
+              value: main
+            - name: SITE_CONTENT_CHECKOUT
+              value: /tmp/content
+            - name: SITE_CONTENT_INTERVAL
+              value: "60"
+            - name: SITE_CONTENT_REPO
+              value: https://tangled.org/lvdar.nl/blog
+            - name: SITE_CONTENT_SUBDIR
+              value: ""
+            - name: SITE_REDIRECT_HOST
+              value: www.lvdar.nl
+            - name: SITE_SHOW_DRAFTS
+              value: "false"
+            - name: SITE_TITLE
+              value: Lars van Dartel
+          image: registry.k3s.internal:5000/site:76pfi9mamw7ark7l3y16dhsz5jdzr34b
+          name: site
+          ports:
+            - containerPort: 3031
+              name: http
+          volumeMounts: []
+      enableServiceLinks: false
+      hostUsers: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      volumes: []

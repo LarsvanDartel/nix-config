@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kiwix-wiki
+  namespace: kiwix
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kiwix-wiki
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kiwix-wiki
+    spec:
+      containers:
+        - args:
+            - --address
+            - 0.0.0.0
+            - --port
+            - "8080"
+            - --library
+            - /tank/kiwix/library.xml
+            - --monitorLibrary
+          env: []
+          image: registry.k3s.internal:5000/kiwix:jrsy59rc436mj7xg86ldnibm203lxd2w
+          name: kiwix-wiki
+          ports:
+            - containerPort: 8080
+              name: http
+          volumeMounts:
+            - mountPath: /tank/kiwix
+              name: data
+              readOnly: true
+      enableServiceLinks: false
+      hostUsers: false
+      securityContext:
+        runAsGroup: 940
+        runAsUser: 940
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: kiwix-wiki-data-9ecb10e3

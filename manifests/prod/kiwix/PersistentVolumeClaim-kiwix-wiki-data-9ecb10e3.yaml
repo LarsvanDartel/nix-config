@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: kiwix-wiki-data-9ecb10e3
+  namespace: kiwix
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Ti
+  storageClassName: static
+  volumeName: kiwix-wiki-data-9ecb10e3

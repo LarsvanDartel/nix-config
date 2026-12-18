@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kiwix-docs
+  namespace: kiwix
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kiwix-docs
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kiwix-docs
+    spec:
+      containers:
+        - args:
+            - --address
+            - 0.0.0.0
+            - --port
+            - "8080"
+            - /nix/store/44nn0j76m9iqrdsczagmii6cppzjxyqi-kiwix-devdocs/devdocs_en_c_2026-10.zim
+            - /nix/store/44nn0j76m9iqrdsczagmii6cppzjxyqi-kiwix-devdocs/devdocs_en_cpp_2026-10.zim
+            - /nix/store/44nn0j76m9iqrdsczagmii6cppzjxyqi-kiwix-devdocs/devdocs_en_go_2026-10.zim
+            - /nix/store/44nn0j76m9iqrdsczagmii6cppzjxyqi-kiwix-devdocs/devdocs_en_javascript_2026-10.zim
+            - /nix/store/44nn0j76m9iqrdsczagmii6cppzjxyqi-kiwix-devdocs/devdocs_en_kotlin_2026-10.zim
+            - /nix/store/44nn0j76m9iqrdsczagmii6cppzjxyqi-kiwix-devdocs/devdocs_en_node_2026-08.zim
+            - /nix/store/44nn0j76m9iqrdsczagmii6cppzjxyqi-kiwix-devdocs/devdocs_en_openjdk_2026-08.zim
+            - /nix/store/44nn0j76m9iqrdsczagmii6cppzjxyqi-kiwix-devdocs/devdocs_en_python_2026-10.zim
+            - /nix/store/44nn0j76m9iqrdsczagmii6cppzjxyqi-kiwix-devdocs/devdocs_en_rust_2026-10.zim
+          env: []
+          image: registry.k3s.internal:5000/kiwix:jrsy59rc436mj7xg86ldnibm203lxd2w
+          name: kiwix-docs
+          ports:
+            - containerPort: 8080
+              name: http
+          volumeMounts: []
+      enableServiceLinks: false
+      hostUsers: false
+      securityContext:
+        runAsGroup: 940
+        runAsUser: 940
+        seccompProfile:
+          type: RuntimeDefault
+      volumes: []

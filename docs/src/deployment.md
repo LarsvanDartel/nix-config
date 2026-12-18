@@ -20,7 +20,7 @@ Commit before deploying: a host records the revision it was built from, and a di
 - **The knot runs on endeavour** (knot2, `services.tangled`; a repo `did:plc:abcdef…` lives at `/tank/knot/repos/plc/ab/cdef…`) and is published through gaia. Deploys do not depend on it; pulls and pushes do. If pushes are refused, check the pusher's `org.tangled.key.sshKey` record on their PDS (knot2 caches keys for an hour). knot2 serves git and XRPC but no repository pages: its only HTML is `/`, the static `services/_tangled/homepage.html`, which links to tangled.org and the blog post about the setup.
 - **Cluster drift is an alert too**: `ArgoAppOutOfSync` (an application differs from `main` for an hour) and `ArgoAppUnhealthy` (unhealthy for 30 minutes), with `KubePodNotReady`, `KubeContainerRestarting` and `KubeMetricsAbsent` beside them. A change touching both sides (a new app with a Secret) converges once both the push and the deploy happened, in either order.
 - voyager switches itself with `nh os switch`; it is not a deploy-rs node.
-- **The blog bypasses all of this**: `services.site` polls its own content repository and recompiles when it moves, so publishing a post is a push, not a deploy. Only the site's *code* arrives through the flake input.
+- **The blog bypasses all of this**: `k8s.site` polls its own content repository every 60 s and recompiles when it moves, so publishing a post is a push, not a deploy (it is live within a minute). Only the site's *code* arrives through the flake input.
 
 ## Vulnerability scans
 

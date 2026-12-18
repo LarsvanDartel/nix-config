@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: domjudge-chroot-793291e9
+spec:
+  accessModes:
+    - ReadWriteOnce
+  capacity:
+    storage: 1Ti
+  local:
+    path: /nix/store/sf749xa2ajz67ymg5rjmjy5c61bri16m-domjudge-chroot-store
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - endeavour
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: static

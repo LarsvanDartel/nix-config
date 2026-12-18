@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: domjudge-db
+  namespace: domjudge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: domjudge-db
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: domjudge-db
+    spec:
+      containers:
+        - args:
+            - --max-connections=1000
+            - --max-allowed-packet=512M
+          env:
+            - name: MARIADB_DATABASE
+              value: domjudge
+            - name: MARIADB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: db-password
+                  name: domjudge
+            - name: MARIADB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: db-root-password
+                  name: domjudge
+            - name: MARIADB_USER
+              value: domjudge
+          image: mariadb:11.4@sha256:250e1609e93c0e6aecf64bfbab2d84d5e89d2481540fe77447ff6c855c3b1873
+          name: domjudge-db
+          ports:
+            - containerPort: 3306
+              name: mysql
+          readinessProbe:
+            tcpSocket:
+              port: 3306
+          volumeMounts:
+            - mountPath: /var/lib/mysql
+              name: data
+      enableServiceLinks: false
+      hostUsers: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: domjudge-mariadb-44dc350f

@@ -1,0 +1,42 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+  name: domjudge-import
+  namespace: domjudge
+spec:
+  activeDeadlineSeconds: 10800
+  template:
+    spec:
+      containers:
+        - command:
+            - /bin/domjudge-import
+          env:
+            - name: CACHE_DIRECTORY
+              value: /cache
+            - name: DJ_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: admin-password
+                  name: domjudge
+            - name: MARIADB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: db-root-password
+                  name: domjudge
+          image: registry.k3s.internal:5000/domjudge-tools:8v8fzl0jd9brry220cn9jg3zcjz6crgs
+          name: domjudge-import
+          volumeMounts:
+            - mountPath: /cache
+              name: cache
+      enableServiceLinks: false
+      hostUsers: false
+      restartPolicy: OnFailure
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - emptyDir: {}
+          name: cache

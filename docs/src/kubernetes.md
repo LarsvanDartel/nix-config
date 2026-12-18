@@ -21,7 +21,8 @@ flowchart LR
 
 |where|what|
 |---|---|
-|`services/k3s.nix`|k3s itself, the `cosmos.k8s.*` options, Argo CD (a k3s auto-deploy chart) with its kanidm login and route, the root Application `apps`, and the Secrets rendered from sops|
+|`services/k3s.nix`|k3s itself, the `cosmos.k8s.*` options, Argo CD (a k3s auto-deploy chart) with its kanidm login and route, the kanidm login to the API server (client `kubernetes`), the root Application `apps`, the Secrets rendered from sops, and the image registry's mirror and seed unit (`cosmos.k8s.images`)|
+|`k8s/registry.nix`|zot, the OCI registry for config-built images ([Images](#images-built-from-the-flake))|
 |`k8s/*.nix`|one aspect per application set: the platform (`envoy-gateway`, `cnpg`, `gpu`, `monitoring`, `cluster-config`) and, later, each app. Each sets `cosmos.k8s.applications.<name>` to a nixidy application module|
 |`k8s/_nixidy/`|the nixidy environment: target (`target.nix`), chart pins (`charts.nix`), typed CRDs, the `webApp` template (`web-app.nix`), node facts (`node.nix`)|
 |`k8s/_edge.nix`|the gateway port and the `netbird-service`/`kanidm-provision` shapes of k8s apps|
@@ -36,7 +37,7 @@ flowchart LR
 
 `nix build .#checks.x86_64-linux.k8s-manifests` fails when `manifests/prod` is stale. It needs network access to fetch the charts, so it runs locally, not in CI.
 
-**Images and charts** are upstream with explicit version tags, bumped by hand like other literals, next to the routine `write-tack` update. A chart bump means a new `version` and `chartHash` in `_nixidy/charts.nix` (build once with the old hash; nix prints the new one). Upstream images are outside vulnix.
+**Images and charts** are upstream with explicit version tags, bumped by hand like other literals, next to the routine `write-tack` update. Own apps are the exception: they are built from the flake, see [Images built from the flake](#images-built-from-the-flake). A chart bump means a new `version` and `chartHash` in `_nixidy/charts.nix` (build once with the old hash; nix prints the new one). Upstream images are outside vulnix.
 
 ## Design
 
@@ -48,7 +49,7 @@ flowchart LR
 - **Namespaces**: one per app, labelled `pod-security.kubernetes.io/enforce: baseline`; `privileged` only where a pod needs host access (`monitoring` for Alloy's hostPath; `downloads` for gluetun's tun device, later `opencloud`). The device plugin runs in `kube-system`.
 - **Pods** run with `hostUsers: false` except GPU pods and the few that need host privileges.
 - **DNS**: pods resolve through CoreDNS, which forwards to unbound on `cni0` (10.42.0.1). The exception is the `downloads` pod, whose lookups go to its gluetun sidecar and through the tunnel.
-- **Downloads**: sabnzbd and transmission share one pod (one WireGuard key allows one session) with gluetun as a native sidecar. The clients start once gluetun's startup probe passes, and its firewall blocks everything outside the tunnel except the pod and service CIDRs. Only sabnzbd has a route (behind the NetBird gate); the *arrs reach `sabnzbd.downloads.svc:6336` and `transmission.downloads.svc:9091`. gluetun's built-in Proton NAT-PMP forwarding assigns a peer port on every connect and a hook in the `gluetun-hooks` ConfigMap sets it in transmission over RPC; the WireGuard key must have been generated with NAT-PMP on a P2P server. Verify the tunnel with `k3s kubectl -n downloads exec deploy/sabnzbd -c gluetun -- wget -qO- https://ipinfo.io/ip`, which prints the VPN's address, not the host's.
+- **Downloads**: sabnzbd and transmission share one pod (one WireGuard key allows one session) with gluetun as a native sidecar. The clients start once gluetun's startup probe passes, and its firewall blocks everything outside the tunnel except the pod and service CIDRs. sabnzbd and transmission each have a route (`sabnzbd.lvdar.nl`, `transmission.lvdar.nl`), both behind their own NetBird gate group; the *arrs reach `sabnzbd.downloads.svc:6336` and `transmission.downloads.svc:9091`. gluetun's built-in Proton NAT-PMP forwarding assigns a peer port on every connect and a hook in the `gluetun-hooks` ConfigMap sets it in transmission over RPC; the WireGuard key must have been generated with NAT-PMP on a P2P server. Verify the tunnel with `k3s kubectl -n downloads exec deploy/sabnzbd -c gluetun -- wget -qO- https://ipinfo.io/ip`, which prints the VPN's address, not the host's.
 
 ### Sync waves
 
@@ -57,6 +58,7 @@ flowchart LR
 |10|`prometheus-operator-crds`|
 |20|`envoy-gateway`, `cnpg`, `gpu`, `kube-state-metrics`|
 |30|`edge`, `cluster-config` (PriorityClass `critical-apps`), `alloy` (+ the argocd ServiceMonitor), `argocd` (Argo's HTTPRoute)|
+|20|also `registry` (the apps' images are pulled from it)|
 |40|shared services (flaresolverr)|
 |50|apps (the default)|
 
@@ -68,10 +70,12 @@ flowchart LR
 |microbin|Envoy OIDC on the catch-all route; public read routes open|
 |suwayomi, prowlarr, radarr, sonarr, lidarr, bazarr, lingarr, sabnzbd|the NetBird gate|
 |Argo CD|its own OIDC login against kanidm (group `argocd-admins`)|
-|seerr, pds, taskchampion|their own auth|
+|seerr, pds, taskchampion, tino, typstnique, gewis-aoc, site, regexr, minecraft-packs|their own auth, or none (public)|
+|kiwix (devdocs, wiki)|Envoy OIDC per hostname, one kanidm client each; kanidm's scope map is the group gate|
+|DOMjudge|an oauth2-proxy sidecar in the domserver pod (kanidm login); `/api/` is open, as the judgehosts and contest tools authenticate themselves|
 |every `-k8s` test domain|the NetBird gate `netbird-k8s-test`, except endpoints prod also leaves ungated because servers call them (opencloud's docs and wopi)|
 
-oauth2-proxy is not used in the cluster.
+oauth2-proxy is used only in DOMjudge's pod, because the domserver wants a `REMOTE_USER`-style header; everything else uses Envoy's OIDC or its own login.
 
 ## Secrets
 
@@ -92,6 +96,8 @@ Removing a Secret's declaration makes k3s delete what it applied, the Namespace 
 
 An app `X` moves in two merges, each pushed and deployed. The arr apps, `downloads` and minecraft have side effects outside the cluster and go live directly, with a revert as rollback.
 
+An app built from the flake ([Images](#images-built-from-the-flake)) skips the test merge: it goes straight to live on its existing host path, with a revert as rollback, and the cutover is `systemctl stop <old units>`, `deploy .#endeavour`, then `nixidy switch .#prod`, `git add manifests`, commit and push.
+
 **Test merge**: `modules/den/aspects/k8s/X.nix` (header `# k8s.X — <description>, on endeavour's k3s.`) with a top-level `stage = "test";` from which everything stage-dependent derives; `services.X` stays included.
 
 1. Quirks: `netbird-service = _edge.testService "X";` per HTTP domain, and for apps with a kanidm client `kanidm-provision = _edge.testOrigin { client = "X"; urls = <the client's originUrl with domains → testDomain>; };`.
@@ -111,10 +117,16 @@ An app `X` moves in two merges, each pushed and deployed. The arr apps, `downloa
 
 Rollback is `git revert` of the merge, `nixidy switch .#prod`, commit, push, `deploy`: the NixOS service returns on its untouched data.
 
+## Images built from the flake
+
+Own apps (site, typstnique, gewis-aoc, tino and its minutes watcher, seerr, regexr, minecraft-packs, kiwix, the DOMjudge job tools) have no upstream image. An aspect sets `cosmos.k8s.images.<name> = pkgs.dockerTools.streamLayeredImage {…}` in its `nixos` block and reads the reference from `config.cosmos.k8s.imageRefs.<name>` (`registry.k3s.internal:5000/<name>:<store hash>`), so a changed input changes the tag. The `k8s-registry-seed` unit pushes each image to zot (`k8s.registry`, a NodePort 5000 on the node's mesh/LAN address, anonymous read, one `pusher` account from sops) after `k3s.service` and on every deploy that changes an image. containerd pulls through the mirror in `/etc/rancher/k3s/registries.yaml`, which maps the non-resolving name `registry.k3s.internal:5000` to `http://<nodeAddress>:5000`; if a pull refuses it, set `cosmos.k8s.registry.host` to the literal `<nodeAddress>:5000`.
+
+The rendered manifests contain the tag, so every `write-tack` that moves an input an image uses needs `nixidy switch .#prod` and `git add manifests` afterwards (`checks.k8s-manifests` flags a stale tree). The order for such a change is: `deploy .#endeavour` (the seed unit pushes the new image), then push `main`. The registry itself is the one image that comes from outside (`ghcr.io/project-zot`), and its data is `/tank/registry`, not backed up: the seed unit repopulates it.
+
 ## Operating
 
 - **Argo UI**: `https://argocd.lvdar.nl`, logging in with kanidm (public client `argocd`, PKCE). Members of the kanidm group `argocd-admins` get Argo's `role:admin` through the `argocd_roles` claim; nobody else gets a token. The local `admin` account is off: with kanidm down, use `k3s kubectl` as root on endeavour (`ssh -p 2222 root@endeavour.nb.lvdar.nl`). Argo itself is installed by k3s (`services/k3s.nix`), its HTTPRoute by the nixidy application `argocd`.
-- **kubectl**: `k3s kubectl …` as root on endeavour; `k3s` is not on voyager, so run it over `ssh -p 2222 root@endeavour.nb.lvdar.nl '…'`.
+- **kubectl**: on voyager, `kubectl` (home.kubectl) logs in through kanidm with kubelogin: the first call opens the browser (public client `kubernetes`, PKCE, `localhost:8000`). Members of the kanidm group `kubernetes-admins` are `cluster-admin` through the `kubernetes_groups` claim and a ClusterRoleBinding on `oidc:cluster-admin`; the API server is `endeavour.nb.lvdar.nl:6443` over the mesh. The dev shell has `kubectl`, `kubelogin-oidc`, `k9s`, `stern`, `helm`, `argocd`, `kubectl-cnpg` and `kubeconform`. The cluster CA is committed (`home/cli/_kube/endeavour-ca.crt`): after a restore from backup k3s gets a new one, so refetch `/var/lib/rancher/k3s/server/tls/server-ca.crt`. Break-glass with kanidm down: `k3s kubectl …` as root on endeavour (`ssh -p 2222 root@endeavour.nb.lvdar.nl`). If k3s ever fails to start because the OIDC issuer is unreachable, drop the `oidc-*` flags from `services/k3s.nix` and use the admin kubeconfig (`/etc/rancher/k3s/k3s.yaml`, with `server` set to `https://endeavour.nb.lvdar.nl:6443`).
 - **Debugging a route**: `curl -I https://<domain>` (DNS → edge TLS → netbird-proxy → Envoy); on endeavour `curl -sI -H 'Host: <domain>' http://100.68.151.172:8120/` skips gaia; then `k3s kubectl -n X get pods,events,httproute`. An unknown Host answers 404 from Envoy.
 - **Logs and metrics**: Loki `{job="kubernetes", namespace="X"}`; cluster metrics are in the host's Prometheus with the usual labels.
 - **Alerts** (Prometheus group `kubernetes`): `KubePodNotReady`, `KubeContainerRestarting`, `ArgoAppOutOfSync`, `ArgoAppUnhealthy`, `KubeMetricsAbsent`. A reboot's crash burst while the CNPG databases start does not alert (restarts must continue for 15 minutes), nor do the pods the kubelet killed at shutdown; those stay listed as `Failed`/`Completed` until deleted.
@@ -123,9 +135,7 @@ Rollback is `git revert` of the merge, `nixidy switch .#prod`, commit, push, `de
 ## What stays on NixOS
 
 - **Identity and bootstrap**: kanidm and kanidm-login, attic, the knot and spindle (Argo's git source), prometheus, grafana, loki, the host alloy, unbound (the pods' DNS), postgresql for firefly.
-- **Coupled or host-bound**: firefly (+ importer, timers), traccar and tile-traccar, DOMjudge, transcode (nightly, GPU, in place on `/tank/media`), sanoid, smartd, zed, restic, ipmi.
-- **Own-flake modules**: site, typstnique, gewisAoc, tino, gewisMinutesWatcher.
-- **Shared host pieces**: kiwix, regexr, minecraft-packs (serves the pack the server installs).
+- **Coupled or host-bound**: firefly (+ importer, timers), traccar and tile-traccar, transcode (nightly, GPU, in place on `/tank/media`), sanoid, smartd, zed, restic, ipmi.
 - **Host roles**: remote-builder, coding-agents, the remote and contest desktops, ddns, the crowdsec agent, deploy-drift, cdrom, the netbird client and proxy target, nginx, the `services.arr` base.
 
 Apps that were meant to move but stayed are listed in the [notes](notes/kubernetes.md#stayed-on-nixos).

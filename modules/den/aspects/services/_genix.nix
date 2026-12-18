@@ -3,10 +3,10 @@
   inputs,
   lib,
 }: let
-  # The self-hosted judge (services.domjudge.sso on endeavour). Trailing slash: submit
+  # The self-hosted judge (k8s/domjudge.nix on endeavour). Trailing slash: submit
   # concatenates "api/..." to it verbatim.
   djUrl = "https://judge.lvdar.nl/";
-  # The judge languages' docs (services/kiwix.nix on endeavour), behind the same kanidm login.
+  # The judge languages' docs (k8s/kiwix.nix on endeavour), behind the same kanidm login.
   docsDomain = "devdocs.lvdar.nl";
   # gaia's public IPv4, the edge for the judge and its kanidm login. genix and the contest
   # firewall pin it, so a new gaia address must be updated here.

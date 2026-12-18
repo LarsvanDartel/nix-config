@@ -24,6 +24,21 @@ in {
         scopeMaps.argocd-admins = ["openid" "profile" "email" "argocd_roles"];
         claimMaps.argocd_roles.valuesByGroup.argocd-admins = ["admin"];
       };
+
+      groups.kubernetes-admins = {
+        overwriteMembers = false;
+        members = ["lvdar"];
+      };
+      # Public client for kubelogin, which listens on these two addresses by default.
+      oauth2.kubernetes = {
+        displayName = "Kubernetes";
+        public = true;
+        originUrl = ["http://localhost:8000" "http://localhost:18000"];
+        originLanding = argoUrl;
+        preferShortUsername = true;
+        scopeMaps.kubernetes-admins = ["openid" "profile" "email" "kubernetes_groups"];
+        claimMaps.kubernetes_groups.valuesByGroup.kubernetes-admins = ["cluster-admin"];
+      };
     };
 
     # Ungated like every app with its own login; without the scope map kanidm issues no token.
@@ -41,11 +56,13 @@ in {
       ...
     }: let
       inherit (lib.options) mkOption;
-      inherit (lib.types) attrsOf deferredModule enum str submodule;
+      inherit (lib.types) attrsOf deferredModule enum package str submodule;
       inherit (lib.attrsets) concatMapAttrs mapAttrs mapAttrs';
 
       cfg = config.cosmos.k8s;
       commonSecrets = "${builtins.toString inputs.nix-secrets}/hosts/common/secrets.yaml";
+
+      registryAddress = "${cfg.nodeAddress}:5000";
 
       secretKey = ns: name: k: "k8s/${ns}/${name}/${k}";
       eachSecret = f: concatMapAttrs (ns: concatMapAttrs (name: f ns name)) cfg.secrets;
@@ -99,6 +116,25 @@ in {
           type = str;
           description = "The node's mesh address: helper NodePorts and the host services pods push to.";
         };
+
+        registry.host = mkOption {
+          type = str;
+          default = "registry.k3s.internal:5000";
+          description = "The image host in manifests. It need not resolve: containerd's mirror points it at the registry on the node.";
+        };
+
+        images = mkOption {
+          type = attrsOf package;
+          default = {};
+          description = "pkgs.dockerTools.streamLayeredImage images, pushed to the registry on every activation.";
+        };
+
+        imageRefs = mkOption {
+          type = attrsOf str;
+          readOnly = true;
+          default = mapAttrs (_: i: "${cfg.registry.host}/${i.imageName}:${i.imageTag}") cfg.images;
+          description = "The image reference a manifest uses for each of `images`.";
+        };
       };
 
       config = {
@@ -118,9 +154,35 @@ in {
             # NetBird's forward filter needs its exact ACL mark, and kube-router's netpol marks clear a bit of it;
             # for the same reason a NodePort reached over the mesh is externalTrafficPolicy Local (no masquerade mark).
             "--disable-network-policy"
+            "--tls-san=endeavour.nb.lvdar.nl"
+            # kanidm is the login; break-glass is the admin kubeconfig on endeavour.
+            "--kube-apiserver-arg=oidc-issuer-url=https://auth.lvdar.nl/oauth2/openid/kubernetes"
+            "--kube-apiserver-arg=oidc-client-id=kubernetes"
+            "--kube-apiserver-arg=oidc-username-claim=preferred_username"
+            "--kube-apiserver-arg=oidc-username-prefix=oidc:"
+            "--kube-apiserver-arg=oidc-groups-claim=kubernetes_groups"
+            "--kube-apiserver-arg=oidc-groups-prefix=oidc:"
           ];
 
           manifests = {
+            kubernetes-admins.content = {
+              apiVersion = "rbac.authorization.k8s.io/v1";
+              kind = "ClusterRoleBinding";
+              metadata.name = "oidc-cluster-admins";
+              roleRef = {
+                apiGroup = "rbac.authorization.k8s.io";
+                kind = "ClusterRole";
+                name = "cluster-admin";
+              };
+              subjects = [
+                {
+                  apiGroup = "rbac.authorization.k8s.io";
+                  kind = "Group";
+                  name = "oidc:cluster-admin";
+                }
+              ];
+            };
+
             argocd-root.content = {
               apiVersion = "argoproj.io/v1alpha1";
               kind = "Application";
@@ -218,8 +280,46 @@ in {
           };
         };
 
+        # The API server, for kubectl from voyager over the mesh.
+        cosmos.services.netbird.client.exposedPorts = [6443];
+
         # CoreDNS forwards to unbound on cni0; the host's resolv.conf names 127.0.0.1, unreachable from a pod.
         environment.etc."rancher/k3s/resolv.conf".text = "nameserver 10.42.0.1\n";
+
+        # k3s reads this at start; zot (k8s.registry) listens on the node's NodePort.
+        environment.etc."rancher/k3s/registries.yaml".text = builtins.toJSON {
+          mirrors.${cfg.registry.host}.endpoint = ["http://${registryAddress}"];
+        };
+
+        systemd.services.k8s-registry-seed = lib.mkIf (cfg.images != {}) {
+          description = "Push the config-built images to the k3s registry";
+          wantedBy = ["multi-user.target"];
+          after = ["k3s.service"];
+          path = [pkgs.skopeo pkgs.curl];
+          serviceConfig = {
+            # simple, not oneshot: the registry only exists once Argo has synced, and a switch waits for a oneshot to finish.
+            Type = "simple";
+            RemainAfterExit = true;
+            Restart = "on-failure";
+            RestartSec = 30;
+            LoadCredential = "pusher:${config.sops.secrets."keys/registry/pusher-password".path}";
+          };
+          script = ''
+            for _ in $(seq 1 120); do
+              curl -fs http://${registryAddress}/v2/ >/dev/null && break
+              sleep 5
+            done
+            curl -fs http://${registryAddress}/v2/ >/dev/null || exit 1
+            ${lib.concatStrings (lib.mapAttrsToList (_: i: ''
+                ref=${registryAddress}/${i.imageName}:${i.imageTag}
+                skopeo --insecure-policy inspect --tls-verify=false docker://$ref >/dev/null 2>&1 \
+                  || ${i} | skopeo --insecure-policy copy --dest-tls-verify=false \
+                    --dest-creds "pusher:$(cat "$CREDENTIALS_DIRECTORY/pusher")" \
+                    docker-archive:/dev/stdin docker://$ref
+              '')
+              cfg.images)}
+          '';
+        };
 
         networking.firewall.trustedInterfaces = ["cni0" "flannel.1"];
 
@@ -241,14 +341,16 @@ in {
         };
 
         sops = {
-          secrets = eachSecret (ns: name: secret:
-            mapAttrs' (k: d: {
-              name = secretKey ns name k;
-              value =
-                {inherit (d) key;}
-                // lib.optionalAttrs (d.file == "common") {sopsFile = commonSecrets;};
-            })
-            secret.data);
+          secrets =
+            eachSecret (ns: name: secret:
+              mapAttrs' (k: d: {
+                name = secretKey ns name k;
+                value =
+                  {inherit (d) key;}
+                  // lib.optionalAttrs (d.file == "common") {sopsFile = commonSecrets;};
+              })
+              secret.data)
+            // {"keys/registry/pusher-password" = {};};
 
           # The Namespace lets k3s apply the Secret before Argo syncs the application.
           templates = eachSecret (ns: name: secret: {

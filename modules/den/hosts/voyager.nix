@@ -46,6 +46,7 @@
         home.geforce-now
         home.tino
         home.kanidm
+        home.kubectl
         home.mcrl2
         home.claude
         home.oh-my-pi

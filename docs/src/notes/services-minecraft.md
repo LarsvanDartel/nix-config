@@ -34,4 +34,4 @@ Restore: stop the server (`scale --replicas=0`; mc-router would start it on a jo
 
 ## Modpack
 
-The server installs the packwiz pack itself: `PACKWIZ_URL` is `https://packs.lvdar.nl/create/pack.toml`, the same revision `services.minecraft.packs` serves to players (the `modpacks` input). Every file is fetched against the hash in its `.pw.toml`. The loader is pinned with `NEOFORGE_VERSION`, hand-synced with `[versions]` in the pack's `pack.toml`; bump both together (the pack's `minecraft` version is the chart's `minecraftServer.version`). The Java image tag must match the Minecraft version (`-java21` for 1.21.1).
+The server installs the packwiz pack itself: `PACKWIZ_URL` is `https://packs.lvdar.nl/create/pack.toml`, the same revision `k8s.minecraft-packs` serves to players (the `modpacks` input). Every file is fetched against the hash in its `.pw.toml`. The loader is pinned with `NEOFORGE_VERSION`, hand-synced with `[versions]` in the pack's `pack.toml`; bump both together (the pack's `minecraft` version is the chart's `minecraftServer.version`). The Java image tag must match the Minecraft version (`-java21` for 1.21.1).

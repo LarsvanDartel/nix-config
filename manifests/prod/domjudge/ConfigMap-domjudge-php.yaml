@@ -1,0 +1,7 @@
+apiVersion: v1
+data:
+  ds.ini: ""
+kind: ConfigMap
+metadata:
+  name: domjudge-php
+  namespace: domjudge

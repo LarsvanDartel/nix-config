@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: domjudge-judgehost-2
+  namespace: domjudge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: domjudge-judgehost-2
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        checksum/start: 070d08f5dcfa5536ca9b1968656a9947ac38484244f73757ef89b742c8635e98
+      labels:
+        app.kubernetes.io/name: domjudge-judgehost-2
+    spec:
+      containers:
+        - command:
+            - /scripts/judgehost-start.sh
+          env:
+            - name: DAEMON_ID
+              value: "2"
+            - name: DOMSERVER_BASEURL
+              value: http://domjudge-domserver/
+            - name: JUDGEDAEMON_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: judgehost-password
+                  name: domjudge
+            - name: JUDGEDAEMON_USERNAME
+              value: judgehost
+            - name: RUN_USER_UID_GID
+              value: "60802"
+          image: domjudge/judgehost:9.0.1@sha256:61c7361055fcb6b83cfaba276952ad9400dc12933d3b633595ef7edb5391e9c6
+          name: judgehost
+          securityContext:
+            privileged: true
+            runAsUser: 0
+          volumeMounts:
+            - mountPath: /chroot/domjudge/nix
+              name: chroot
+              readOnly: true
+            - mountPath: /scripts/judgehost-start.sh
+              name: start
+              readOnly: true
+              subPath: judgehost-start.sh
+            - mountPath: /sys/fs/cgroup
+              name: cgroup
+      enableServiceLinks: false
+      hostUsers: true
+      hostname: judgehost
+      volumes:
+        - hostPath:
+            path: /sys/fs/cgroup
+            type: Directory
+          name: cgroup
+        - name: chroot
+          persistentVolumeClaim:
+            claimName: domjudge-chroot-793291e9
+        - configMap:
+            defaultMode: 493
+            name: domjudge-judgehost-start
+          name: start

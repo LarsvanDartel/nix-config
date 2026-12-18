@@ -1,0 +1,32 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: kiwix-wiki-update
+  namespace: kiwix
+spec:
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - args:
+                - wikipedia_en_all_maxi
+              image: registry.k3s.internal:5000/kiwix-update:gg27i5p93w4dfb45awricdm2k0yas9wh
+              name: update
+              volumeMounts:
+                - mountPath: /tank/kiwix
+                  name: data
+          enableServiceLinks: false
+          hostUsers: false
+          restartPolicy: OnFailure
+          securityContext:
+            runAsGroup: 940
+            runAsUser: 940
+            seccompProfile:
+              type: RuntimeDefault
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: kiwix-wiki-data-9ecb10e3
+  schedule: 0 3 1 * *

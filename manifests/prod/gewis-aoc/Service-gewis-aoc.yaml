@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: gewis-aoc
+  namespace: gewis-aoc
+spec:
+  ports:
+    - name: http
+      port: 80
+      targetPort: 3032
+  selector:
+    app.kubernetes.io/name: gewis-aoc

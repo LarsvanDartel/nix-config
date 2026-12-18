@@ -1,0 +1,17 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: domjudge
+  namespace: domjudge
+spec:
+  hostnames:
+    - judge.lvdar.nl
+  parentRefs:
+    - name: edge
+      namespace: envoy-gateway-system
+  rules:
+    - backendRefs:
+        - name: domjudge-web
+          port: 4182
+      timeouts:
+        request: 600s

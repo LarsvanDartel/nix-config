@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gewis-minutes-watcher
+  namespace: tino
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gewis-minutes-watcher
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gewis-minutes-watcher
+    spec:
+      containers:
+        - env:
+            - name: HOME
+              value: /tmp
+            - name: TINO_BUCKET_DIR
+              value: /var/lib/tino/buckets
+            - name: TINO_URL
+              value: http://tino.tino.svc
+            - name: WATCHER_POLL_SECONDS
+              value: "60"
+            - name: WATCHER_STATE_FILE
+              value: /var/lib/gewis-minutes-watcher/state.json
+          envFrom:
+            - secretRef:
+                name: watcher
+          image: registry.k3s.internal:5000/gewis-minutes-watcher:693x5fs7pzk17n4vbwj27v9xc0jwq5d5
+          name: gewis-minutes-watcher
+          volumeMounts:
+            - mountPath: /var/lib/gewis-minutes-watcher
+              name: state
+            - mountPath: /var/lib/tino
+              name: data
+      enableServiceLinks: false
+      hostUsers: false
+      securityContext:
+        runAsGroup: 949
+        runAsUser: 950
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: tino-data-3b95d392
+        - name: state
+          persistentVolumeClaim:
+            claimName: gewis-minutes-watcher-state-50ec05db

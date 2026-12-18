@@ -10,7 +10,6 @@
 
   defaultProxyPort = 8097;
 
-  # domjudge/sso.nix and kiwix.nix hold 4182 and 4183.
   oauthPort = 4181;
 in {
   den.aspects.services.firefly = {

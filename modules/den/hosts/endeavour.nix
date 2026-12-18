@@ -45,11 +45,10 @@ in {
       services.crowdsec.remote
       k8s.opencloud
       k8s.jellyfin
-      services.typstnique
-      services.gewisAoc
-      services.tino
-      services.gewisMinutesWatcher
-      services.site
+      k8s.typstnique
+      k8s.gewis-aoc
+      k8s.tino
+      k8s.site
       services.cdrom
       hardware.ipmi-fancontrol
       services.ipmi-exporter
@@ -60,7 +59,7 @@ in {
       k8s.lidarr
       k8s.bazarr
       k8s.lingarr
-      services.arr.jellyseerr
+      k8s.seerr
       services.transcode
       services.prometheus
       services.grafana
@@ -77,22 +76,20 @@ in {
       services.tangled.spindle
       k8s.pds
       k8s.minecraft
-      services.minecraft.packs
+      k8s.minecraft-packs
       k8s.librechat
       k8s.taskchampion
       k8s.vaultwarden
-      services.domjudge
-      services.domjudge.sso
-      services.domjudge.languages
-      services.domjudge.contests
+      k8s.domjudge
       services.k3s
       k8s.envoy-gateway
       k8s.cnpg
       k8s.gpu
       k8s.monitoring
       k8s.cluster-config
-      services.kiwix
-      services.regexr
+      k8s.registry
+      k8s.kiwix
+      k8s.regexr
     ];
 
     nixos = {
@@ -154,8 +151,6 @@ in {
 
       # Push what builds here (voyager's remote builds included), or CI rebuilds it.
       cosmos.services.attic.client.watchStore.enable = true;
-
-      cosmos.services.tino.accentColour = "red";
 
       networking.hostId = "b8433556";
 

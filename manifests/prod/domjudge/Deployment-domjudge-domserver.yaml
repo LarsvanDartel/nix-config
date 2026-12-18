@@ -1,0 +1,117 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: domjudge-domserver
+  namespace: domjudge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: domjudge-domserver
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        checksum/start: 13649026f0f4914e9ce0fb95ae395cd69165c008350ed9b3f30326d9ddc95366
+      labels:
+        app.kubernetes.io/name: domjudge-domserver
+    spec:
+      containers:
+        - env:
+            - name: DJ_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: admin-password
+                  name: domjudge
+            - name: DJ_JUDGEHOST_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: judgehost-password
+                  name: domjudge
+            - name: MYSQL_DATABASE
+              value: domjudge
+            - name: MYSQL_HOST
+              value: domjudge-db
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: db-password
+                  name: domjudge
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: db-root-password
+                  name: domjudge
+            - name: MYSQL_USER
+              value: domjudge
+          image: domjudge/domserver:9.0.1@sha256:ae720873114e8abe09c1d81473c0ed4a287b74f1f9fceaa9be087baaeae309f4
+          name: domserver
+          ports:
+            - containerPort: 80
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /api/v4/info
+              port: 80
+          volumeMounts:
+            - mountPath: /etc/php/8.3/mods-available/ds.ini
+              name: php
+              readOnly: true
+              subPath: ds.ini
+            - mountPath: /scripts/start.ro
+              name: start
+              readOnly: true
+        - args:
+            - --provider=oidc
+            - --oidc-issuer-url=https://auth.lvdar.nl/oauth2/openid/domjudge
+            - --client-id=domjudge
+            - --http-address=0.0.0.0:4182
+            - --upstream=http://127.0.0.1:80
+            - --email-domain=*
+            - --redirect-url=https://judge.lvdar.nl/oauth2/callback
+            - --oidc-email-claim=preferred_username
+            - --code-challenge-method=S256
+            - --skip-provider-button
+            - --pass-user-headers=true
+            - --set-xauthrequest=false
+            - --skip-auth-route=^/api/
+            - --reverse-proxy
+            - --whitelist-domain=judge.lvdar.nl
+            - --cookie-secure=true
+          env:
+            - name: OAUTH2_PROXY_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: client-secret
+                  name: domjudge-oidc
+            - name: OAUTH2_PROXY_COOKIE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: cookie-secret
+                  name: domjudge-oidc
+          image: quay.io/oauth2-proxy/oauth2-proxy:v7.12.0
+          name: oauth2-proxy
+          ports:
+            - containerPort: 4182
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: 4182
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+      enableServiceLinks: false
+      hostUsers: true
+      volumes:
+        - configMap:
+            name: domjudge-php
+          name: php
+        - configMap:
+            defaultMode: 493
+            name: domjudge-start
+          name: start

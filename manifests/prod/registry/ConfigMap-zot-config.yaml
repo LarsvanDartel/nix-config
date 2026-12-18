@@ -1,0 +1,7 @@
+apiVersion: v1
+data:
+  config.json: '{"distSpecVersion":"1.1.0","http":{"accessControl":{"repositories":{"**":{"anonymousPolicy":["read"],"defaultPolicy":[],"policies":[{"actions":["read","create","update","delete"],"users":["pusher"]}]}}},"address":"0.0.0.0","auth":{"htpasswd":{"path":"/auth/htpasswd"}},"port":"5000"},"log":{"level":"info"},"storage":{"dedupe":true,"gc":true,"gcDelay":"1h","gcInterval":"24h","rootDirectory":"/var/lib/registry"}}'
+kind: ConfigMap
+metadata:
+  name: zot-config
+  namespace: registry
