@@ -4,6 +4,7 @@
   live = stage == "live";
 
   edge = import ./_edge.nix;
+  media = import ../services/_media.nix;
   charts = import ./_nixidy/charts.nix;
   static = import ./_nixidy/static-volume.nix;
   node = import ./_nixidy/node.nix;
@@ -13,12 +14,11 @@
     then "immich.lvdar.nl"
     else edge.testDomain "immich";
 
-  # The owner of the data on the host and the media group; pinned once the NixOS service is gone.
+  # The owner of the data on the host; pinned once the NixOS service is gone.
   uid = 980;
-  mediaGid = 987;
 
   # Immich keeps absolute paths in its database, so the pod mounts the library where the host has it.
-  mediaDir = "/tank/media/library/images";
+  mediaDir = "${media.root}/library/images";
   testDir = "/tank/k8s-test/immich";
 
   # The host's release or newer; the chart's own appVersion is older.
@@ -48,7 +48,10 @@
   };
 in {
   den.aspects.k8s.immich = {
-    includes = [den.aspects.services.k3s];
+    includes = [
+      den.aspects.services.k3s
+      den.aspects.services.media
+    ];
 
     netbird-service = {host, ...}: {
       immich = {
@@ -173,8 +176,8 @@ in {
               # The host's user namespace: the device plugin's render node and the library's owner.
               defaultPodOptions.securityContext = {
                 runAsUser = uid;
-                runAsGroup = mediaGid;
-                supplementalGroups = [mediaGid];
+                runAsGroup = media.gid;
+                supplementalGroups = [media.gid];
                 seccompProfile.type = "RuntimeDefault";
               };
 

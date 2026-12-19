@@ -8,6 +8,7 @@
   live = stage == "live";
 
   edge = import ./_edge.nix;
+  media = import ../services/_media.nix;
   charts = import ./_nixidy/charts.nix;
   static = import ./_nixidy/static-volume.nix;
   node = import ./_nixidy/node.nix;
@@ -17,10 +18,9 @@
     then "jellyfin.lvdar.nl"
     else edge.testDomain "jellyfin";
 
-  # The owner of the data on the host and the media group; pinned once the NixOS service is gone.
+  # The owner of the data on the host; pinned once the NixOS service is gone.
   uid = 991;
   gid = 988;
-  mediaGid = 987;
 
   port = 8096;
   # The host's release or newer.
@@ -29,7 +29,7 @@
   # The database (image paths under metadata/) and system.xml hold these absolute paths, so the pod keeps them.
   stateDir = "/var/lib/jellyfin";
   cacheDir = "/var/cache/jellyfin";
-  libraryDir = "/tank/media/library";
+  libraryDir = "${media.root}/library";
   hostStateDir = "/persist/var/lib/jellyfin";
 
   # Where the device plugin mounts the render node: the only one the pod sees.
@@ -69,7 +69,10 @@ in {
   ];
 
   den.aspects.k8s.jellyfin = {
-    includes = [den.aspects.services.k3s];
+    includes = [
+      den.aspects.services.k3s
+      den.aspects.services.media
+    ];
 
     netbird-service = {host, ...}: {
       jellyfin = {
@@ -130,7 +133,7 @@ in {
             podSecurityContext = {
               runAsUser = uid;
               runAsGroup = gid;
-              supplementalGroups = [mediaGid];
+              supplementalGroups = [media.gid];
               seccompProfile.type = "RuntimeDefault";
             };
 

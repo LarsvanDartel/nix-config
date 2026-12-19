@@ -143,9 +143,6 @@ in {
 
       cosmos.k8s.nodeAddress = meshAddress;
 
-      # The allocated gid, pinned: k8s pods add it as a supplemental group.
-      users.groups.media.gid = 987;
-
       # Generations churn fast here; the fleet's 30d retention outgrows the system disk.
       cosmos.system.nix.gcOlderThan = "7d";
 
@@ -297,11 +294,6 @@ in {
           maxPerRun = 24;
           parallel = 2;
           device = config.cosmos.hardware.arcRenderNode;
-        };
-
-        arr = {
-          stateDir = "/var/lib/arr";
-          mediaDir = "/tank/media";
         };
 
         traccar = {

@@ -1,14 +1,17 @@
 # k8s.radarr — movie library manager, gated by NetBird, on endeavour's k3s.
 {den, ...}: let
   edge = import ./_edge.nix;
+  media = import ../services/_media.nix;
 
   # The owner of the state dir on the host; the image's init drops to these.
   uid = 275;
-  mediaGid = 987;
   port = 7878;
 in {
   den.aspects.k8s.radarr = {
-    includes = [den.aspects.services.k3s];
+    includes = [
+      den.aspects.services.k3s
+      den.aspects.services.media
+    ];
 
     # Gated: the *arrs have API keys only, no login; this identity gate is their only auth.
     netbird-service = {host, ...}: {
@@ -25,22 +28,22 @@ in {
           image = "lscr.io/linuxserver/radarr:7.0.3.10918-ls331";
           inherit port;
           hostnames = ["radarr.lvdar.nl"];
-          supplementalGroups = [mediaGid];
+          supplementalGroups = [media.gid];
           envFrom = ["radarr"];
 
           env = {
             PUID = toString uid;
-            PGID = toString mediaGid;
+            PGID = toString media.gid;
             TZ = "Europe/Amsterdam";
           };
 
           volumes = {
-            config.path = "/persist/var/lib/arr/radarr";
+            config.path = "${media.arrStateDir}/radarr";
             config.mountPath = "/config";
             # Same path as on the host: radarr and the download clients store absolute paths.
-            media.path = "/tank/media";
+            media.path = media.root;
             # Its own dataset (fast/usenet): idmapped mounts do not carry submounts.
-            usenet.path = "/tank/media/usenet";
+            usenet.path = "${media.root}/usenet";
           };
         };
 

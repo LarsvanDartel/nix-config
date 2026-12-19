@@ -5,9 +5,10 @@
   ...
 }: let
   defaultPort = 5000;
+  media = import ./_media.nix;
 in {
   den.aspects.services.kavita = {
-    includes = [den.aspects.services.arr];
+    includes = [den.aspects.services.media];
 
     # Own OIDC.
     netbird-service = {host, ...}: {
@@ -73,7 +74,6 @@ in {
       inherit (lib.modules) mkIf;
 
       cfg = config.cosmos.services.kavita;
-      arr = config.cosmos.services.arr;
 
       dataDir = config.services.kavita.dataDir;
     in {
@@ -101,7 +101,7 @@ in {
 
         libraryDir = mkOption {
           type = path;
-          default = "${arr.mediaDir}/library/books";
+          default = "${media.root}/library/books";
           defaultText = "a `books` directory beside the arr libraries";
           description = ''
             Where the books live.

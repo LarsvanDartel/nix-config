@@ -1,15 +1,18 @@
 # k8s.bazarr — subtitles for whatever radarr and sonarr fetched, gated by NetBird, on endeavour's k3s.
 {den, ...}: let
   edge = import ./_edge.nix;
+  media = import ../services/_media.nix;
 
   # The owner of the config dir on the host; pinned now that no NixOS module declares it.
   uid = 984;
-  mediaGid = 987;
-  stateDir = "/persist/var/lib/arr/bazarr";
+  stateDir = "${media.arrStateDir}/bazarr";
   port = 6767;
 in {
   den.aspects.k8s.bazarr = {
-    includes = [den.aspects.services.k3s];
+    includes = [
+      den.aspects.services.k3s
+      den.aspects.services.media
+    ];
 
     # Gated: the *arrs have API keys only, no login; this identity gate is their only auth.
     netbird-service = {host, ...}: {
@@ -26,7 +29,7 @@ in {
 
         env = {
           PUID = toString uid;
-          PGID = toString mediaGid;
+          PGID = toString media.gid;
           TZ = "Europe/Amsterdam";
         };
 
@@ -36,7 +39,7 @@ in {
             mountPath = "/config";
           };
           # Its radarr/sonarr path mappings and subtitle writes use the host's absolute paths.
-          media.path = "/tank/media";
+          media.path = media.root;
         };
       };
 

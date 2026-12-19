@@ -4,20 +4,24 @@
   live = stage == "live";
 
   edge = import ./_edge.nix;
+  media = import ../services/_media.nix;
 
   # The owner of the data dir on the host (user lingarr, group media); pinned now that no NixOS module declares it.
   uid = 947;
-  gid = 987;
+  inherit (media) gid;
   port = 9876;
   stateDir =
     if live
-    then "/persist/var/lib/arr/lingarr"
+    then "${media.arrStateDir}/lingarr"
     else "/tank/k8s-test/lingarr/data";
   # The image's VOLUME; the database and keys live below it.
   configDir = "/app/config";
 in {
   den.aspects.k8s.lingarr = {
-    includes = [den.aspects.services.k3s];
+    includes = [
+      den.aspects.services.k3s
+      den.aspects.services.media
+    ];
 
     # Gated: lingarr has no login of its own.
     netbird-service = {host, ...}: {

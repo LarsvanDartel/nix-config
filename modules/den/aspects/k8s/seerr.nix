@@ -1,16 +1,20 @@
 # k8s.seerr — media request front-end for users other than the admin, on endeavour's k3s.
 {den, ...}: let
   edge = import ./_edge.nix;
+  media = import ../services/_media.nix;
 
   # Not upstream's 5055: traccar's osmand protocol holds that.
   port = 4055;
 
   # The owner of the data on the host; pinned now that no NixOS module declares it.
   uid = 971;
-  stateDir = "/persist/var/lib/arr/seerr";
+  stateDir = "${media.arrStateDir}/seerr";
 in {
   den.aspects.k8s.seerr = {
-    includes = [den.aspects.services.k3s];
+    includes = [
+      den.aspects.services.k3s
+      den.aspects.services.media
+    ];
 
     netbird-service = {host, ...}: {
       seerr = {

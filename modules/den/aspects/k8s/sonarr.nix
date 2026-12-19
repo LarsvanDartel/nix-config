@@ -1,14 +1,17 @@
 # k8s.sonarr — TV library manager, gated by NetBird, on endeavour's k3s.
 {den, ...}: let
   edge = import ./_edge.nix;
+  media = import ../services/_media.nix;
 
   # The owner of the state dir on the host; the image's init drops to these.
   uid = 274;
-  mediaGid = 987;
   port = 8989;
 in {
   den.aspects.k8s.sonarr = {
-    includes = [den.aspects.services.k3s];
+    includes = [
+      den.aspects.services.k3s
+      den.aspects.services.media
+    ];
 
     # Gated: the *arrs have API keys only, no login; this identity gate is their only auth.
     netbird-service = {host, ...}: {
@@ -26,22 +29,22 @@ in {
           image = "lscr.io/linuxserver/sonarr:develop-5.0.0.2997-ls211";
           inherit port;
           hostnames = ["sonarr.lvdar.nl"];
-          supplementalGroups = [mediaGid];
+          supplementalGroups = [media.gid];
           envFrom = ["sonarr"];
 
           env = {
             PUID = toString uid;
-            PGID = toString mediaGid;
+            PGID = toString media.gid;
             TZ = "Europe/Amsterdam";
           };
 
           volumes = {
-            config.path = "/persist/var/lib/arr/sonarr";
+            config.path = "${media.arrStateDir}/sonarr";
             config.mountPath = "/config";
             # Same path as on the host: sonarr and the download clients store absolute paths.
-            media.path = "/tank/media";
+            media.path = media.root;
             # Its own dataset (fast/usenet): idmapped mounts do not carry submounts.
-            usenet.path = "/tank/media/usenet";
+            usenet.path = "${media.root}/usenet";
           };
         };
 

@@ -6,11 +6,11 @@
 }: let
   edge = import ./_edge.nix;
   static = import ./_nixidy/static-volume.nix;
+  media = import ../services/_media.nix;
 
   # The owners of the data on the host; pinned now that no NixOS module declares them.
   sabnzbdUid = 986;
   transmissionUid = 70;
-  mediaGid = 987;
 
   ports = {
     sabnzbd = 6336;
@@ -47,13 +47,16 @@
   };
 
   # The NixOS service's HOME was the state dir, so transmission's settings sit in the XDG path below it.
-  transmissionConfig = static.mk "transmission" "config" "/persist/var/lib/arr/transmission/.config/transmission-daemon";
-  torrents = static.mk "transmission" "torrents" "/tank/media/torrents";
+  transmissionConfig = static.mk "transmission" "config" "${media.arrStateDir}/transmission/.config/transmission-daemon";
+  torrents = static.mk "transmission" "torrents" "${media.root}/torrents";
 
   value = v: {value = v;};
 in {
   den.aspects.k8s.downloads = {
-    includes = [den.aspects.services.k3s];
+    includes = [
+      den.aspects.services.k3s
+      den.aspects.services.media
+    ];
 
     # Gated: the web UI's login is its only auth, and the *arrs reach it in-cluster.
     netbird-service = {host, ...}: {
@@ -76,15 +79,15 @@ in {
             hostUsers = true;
             env = {
               PUID = toString sabnzbdUid;
-              PGID = toString mediaGid;
+              PGID = toString media.gid;
             };
             volumes = {
               config = {
-                path = "/persist/var/lib/arr/sabnzbd";
+                path = "${media.arrStateDir}/sabnzbd";
                 mountPath = "/config";
               };
               # The arrs' categories store absolute paths, so the mount point is the host path.
-              usenet.path = "/tank/media/usenet";
+              usenet.path = "${media.root}/usenet";
             };
           };
 
@@ -178,14 +181,14 @@ in {
                   image = "lscr.io/linuxserver/transmission:4.1.5-r0-ls376";
                   env = {
                     PUID = value (toString transmissionUid);
-                    PGID = value (toString mediaGid);
+                    PGID = value (toString media.gid);
                     WHITELIST = value "127.0.0.1,10.42.*";
                     # transmission 4 refuses a Host it does not list: the route's and the *arrs' Service names.
                     HOST_WHITELIST = value "transmission.lvdar.nl,transmission,transmission.downloads,transmission.downloads.svc,transmission.downloads.svc.cluster.local";
                   };
                   volumeMounts = {
                     "/config".name = "transmission-config";
-                    "/tank/media/torrents".name = "torrents";
+                    "${media.root}/torrents".name = "torrents";
                   };
                 };
 

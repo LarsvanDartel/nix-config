@@ -2,7 +2,7 @@
 {den, ...}: {
   den.aspects.services.transcode = {
     includes = with den.aspects.services; [
-      arr
+      media
       k3s
     ];
 
@@ -16,7 +16,7 @@
       inherit (lib.types) listOf str path ints float;
 
       cfg = config.cosmos.services.transcode;
-      arr = config.cosmos.services.arr;
+      media = import ./_media.nix;
 
       user = "transcode";
       stateDir = "/var/lib/transcode";
@@ -31,19 +31,19 @@
           name = "radarr";
           kind = "movie";
           url = "http://${config.cosmos.k8s.nodeAddress}:7878";
-          library = "${arr.mediaDir}/library/movies";
+          library = "${media.root}/library/movies";
         }
         {
           name = "sonarr";
           kind = "series";
           url = "http://${config.cosmos.k8s.nodeAddress}:8989";
-          library = "${arr.mediaDir}/library/shows";
+          library = "${media.root}/library/shows";
         }
         {
           name = "sonarr";
           kind = "series";
           url = "http://${config.cosmos.k8s.nodeAddress}:8989";
-          library = "${arr.mediaDir}/library/anime";
+          library = "${media.root}/library/anime";
         }
       ];
 
@@ -121,9 +121,9 @@
         libraries = mkOption {
           type = listOf path;
           default = [
-            "${arr.mediaDir}/library/movies"
-            "${arr.mediaDir}/library/shows"
-            "${arr.mediaDir}/library/anime"
+            "${media.root}/library/movies"
+            "${media.root}/library/shows"
+            "${media.root}/library/anime"
           ];
           defaultText = "the radarr and sonarr libraries";
           description = "Directory trees to walk.";

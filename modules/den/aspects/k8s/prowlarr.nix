@@ -1,16 +1,16 @@
 # k8s.prowlarr — indexer manager feeding the other *arrs their searches, gated by NetBird, on endeavour's k3s.
 {den, ...}: let
   edge = import ./_edge.nix;
+  media = import ../services/_media.nix;
 
   # The owner of the state dir on the host; pinned now that no NixOS module declares it. The image's init drops to these.
   uid = 987;
-  mediaGid = 987;
   port = 9696;
 in {
   den.aspects.k8s.prowlarr = {
     includes = [
       den.aspects.services.k3s
-      den.aspects.services.arr
+      den.aspects.services.media
     ];
 
     # Gated: the *arrs have API keys only, no login; this identity gate is their only auth.
@@ -35,13 +35,13 @@ in {
 
           env = {
             PUID = toString uid;
-            PGID = toString mediaGid;
+            PGID = toString media.gid;
             TZ = "Europe/Amsterdam";
             PROWLARR__LOG__ANALYTICSENABLED = "false";
           };
 
           volumes.config = {
-            path = "/persist/var/lib/arr/prowlarr";
+            path = "${media.arrStateDir}/prowlarr";
             mountPath = "/config";
           };
         };

@@ -4,25 +4,25 @@
   live = stage == "live";
 
   edge = import ./_edge.nix;
+  media = import ../services/_media.nix;
   domain =
     if live
     then "paperless.lvdar.nl"
     else edge.testDomain "paperless";
 
-  # The owner of the data on the host and the media group; pinned once the NixOS service is gone.
+  # The owner of the data on the host; pinned once the NixOS service is gone.
   uid = 315;
-  mediaGid = 987;
   port = 8000;
 
   testDir = "/tank/k8s-test/paperless";
   # Paperless refuses a read-only media root (its start-up check writes a test file), so test runs on a copy.
   mediaDir =
     if live
-    then "/tank/media/library/documents"
+    then "${media.root}/library/documents"
     else "${testDir}/media";
   consumeDir =
     if live
-    then "/tank/media/library/documents-inbox"
+    then "${media.root}/library/documents-inbox"
     else "${testDir}/consume";
 
   valkeyLabels."app.kubernetes.io/name" = "valkey";
@@ -31,7 +31,10 @@
   };
 in {
   den.aspects.k8s.paperless = {
-    includes = [den.aspects.services.k3s];
+    includes = [
+      den.aspects.services.k3s
+      den.aspects.services.media
+    ];
 
     # Own OIDC.
     netbird-service = {host, ...}: {
@@ -78,7 +81,7 @@ in {
             hostnames = [domain];
             # The newest major paperless's Django supports; the host's dump is 16.
             postgres.imageName = "ghcr.io/cloudnative-pg/postgresql:17.12-system-trixie";
-            supplementalGroups = [mediaGid];
+            supplementalGroups = [media.gid];
             envFrom = ["paperless"];
             # The image's own directories, so nothing below depends on the stage's host paths.
             volumes = {
@@ -107,7 +110,7 @@ in {
               # Root start, because PAPERLESS_OCR_LANGUAGES installs tesseract's Dutch data with apt at
               # every boot, which a non-root start can't do; the image drops to this uid/gid for the app.
               USERMAP_UID = toString uid;
-              USERMAP_GID = toString mediaGid;
+              USERMAP_GID = toString media.gid;
               PAPERLESS_ADMIN_USER = "admin";
 
               # Envoy is the one trusted hop.
@@ -206,8 +209,8 @@ in {
 
       # The image creates its directories as the mapped user; the NixOS service's rules are gone.
       systemd.tmpfiles.rules = lib.mkIf live [
-        "d ${mediaDir} 0775 ${toString uid} ${toString mediaGid} -"
-        "d ${consumeDir} 0775 ${toString uid} ${toString mediaGid} -"
+        "d ${mediaDir} 0775 ${toString uid} ${toString media.gid} -"
+        "d ${consumeDir} 0775 ${toString uid} ${toString media.gid} -"
       ];
     };
   };
