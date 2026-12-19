@@ -1,0 +1,12 @@
+diff --git a/modules/k9s/hm.nix b/modules/k9s/hm.nix
+index 50f157d..a67055a 100644
+--- a/modules/k9s/hm.nix
++++ b/modules/k9s/hm.nix
+@@ -2,7 +2,6 @@
+ mkTarget {
+   config = { colors }: {
+     programs.k9s = {
+-      settings.ui.skin = "stylix";
+       skins.stylix.k9s = with colors.withHashtag; {
+         body = {
+           fgColor = base05;

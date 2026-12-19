@@ -128,6 +128,15 @@ The rendered manifests contain the tag, so every `write-tack` that moves an inpu
 - **Argo UI**: `https://argocd.lvdar.nl`, logging in with kanidm (public client `argocd`, PKCE). Members of the kanidm group `argocd-admins` get Argo's `role:admin` through the `argocd_roles` claim; nobody else gets a token. The local `admin` account is off: with kanidm down, use `k3s kubectl` as root on endeavour (`ssh -p 2222 root@endeavour.nb.lvdar.nl`). Argo itself is installed by k3s (`services/k3s.nix`), its HTTPRoute by the nixidy application `argocd`.
 - **kubectl**: on voyager, `kubectl` (home.kubectl) logs in through kanidm with kubelogin: the first call opens the browser (public client `kubernetes`, PKCE, `localhost:8000`). Members of the kanidm group `kubernetes-admins` are `cluster-admin` through the `kubernetes_groups` claim and a ClusterRoleBinding on `oidc:cluster-admin`; the API server is `endeavour.nb.lvdar.nl:6443` over the mesh. The dev shell has `kubectl`, `kubelogin-oidc`, `k9s`, `stern`, `helm`, `argocd`, `kubectl-cnpg` and `kubeconform`. The cluster CA is committed (`home/cli/_kube/endeavour-ca.crt`): after a restore from backup k3s gets a new one, so refetch `/var/lib/rancher/k3s/server/tls/server-ca.crt`. Break-glass with kanidm down: `k3s kubectl …` as root on endeavour (`ssh -p 2222 root@endeavour.nb.lvdar.nl`). If k3s ever fails to start because the OIDC issuer is unreachable, drop the `oidc-*` flags from `services/k3s.nix` and use the admin kubeconfig (`/etc/rancher/k3s/k3s.yaml`, with `server` set to `https://endeavour.nb.lvdar.nl:6443`).
 - **Debugging a route**: `curl -I https://<domain>` (DNS → edge TLS → netbird-proxy → Envoy); on endeavour `curl -sI -H 'Host: <domain>' http://100.68.151.172:8120/` skips gaia; then `k3s kubectl -n X get pods,events,httproute`. An unknown Host answers 404 from Envoy.
+- **k9s**: on voyager, `home.k9s` sets the stylix skin, which follows the light/dark mode at the next launch, and these plugins:
+
+  | View | Key | Action |
+  |---|---|---|
+  | pods | `Ctrl-Y` | stern on the filter, or on the selected pod |
+  | containers | `Shift-D` | netshoot ephemeral debug container |
+  | applications | `Shift-D` / `Shift-G` | Argo drift / conditions and last sync |
+  | applications | `Shift-R` / `Shift-Z` | Argo refresh / sync |
+  | `:pg` (CNPG clusters) | `i` / `l` / `p` / `Shift-R` | status / logs / psql / rolling restart |
 - **Logs and metrics**: Loki `{job="kubernetes", namespace="X"}`; cluster metrics are in the host's Prometheus with the usual labels.
 - **Alerts** (Prometheus group `kubernetes`): `KubePodNotReady`, `KubeContainerRestarting`, `ArgoAppOutOfSync`, `ArgoAppUnhealthy`, `KubeMetricsAbsent`. A reboot's crash burst while the CNPG databases start does not alert (restarts must continue for 15 minutes), nor do the pods the kubelet killed at shutdown; those stay listed as `Failed`/`Completed` until deleted.
 - **Database dumps**: each CNPG app's `<app>-db-dump` CronJob writes `/persist/var/backup/cnpg/<app>.dump` at 01:30, which restic backs up.

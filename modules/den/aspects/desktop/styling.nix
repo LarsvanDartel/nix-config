@@ -44,7 +44,11 @@ in {
   tack.inputs.stylix = {
     url = "github:nix-community/stylix";
     group = "desktop";
-    patches = ["patches/stylix/river-classic.patch"];
+    patches = [
+      "patches/stylix/river-classic.patch"
+      # Its k9s target writes a top-level `ui.skin`, which fails k9s's config schema.
+      "patches/stylix/k9s-skin-setting.patch"
+    ];
   };
 
   # Plain data, not read from the home user's stylix (a home→nixos cross-eval).

@@ -155,7 +155,7 @@ url = "github:mic92/sops-nix"
 
 [inputs.stylix]
 group = "desktop"
-patches = ["patches/stylix/river-classic.patch"]
+patches = ["patches/stylix/river-classic.patch", "patches/stylix/k9s-skin-setting.patch"]
 url = "github:nix-community/stylix"
 
 [inputs.tack]

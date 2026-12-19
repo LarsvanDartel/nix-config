@@ -401,17 +401,22 @@
     "lastModified": 1796772142,
     "public": true,
     "patched": {
-      "path": "/nix/store/kzvjvs8qmdwadsdz2j23p3c333cca9il-source",
-      "narHash": "sha256-rcJp6Yhe3SCh9WOdwt4dnRcmHDQkU5wHwN897+bxARs=",
+      "path": "/nix/store/6qxifkdx1fs1y136rlyndbr9zlh64x6l-source",
+      "narHash": "sha256-PjDJBWoK5et+b0LcnPn9v6q9qZX7GJU9qb+EKhXsbWY=",
       "lastModified": 1796772142,
       "patches": [
         {
           "source": "patches/stylix/river-classic.patch",
           "file": "patches/stylix/river-classic.patch",
           "sha256": "8e79c33d85963b75a4fde4606a2d8cd48c7c735e24e0782786f9deab4365d030"
+        },
+        {
+          "source": "patches/stylix/k9s-skin-setting.patch",
+          "file": "patches/stylix/k9s-skin-setting.patch",
+          "sha256": "f9a7c6d9d0718053391f5d936a4dd9b4ab7dfb32f99c680fb8db4055c523eb0e"
         }
       ],
-      "diff": "3679f4abea39f9aa0f5b8c9c6eefc9617aa1b3cf83c1c51911d787351568c854"
+      "diff": "5afae9db9f85b1338d0c68429942be81e797434af1fe59b277140a2ed31c611e"
     }
   },
   "tack": {

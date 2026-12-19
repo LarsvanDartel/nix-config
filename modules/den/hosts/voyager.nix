@@ -47,6 +47,7 @@
         home.tino
         home.kanidm
         home.kubectl
+        home.k9s
         home.mcrl2
         home.claude
         home.oh-my-pi

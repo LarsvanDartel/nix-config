@@ -1,3 +1,14 @@
+diff --git a/modules/k9s/hm.nix b/modules/k9s/hm.nix
+--- a/modules/k9s/hm.nix
++++ b/modules/k9s/hm.nix
+@@ -2,7 +2,6 @@
+ mkTarget {
+   config = { colors }: {
+     programs.k9s = {
+-      settings.ui.skin = "stylix";
+       skins.stylix.k9s = with colors.withHashtag; {
+         body = {
+           fgColor = base05;
 diff --git a/modules/river/hm.nix b/modules/river/hm.nix
 --- a/modules/river/hm.nix
 +++ b/modules/river/hm.nix
