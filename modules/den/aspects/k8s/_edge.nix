@@ -1,6 +1,8 @@
-# _edge — the k3s gateway's NodePort and the netbird-service/kanidm-provision shapes of k8s apps.
+# _edge — the k3s gateway's NodePort, the netbird-service/kanidm-provision shapes of k8s apps and the oauth2-proxy sidecar image.
 rec {
   gatewayPort = 8120;
+
+  oauth2ProxyImage = "quay.io/oauth2-proxy/oauth2-proxy:v7.12.0";
 
   parentRef = {
     name = "edge";

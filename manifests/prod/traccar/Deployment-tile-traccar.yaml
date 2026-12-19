@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tile-traccar
+  namespace: traccar
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tile-traccar
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tile-traccar
+    spec:
+      containers:
+        - env:
+            - name: CLIENT_UUID_FILE
+              value: /var/lib/tile-traccar/client-uuid
+            - name: DISCOVERY_INTERVAL
+              value: "900"
+            - name: IGNORED_TILES
+              value: '["p!fb79d495c0cb30211d73a246a5cc3c13"]'
+            - name: MAX_AGE
+              value: "3600"
+            - name: POLL_INTERVAL
+              value: "20"
+            - name: TILE_EMAIL
+              value: tile@lvdar.nl
+            - name: TILE_PASSWORD_FILE
+              value: /run/secrets/tile/password
+            - name: TRACCAR_ENDPOINT
+              value: http://traccar-decoders.traccar.svc:5055
+          image: registry.k3s.internal:5500/tile-traccar:x1145gfz07vx2sdyhfkbp0ijyzw84chj
+          name: tile-traccar
+          volumeMounts:
+            - mountPath: /run/secrets/tile
+              name: tile
+              readOnly: true
+            - mountPath: /var/lib/tile-traccar
+              name: state
+      enableServiceLinks: false
+      hostUsers: false
+      securityContext:
+        runAsGroup: 968
+        runAsUser: 968
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: state
+          persistentVolumeClaim:
+            claimName: tile-traccar-state-ede910f8
+        - name: tile
+          secret:
+            secretName: tile

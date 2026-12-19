@@ -44,7 +44,6 @@ Rejected after checking:
 - **ZIMs as image volumes**: stored twice.
 - **Renovate**: no knot support.
 - **Moving firefly**: the importer patch and a remote-user guard bug.
-- **Moving traccar**: H2 must be stopped for backups, and there is no H2→Postgres migration.
 
 ## Envoy Gateway
 
@@ -104,13 +103,11 @@ What remains, and why nothing replaces it yet:
 |`_transcode.py`|622|in-place AV1 on the host GPU with arr unmonitor and free-space guards; Tdarr is closed-source freemium and only refreshes the arr apps|—|
 |`_holiday-calendar.py`, `_birthday-calendar.py`|535|Stalwart has no ICS subscriptions or birthday calendar (requested on its forum); vdirsyncer cannot merge feeds or derive carnival|Stalwart ships ICS subscriptions|
 |`services/_stalwart/`|~1040|vendored nixpkgs PR #552103, still open; guarded by `lib.warnIf`|the PR merges|
-|`traccar.nix` hand-rolled unit|~150 of 290|nixpkgs' `services.traccar` uses `DynamicUser`, which breaks under impermanence (EBUSY, as `services.site` notes)|nixpkgs drops `DynamicUser`|
-|`tile-traccar` inline Python|~155|the only other bridge (JaxProjex/tileTraccar) lacks the stable client UUID and dedup|—|
 |`deploy-drift`|98|push deploys; comin would mean pull mode|—|
 |`install-host.sh`, `fleet-dns`, `coding-agents` wrapper|—|bespoke, and outside this migration|—|
 
 ## Stayed on NixOS
 
-An app stays on NixOS when its upstream image or chart cannot express something it relies on; no patches, overlays or glue scripts make it fit. Planned to stay from the start: kanidm, firefly, traccar and everything host-bound ([Kubernetes](../kubernetes.md#what-stays-on-nixos)). Apps that were meant to move and stayed are listed here with the reason.
+An app stays on NixOS when its upstream image or chart cannot express something it relies on; no patches, overlays or glue scripts make it fit. Planned to stay from the start: kanidm, firefly and everything host-bound ([Kubernetes](../kubernetes.md#what-stays-on-nixos)). Apps that were meant to move and stayed are listed here with the reason.
 
 - **kavita**: its proxy trust cannot be expressed. Kavita reads only `config/appsettings.json` (it clears every other configuration source, environment included), and its forwarded-headers trust is `KnownProxies` there, exact IP addresses with no CIDR. Envoy's pod address changes, so `X-Forwarded-Proto` would be ignored and the OIDC redirect would go out as `http://`, which kanidm rejects. Fixing it means writing `appsettings.json` from an init container or pinning a pod address, both workarounds.

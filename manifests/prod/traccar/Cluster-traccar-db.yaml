@@ -1,0 +1,17 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: traccar-db
+  namespace: traccar
+spec:
+  bootstrap:
+    initdb:
+      database: traccar
+      owner: traccar
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie
+  instances: 1
+  monitoring:
+    enablePodMonitor: true
+  storage:
+    size: 20Gi
+    storageClass: local-path

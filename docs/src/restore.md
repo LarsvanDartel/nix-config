@@ -92,7 +92,7 @@ rerolled, not the other way round.
 restic restore latest --target /mnt/restore
 ```
 
-Then place the rest: `/persist/var/lib/{kanidm,traccar,arr,grafana,pds,
+Then place the rest: `/persist/var/lib/{kanidm,arr,grafana,pds,
 librechat,typstnique,taskchampion-sync-server,nixos,suwayomi-server}`,
 `/persist/var/db/mongodb`, `/persist/var/backup/vaultwarden`, `/persist/home`,
 `/var/backup/postgresql`, `/persist/var/backup/cnpg`, and the `/tank/*` trees.

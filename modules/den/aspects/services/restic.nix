@@ -68,13 +68,13 @@
 
         quiesceServices = mkOption {
           type = listOf str;
-          default = ["traccar.service"];
+          default = [];
           description = ''
             Units stopped for the duration of the run and started again after.
 
-            For embedded databases with no dump tool. traccar is an H2 store and
-            netbird management a live SQLite one; a file-level copy of either
-            while it is being written is not guaranteed to be a database, it is
+            For embedded databases with no dump tool. netbird management is a live
+            SQLite one; a file-level copy of it while it is being written is not
+            guaranteed to be a database, it is
             a database-shaped set of files that may or may not open. Postgres is
             absent from this list on purpose — it gets a real dump instead, and
             never has to stop. The knot is absent too: git is its only database.

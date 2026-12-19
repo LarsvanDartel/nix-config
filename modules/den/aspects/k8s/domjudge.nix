@@ -13,7 +13,6 @@
   domserverDigest = "sha256:ae720873114e8abe09c1d81473c0ed4a287b74f1f9fceaa9be087baaeae309f4";
   domserverImage = "domjudge/domserver:9.0.1@${domserverDigest}";
   judgehostImage = "domjudge/judgehost:9.0.1@sha256:61c7361055fcb6b83cfaba276952ad9400dc12933d3b633595ef7edb5391e9c6";
-  oauth2ProxyImage = "quay.io/oauth2-proxy/oauth2-proxy:v7.12.0";
 
   value = v: {value = v;};
   secret = key: {
@@ -317,7 +316,7 @@ in {
                 # Trusts X-Forwarded-Preferred-Username (80-nginx.sh): this is the only routed way in,
                 # and it replaces any client-sent value; --skip-auth-strip-headers covers /api/.
                 oauth2-proxy = {
-                  image = oauth2ProxyImage;
+                  image = edge.oauth2ProxyImage;
                   args = [
                     "--provider=oidc"
                     "--oidc-issuer-url=https://auth.lvdar.nl/oauth2/openid/domjudge"

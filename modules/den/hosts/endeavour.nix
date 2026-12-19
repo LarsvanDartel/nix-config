@@ -34,8 +34,7 @@ in {
       k8s.paperless
       k8s.immich
       services.firefly
-      services.traccar
-      services.tile-traccar
+      k8s.traccar
       services.netbird.proxy-target
       # The knot is here: exports main's head for the behind-main alert.
       services.deploy-drift
@@ -181,7 +180,6 @@ in {
       # The postgres dump dir is absent on purpose: restic appends it itself.
       cosmos.services.restic.paths = [
         "/persist/var/lib/kanidm"
-        "/persist/var/lib/traccar"
         "/persist/var/lib/arr"
         "/persist/var/lib/grafana"
         # Holds the PLC rotation key that proves control of the DID.
@@ -220,7 +218,7 @@ in {
 
       cosmos.services.netbird.client = {
         # Fixed port so unbound can forward the mesh domain to the agent
-        # (else mesh names resolve to the edge). Not 5053: traccar owns it.
+        # (else mesh names resolve to the edge).
         dnsResolverAddress = "127.0.0.1:15353";
 
         # Advertises 192.168.2.0/24 to roaming peers; enables IP forwarding.
@@ -294,19 +292,6 @@ in {
           maxPerRun = 24;
           parallel = 2;
           device = config.cosmos.hardware.arcRenderNode;
-        };
-
-        traccar = {
-          protocols = ["osmand" "gt06"];
-          openFirewall = false;
-        };
-
-        # Each tag needs a Traccar device whose identifier is the tag's UUID
-        # (the feeder logs it).
-        tile-traccar = {
-          email = "tile@lvdar.nl";
-          # The phone carrying the Tile app; Traccar gets it via OsmAnd.
-          ignoredTiles = ["p!fb79d495c0cb30211d73a246a5cc3c13"];
         };
       };
 

@@ -68,8 +68,8 @@
       # Home IP (dynamic), so a crowdsec ban can't lock the admin out of both paths.
       cosmos.services.crowdsec.whitelistIps = ["86.86.217.11"];
 
-      # endeavour, where firefly/traccar relay through gaia.nb.lvdar.nl:2525;
-      # hand-synced with services/firefly.nix and services/traccar.nix.
+      # endeavour, whose pods (firefly, traccar, vaultwarden) relay through gaia.nb.lvdar.nl:2525;
+      # hand-synced with their k8s aspects.
       cosmos.services.stalwart.relayClients = [endeavourMesh];
 
       # No LAN behind this host. endeavour keeps :53 global for its LAN.

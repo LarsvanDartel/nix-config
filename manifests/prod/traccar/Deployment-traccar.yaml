@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: traccar
+  namespace: traccar
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: traccar
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: traccar
+    spec:
+      containers:
+        - env:
+            - name: CONFIG_USE_ENVIRONMENT_VARIABLES
+              value: "true"
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: password
+                  name: traccar-db-app
+            - name: DATABASE_USER
+              valueFrom:
+                secretKeyRef:
+                  key: username
+                  name: traccar-db-app
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef:
+                  key: host
+                  name: traccar-db-app
+            - name: DB_NAME
+              valueFrom:
+                secretKeyRef:
+                  key: dbname
+                  name: traccar-db-app
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: password
+                  name: traccar-db-app
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  key: username
+                  name: traccar-db-app
+            - name: TZ
+              value: Europe/Amsterdam
+          envFrom:
+            - secretRef:
+                name: traccar
+          image: registry.k3s.internal:5500/traccar:ffd52kidr6x3f05jghk3xgqzghi6zllc
+          name: traccar
+          ports:
+            - containerPort: 5023
+              name: gt06
+            - containerPort: 8082
+              name: http
+            - containerPort: 5055
+              name: osmand
+          volumeMounts:
+            - mountPath: /nix/store/vk3mbcayq6swlmpzigv14syjppmjj1a0-traccar-6.18.0/override
+              name: override
+      enableServiceLinks: false
+      hostUsers: false
+      securityContext:
+        runAsGroup: 65534
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - emptyDir: {}
+          name: override
