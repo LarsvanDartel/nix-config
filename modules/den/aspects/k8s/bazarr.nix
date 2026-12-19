@@ -3,7 +3,7 @@
   edge = import ./_edge.nix;
   media = import ../services/_media.nix;
 
-  # The owner of the config dir on the host; pinned now that no NixOS module declares it.
+  # The owner of the config dir on the host; pinned and declared so NixOS never reallocates it.
   uid = 984;
   stateDir = "${media.arrStateDir}/bazarr";
   port = 6767;

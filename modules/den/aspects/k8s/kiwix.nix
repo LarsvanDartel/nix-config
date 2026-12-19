@@ -5,7 +5,7 @@
 
   port = 8080;
 
-  # The owner of /tank/kiwix on the host; pinned now that no NixOS module declares it.
+  # The owner of /tank/kiwix on the host; pinned and declared so NixOS never reallocates it.
   uid = 940;
   gid = 940;
   dataDir = "/tank/kiwix";

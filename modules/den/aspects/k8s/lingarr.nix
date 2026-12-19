@@ -6,7 +6,7 @@
   edge = import ./_edge.nix;
   media = import ../services/_media.nix;
 
-  # The owner of the data dir on the host (user lingarr, group media); pinned now that no NixOS module declares it.
+  # The owner of the data dir on the host (user lingarr, group media); pinned and declared so NixOS never reallocates it.
   uid = 947;
   inherit (media) gid;
   port = 9876;
@@ -89,6 +89,12 @@ in {
             RADARR_URL = "http://radarr.radarr.svc";
           };
         };
+      };
+
+      users.users.lingarr = {
+        isSystemUser = true;
+        inherit uid;
+        group = "media";
       };
     };
   };
