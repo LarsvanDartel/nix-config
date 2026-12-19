@@ -1,0 +1,39 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: firefly-db-dump
+  namespace: firefly
+spec:
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - command:
+                - sh
+                - -c
+                - pg_dump -Fc "$uri" > /backup/firefly.dump.tmp && mv /backup/firefly.dump.tmp /backup/firefly.dump
+              env:
+                - name: uri
+                  valueFrom:
+                    secretKeyRef:
+                      key: uri
+                      name: firefly-db-app
+              image: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie
+              name: dump
+              volumeMounts:
+                - mountPath: /backup
+                  name: backup
+          hostUsers: false
+          restartPolicy: OnFailure
+          securityContext:
+            runAsGroup: 0
+            runAsUser: 0
+            seccompProfile:
+              type: RuntimeDefault
+          volumes:
+            - name: backup
+              persistentVolumeClaim:
+                claimName: firefly-db-dump-54905d5d
+  schedule: 30 1 * * *

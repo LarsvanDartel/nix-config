@@ -1,0 +1,79 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: firefly-cron
+  namespace: firefly
+spec:
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - command:
+                - php
+                - /var/www/html/artisan
+                - firefly-iii:cron
+              env:
+                - name: APP_ENV
+                  value: production
+                - name: APP_URL
+                  value: https://firefly.lvdar.nl
+                - name: AUTHENTICATION_GUARD
+                  value: remote_user_guard
+                - name: AUTHENTICATION_GUARD_HEADER
+                  value: HTTP_X_FORWARDED_USER
+                - name: DB_CONNECTION
+                  value: pgsql
+                - name: DB_DATABASE
+                  valueFrom:
+                    secretKeyRef:
+                      key: dbname
+                      name: firefly-db-app
+                - name: DB_HOST
+                  valueFrom:
+                    secretKeyRef:
+                      key: host
+                      name: firefly-db-app
+                - name: DB_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      key: password
+                      name: firefly-db-app
+                - name: DB_PORT
+                  value: "5432"
+                - name: DB_USERNAME
+                  valueFrom:
+                    secretKeyRef:
+                      key: username
+                      name: firefly-db-app
+                - name: LOG_CHANNEL
+                  value: stdout
+                - name: MAIL_FROM
+                  value: firefly@lvdar.nl
+                - name: MAIL_HOST
+                  value: gaia.nb.lvdar.nl
+                - name: MAIL_MAILER
+                  value: smtp
+                - name: MAIL_PORT
+                  value: "2525"
+                - name: SITE_OWNER
+                  value: lars@lvdar.nl
+                - name: TRUSTED_PROXIES
+                  value: '**'
+                - name: TZ
+                  value: Europe/Amsterdam
+              envFrom:
+                - secretRef:
+                    name: firefly
+              image: fireflyiii/core:version-6.7.22
+              name: cron
+          enableServiceLinks: false
+          hostUsers: false
+          restartPolicy: OnFailure
+          securityContext:
+            runAsGroup: 33
+            runAsUser: 33
+            seccompProfile:
+              type: RuntimeDefault
+  schedule: 0 3 * * *

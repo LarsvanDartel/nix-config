@@ -446,7 +446,7 @@ in {
       (timeseries {
         title = "Lines read, by source";
         unit = "short";
-        description = "endeavour's nginx line is the remote agent; it carries only firefly, so flat at zero is normal when firefly is idle.";
+        description = "endeavour's nginx line is the remote agent; it carries only the firefly importer, so flat at zero is normal when it is idle.";
         queries = [
           (q "sum by (instance, source) (rate(cs_filesource_hits_total[5m]))" "{{instance}} {{source}}")
           (q "sum by (instance, source) (rate(cs_journalctlsource_hits_total[5m]))" "{{instance}} {{source}}")

@@ -1,0 +1,23 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: firefly
+  namespace: firefly
+spec:
+  hostnames:
+    - firefly.lvdar.nl
+  parentRefs:
+    - name: edge
+      namespace: envoy-gateway-system
+  rules:
+    - backendRefs:
+        - name: firefly-web
+          port: 80
+      filters:
+        - requestHeaderModifier:
+            set:
+              - name: X-Forwarded-Proto
+                value: https
+          type: RequestHeaderModifier
+      timeouts:
+        request: 300s

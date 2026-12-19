@@ -1,0 +1,23 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: firefly-logout
+  namespace: firefly
+spec:
+  hostnames:
+    - firefly.lvdar.nl
+  parentRefs:
+    - name: edge
+      namespace: envoy-gateway-system
+  rules:
+    - filters:
+        - requestRedirect:
+            path:
+              replaceFullPath: /oauth2/sign_out
+              type: ReplaceFullPath
+            statusCode: 302
+          type: RequestRedirect
+      matches:
+        - path:
+            type: Exact
+            value: /logout

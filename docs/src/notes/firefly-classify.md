@@ -1,6 +1,6 @@
 # firefly-classify
 
-Source: `modules/den/aspects/services/_firefly-classify.py`, wired up in `services/firefly.nix`.
+Source: `modules/den/aspects/services/_firefly-classify.py`, wired up in `k8s/firefly.nix`.
 
 ## Flow
 
@@ -8,7 +8,7 @@ Source: `modules/den/aspects/services/_firefly-classify.py`, wired up in `servic
 
 1. **Firefly rules** come first, during the import: the importer's `config.json` has `"rules": true`. Rules are optional; there are none yet.
 2. **Counterparty history** (withdrawals only): when three or more earlier transactions with the same expense account all have the same category, that category is reused. A person sending you money is no hint, since one month it is allowance and the next a repayment. Accounts are keyed by the bank's counterparty name; see [Counterparties](#counterparties).
-3. **LLM**: the rest goes to OpenRouter (`cosmos.services.firefly.classifyModel`, Claude Haiku by default) in batches of 40. Routing allows only zero-data-retention endpoints, and structured output limits each answer to one of the existing Firefly categories or `UNSURE`. Every request carries up to 80 already-categorized transactions as examples, one per counterparty, preferring categories set by hand. `PROMPT` describes each category, so renaming or adding one means editing it.
+3. **LLM**: the rest goes to OpenRouter (`classifyModel` in `k8s/firefly.nix`, Claude Haiku by default) in batches of 40. Routing allows only zero-data-retention endpoints, and structured output limits each answer to one of the existing Firefly categories or `UNSURE`. Every request carries up to 80 already-categorized transactions as examples, one per counterparty, preferring categories set by hand. `PROMPT` describes each category, so renaming or adding one means editing it.
 4. **Reimbursements**: every pending deposit except salary is matched against withdrawals.
    - A Rabobank payment request for several transactions ("2 transacties") is matched by exact sum: the set of that many withdrawals from the 60 days before it that add up to the cent. When several sets fit, the one whose oldest expense is newest wins; a tie there matches nothing.
    - Any other deposit is shown to the LLM along with up to 40 categorized withdrawals from the 120 days before it (to 3 days after) that are at least its amount. The LLM picks at most one.

@@ -143,8 +143,8 @@ The rendered manifests contain the tag, so every `write-tack` that moves an inpu
 
 ## What stays on NixOS
 
-- **Identity and bootstrap**: kanidm and kanidm-login, attic, the knot and spindle (Argo's git source), prometheus, grafana, loki, the host alloy, unbound (the pods' DNS), postgresql for firefly.
-- **Coupled or host-bound**: firefly (+ importer, timers), transcode (nightly, GPU, in place on `/tank/media`), sanoid, smartd, zed, restic, ipmi.
+- **Identity and bootstrap**: kanidm and kanidm-login, attic, the knot and spindle (Argo's git source), prometheus, grafana, loki, the host alloy, unbound (the pods' DNS), postgresql for attic.
+- **Coupled or host-bound**: firefly importer (+ timers), transcode (nightly, GPU, in place on `/tank/media`), sanoid, smartd, zed, restic, ipmi.
 - **Host roles**: remote-builder, coding-agents, the remote and contest desktops, ddns, the crowdsec agent, deploy-drift, cdrom, the netbird client and proxy target, nginx, the `services.arr` base.
 
 Apps that were meant to move but stayed are listed in the [notes](notes/kubernetes.md#stayed-on-nixos).

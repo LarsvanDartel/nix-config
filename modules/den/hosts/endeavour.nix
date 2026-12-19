@@ -33,7 +33,7 @@ in {
       k8s.microbin
       k8s.paperless
       k8s.immich
-      services.firefly
+      k8s.firefly
       k8s.traccar
       services.netbird.proxy-target
       # The knot is here: exports main's head for the behind-main alert.
@@ -267,7 +267,7 @@ in {
 
       cosmos.system.impermanence.device = "/dev/disk/by-label/nixos";
 
-      # The host's postgres (firefly, attic) is enabled by several aspects; none owns its state dir.
+      # The host's postgres (attic) is enabled by several aspects; none owns its state dir.
       cosmos.system.impermanence.persist.directories = [
         {
           directory = "/var/lib/postgresql";

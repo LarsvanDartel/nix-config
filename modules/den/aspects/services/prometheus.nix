@@ -281,7 +281,7 @@ in {
                     }
                     {
                       # File sources only: sshd and kernel journals legitimately go quiet for hours,
-                      # and so does endeavour's nginx, whose only vhosts left are firefly's.
+                      # and so does endeavour's nginx, whose only vhost left is the firefly importer's.
                       alert = "CrowdsecNotReading";
                       expr = ''sum by (instance, source) (rate(cs_filesource_hits_total[2h])) == 0 unless on(instance, source) cs_filesource_hits_total{instance="endeavour", source="/var/log/nginx/access.log"}'';
                       for = "1h";

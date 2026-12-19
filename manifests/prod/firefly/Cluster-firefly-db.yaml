@@ -1,0 +1,17 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: firefly-db
+  namespace: firefly
+spec:
+  bootstrap:
+    initdb:
+      database: firefly
+      owner: firefly
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie
+  instances: 1
+  monitoring:
+    enablePodMonitor: true
+  storage:
+    size: 20Gi
+    storageClass: local-path
