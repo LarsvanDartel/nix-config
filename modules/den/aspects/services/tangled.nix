@@ -292,7 +292,10 @@ in {
           "L+ ${config.services.tangled.spindle.pipelines.microvm.imageDir}/nixos - - - - ${guestImage}"
         ];
 
-        sops.secrets."keys/spindle/key" = {};
+        sops.secrets = {
+          "keys/spindle/key" = {};
+          "keys/spindle/oidc" = {};
+        };
 
         services.tangled.spindle = {
           enable = true;
@@ -300,6 +303,12 @@ in {
           # The key behind the spindle's did:web document; the spindle never makes one.
           keyPath = config.sops.secrets."keys/spindle/key".path;
           contact.email = contactEmail;
+
+          # Issuer for workflow ID tokens; k8s.registry trusts it for CI pushes.
+          oidc = {
+            issuer = "https://${sCfg.hostname}";
+            keyPath = config.sops.secrets."keys/spindle/oidc".path;
+          };
 
           server = {
             inherit (cfg) owner;

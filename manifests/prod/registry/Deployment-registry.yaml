@@ -12,6 +12,8 @@ spec:
     type: Recreate
   template:
     metadata:
+      annotations:
+        checksum/config: 0493bf3b1c313811ac145f63aff1efcfee646a4f2f384822072275eca0a710cb
       labels:
         app.kubernetes.io/name: registry
     spec:

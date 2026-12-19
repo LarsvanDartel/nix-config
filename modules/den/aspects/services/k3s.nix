@@ -56,8 +56,8 @@ in {
       ...
     }: let
       inherit (lib.options) mkOption;
-      inherit (lib.types) attrsOf deferredModule enum package str submodule;
-      inherit (lib.attrsets) concatMapAttrs mapAttrs mapAttrs';
+      inherit (lib.types) attrsOf bool deferredModule enum package str submodule;
+      inherit (lib.attrsets) concatMapAttrs filterAttrs mapAttrs mapAttrs';
 
       cfg = config.cosmos.k8s;
       commonSecrets = "${builtins.toString inputs.nix-secrets}/hosts/common/secrets.yaml";
@@ -84,6 +84,11 @@ in {
                   type = enum ["host" "common"];
                   default = "host";
                   description = "The host's own secrets file or hosts/common, the one kanidm also reads OAuth secrets from.";
+                };
+                base64 = mkOption {
+                  type = bool;
+                  default = false;
+                  description = "The sops value is already base64: it goes under the Secret's data, not stringData, so multi-line values survive the JSON template.";
                 };
               };
             });
@@ -123,21 +128,44 @@ in {
           description = "The image host in manifests. It need not resolve: containerd's mirror points it at the registry on the node.";
         };
 
+        registry.publishers = mkOption {
+          type = attrsOf str;
+          default = {};
+          description = "Image name → DID of the knot repository whose spindle CI may push it; set by k8s.registry.";
+        };
+
         images = mkOption {
           type = attrsOf package;
           default = {};
           description = "pkgs.dockerTools.streamLayeredImage images, pushed to the registry on every activation.";
         };
 
+        ciImages = mkOption {
+          type = attrsOf str;
+          default = {};
+          description = "Images their own repository's CI pushes, by name; the value is the tag, the pinned commit.";
+        };
+
         imageRefs = mkOption {
           type = attrsOf str;
           readOnly = true;
-          default = mapAttrs (_: i: "${cfg.registry.host}/${i.imageName}:${i.imageTag}") cfg.images;
-          description = "The image reference a manifest uses for each of `images`.";
+          default =
+            mapAttrs (_: i: "${cfg.registry.host}/${i.imageName}:${i.imageTag}") cfg.images
+            // mapAttrs (name: tag: "${cfg.registry.host}/${name}:${tag}") cfg.ciImages;
+          description = "The image reference a manifest uses for each of `images` and `ciImages`.";
         };
       };
 
-      config = {
+      config = let
+        missing = lib.filter (n: !(cfg.registry.publishers ? ${n})) (lib.attrNames cfg.ciImages);
+      in {
+        assertions = [
+          {
+            assertion = missing == [];
+            message = "cosmos.k8s.ciImages without a publisher in k8s/registry.nix: ${lib.concatStringsSep ", " missing}";
+          }
+        ];
+
         services.k3s = {
           enable = true;
           role = "server";
@@ -288,11 +316,6 @@ in {
         # CoreDNS forwards to unbound on cni0; the host's resolv.conf names 127.0.0.1, unreachable from a pod.
         environment.etc."rancher/k3s/resolv.conf".text = "nameserver 10.42.0.1\n";
 
-        # k3s reads this at start; zot (k8s.registry) listens on the node's NodePort.
-        environment.etc."rancher/k3s/registries.yaml".text = builtins.toJSON {
-          mirrors.${cfg.registry.host}.endpoint = ["http://${registryAddress}"];
-        };
-
         systemd.services.k8s-registry-seed = lib.mkIf (cfg.images != {}) {
           description = "Push the config-built images to the k3s registry";
           wantedBy = ["multi-user.target"];
@@ -307,11 +330,12 @@ in {
             LoadCredential = "pusher:${config.sops.secrets."keys/registry/pusher-password".path}";
           };
           script = ''
+            # Any HTTP answer means zot is up: /v2/ is 401 without credentials, so no -f.
             for _ in $(seq 1 120); do
-              curl -fs http://${registryAddress}/v2/ >/dev/null && break
+              curl -s -o /dev/null http://${registryAddress}/v2/ && break
               sleep 5
             done
-            curl -fs http://${registryAddress}/v2/ >/dev/null || exit 1
+            curl -s -o /dev/null http://${registryAddress}/v2/ || exit 1
             REGISTRY_AUTH_FILE=$(mktemp)
             export REGISTRY_AUTH_FILE
             echo '{}' > "$REGISTRY_AUTH_FILE"
@@ -341,8 +365,6 @@ in {
         cosmos.services.restic.paths = ["/persist/var/backup/cnpg"];
 
         systemd.services.k3s = {
-          # Read only at start.
-          restartTriggers = [config.environment.etc."rancher/k3s/registries.yaml".source];
           unitConfig.RequiresMountsFor = ["/var/lib/rancher/k3s/agent" "/tank/k8s" "/tank/media"];
           # containerd loads its default pod profile with apparmor_parser from PATH, or no pod starts.
           path = lib.mkIf config.security.apparmor.enable [pkgs.apparmor-parser];
@@ -358,37 +380,56 @@ in {
                   // lib.optionalAttrs (d.file == "common") {sopsFile = commonSecrets;};
               })
               secret.data)
-            // {"keys/registry/pusher-password" = {};};
+            // {
+              "keys/registry/pusher-password" = {};
+              "keys/registry/reader-password" = {};
+            };
 
           # The Namespace lets k3s apply the Secret before Argo syncs the application.
-          templates = eachSecret (ns: name: secret: {
-            "k8s-${ns}-${name}.json" = {
-              path = "${cfg.manifestDir}/secret-${ns}-${name}.yaml";
-              # k3s re-reads a linked manifest only when the link itself changes; a restart re-checks every one.
-              restartUnits = ["k3s.service"];
-              content = builtins.toJSON {
-                apiVersion = "v1";
-                kind = "List";
-                items = [
-                  {
-                    apiVersion = "v1";
-                    kind = "Namespace";
-                    metadata.name = ns;
-                  }
-                  {
-                    apiVersion = "v1";
-                    kind = "Secret";
-                    metadata = {
-                      inherit name;
-                      namespace = ns;
-                    };
-                    inherit (secret) type;
-                    stringData = mapAttrs (k: _: config.sops.placeholder.${secretKey ns name k}) secret.data;
-                  }
-                ];
+          templates =
+            eachSecret (ns: name: secret: {
+              "k8s-${ns}-${name}.json" = {
+                path = "${cfg.manifestDir}/secret-${ns}-${name}.yaml";
+                # k3s re-reads a linked manifest only when the link itself changes; a restart re-checks every one.
+                restartUnits = ["k3s.service"];
+                content = builtins.toJSON {
+                  apiVersion = "v1";
+                  kind = "List";
+                  items = [
+                    {
+                      apiVersion = "v1";
+                      kind = "Namespace";
+                      metadata.name = ns;
+                    }
+                    {
+                      apiVersion = "v1";
+                      kind = "Secret";
+                      metadata = {
+                        inherit name;
+                        namespace = ns;
+                      };
+                      inherit (secret) type;
+                      data = mapAttrs (k: _: config.sops.placeholder.${secretKey ns name k}) (filterAttrs (_: d: d.base64) secret.data);
+                      stringData = mapAttrs (k: _: config.sops.placeholder.${secretKey ns name k}) (filterAttrs (_: d: !d.base64) secret.data);
+                    }
+                  ];
+                };
+              };
+            })
+            // {
+              # k3s reads this at start; zot (k8s.registry) listens on the node's NodePort.
+              "k3s-registries.yaml" = {
+                path = "/etc/rancher/k3s/registries.yaml";
+                restartUnits = ["k3s.service"];
+                content = builtins.toJSON {
+                  mirrors.${cfg.registry.host}.endpoint = ["http://${registryAddress}"];
+                  configs.${registryAddress}.auth = {
+                    username = "reader";
+                    password = config.sops.placeholder."keys/registry/reader-password";
+                  };
+                };
               };
             };
-          });
         };
       };
     };
