@@ -14,6 +14,7 @@ spec:
     metadata:
       annotations:
         checksum/hooks: e0ff4ad135b83508300407cab7d7903598bb120a8d59c6ad45de057250a1168b
+        checksum/transmission-init: fe716d0c9ddd60a4e9884ef3f6f51fff73fe7c23b37c1c06a93414c790f68f15
       labels:
         app.kubernetes.io/name: sabnzbd
     spec:
@@ -49,6 +50,9 @@ spec:
           volumeMounts:
             - mountPath: /config
               name: transmission-config
+            - mountPath: /custom-cont-init.d
+              name: transmission-init
+              readOnly: true
             - mountPath: /tank/media/torrents
               name: torrents
       dnsConfig:
@@ -127,6 +131,10 @@ spec:
         - name: transmission-config
           persistentVolumeClaim:
             claimName: transmission-config-4104a02c
+        - configMap:
+            defaultMode: 493
+            name: transmission-init
+          name: transmission-init
         - name: usenet
           persistentVolumeClaim:
             claimName: sabnzbd-usenet-5d1e779d

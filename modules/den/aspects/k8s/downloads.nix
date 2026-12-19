@@ -38,6 +38,14 @@
     ) >/proc/1/fd/1 2>&1 &
   '';
 
+  # The image's custom-init hook runs after its own settings.json edits, before the daemon starts.
+  # The *arrs remove a torrent once transmission stops it at this ratio.
+  seedScript = ''
+    #!/bin/bash
+    s=/config/settings.json
+    echo -E "$(jq '."ratio-limit-enabled" = true | ."ratio-limit" = 5' "$s")" >"$s"
+  '';
+
   # The Proton peer the old namespace dialled. Hand-synced with the key in keys/proton/private-key.
   vpn = {
     address = "10.2.0.2/32";
@@ -114,6 +122,7 @@ in {
               namespaces.downloads.metadata.labels."pod-security.kubernetes.io/enforce" = "privileged";
 
               configMaps.gluetun-hooks.data."transmission-port.sh" = hookScript;
+              configMaps.transmission-init.data."seed-limits.sh" = seedScript;
 
               # The Service's http port is the HTTPRoute's; this one is the clients' URL, sabnzbd.downloads.svc:6336.
               services.sabnzbd.spec.ports.sabnzbd = {
@@ -130,7 +139,10 @@ in {
               };
 
               # A changed hook does not restart the pod on its own.
-              deployments.sabnzbd.spec.template.metadata.annotations."checksum/hooks" = builtins.hashString "sha256" hookScript;
+              deployments.sabnzbd.spec.template.metadata.annotations = {
+                "checksum/hooks" = builtins.hashString "sha256" hookScript;
+                "checksum/transmission-init" = builtins.hashString "sha256" seedScript;
+              };
 
               deployments.sabnzbd.spec.template.spec = {
                 # gluetun's resolver sends the clients' lookups through the tunnel; the cluster's would leave it.
@@ -189,11 +201,20 @@ in {
                   volumeMounts = {
                     "/config".name = "transmission-config";
                     "${media.root}/torrents".name = "torrents";
+                    "/custom-cont-init.d" = {
+                      name = "transmission-init";
+                      readOnly = true;
+                    };
                   };
                 };
 
                 volumes = {
                   hooks.configMap.name = "gluetun-hooks";
+                  # The image skips scripts without the executable bit.
+                  transmission-init.configMap = {
+                    name = "transmission-init";
+                    defaultMode = 493;
+                  };
                   transmission-config.persistentVolumeClaim.claimName = transmissionConfig.claim;
                   torrents.persistentVolumeClaim.claimName = torrents.claim;
                 };

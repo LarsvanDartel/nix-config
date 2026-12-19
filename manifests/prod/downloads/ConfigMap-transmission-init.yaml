@@ -1,0 +1,10 @@
+apiVersion: v1
+data:
+  seed-limits.sh: |
+    #!/bin/bash
+    s=/config/settings.json
+    echo -E "$(jq '."ratio-limit-enabled" = true | ."ratio-limit" = 5' "$s")" >"$s"
+kind: ConfigMap
+metadata:
+  name: transmission-init
+  namespace: downloads
