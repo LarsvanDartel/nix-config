@@ -68,6 +68,12 @@ Firefly resolves a counterparty account by ID, then IBAN, then name. It also sto
 
 On 2026-12-02, 248 historical transactions were moved to their bank name. The names came from the importer's stored jobs (`storage/import-jobs/*.json`, `converted_transactions[].transactions[]`, matched on `external_id`), and the 185 automatic categories among them were cleared and redone. The PSD2 feed truncates the bank's remittance text, so a word visible in the Rabobank app can be missing from Firefly altogether.
 
+## Importer upgrades
+
+Importer 2.3.6 to 2.3.11 store an incoming transfer between own accounts the wrong way round: savings to checking becomes checking to savings (upstream #13387). `_firefly-importer-eb-transfer-direction.patch` backports the 2.3.12 fix until nixpkgs ships it.
+
+The 2026-12-10 upgrade to 2.3.10 changed Enable Banking's `external_id` from the bank's entry reference (`1373`) to `<account hash>-<entry reference>`. Identifier-based duplicate detection then missed the 30-day re-fetch window, so on 2026-12-11 every transaction from 2026-11-11 to 2026-12-10 was imported a second time. After an importer upgrade whose changelog warns about duplicates, compare Firefly's checking balance with the bank's once the first run is done.
+
 ## Token
 
 It uses the importer's Firefly personal access token (`firefly/importer-access-token`). Firefly tokens are not scoped, so a separate one would only make revoking finer-grained.

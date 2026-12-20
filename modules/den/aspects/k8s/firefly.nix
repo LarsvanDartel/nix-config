@@ -469,7 +469,14 @@ in {
         # Firefly matches on IBAN before name, so every merchant paid through one provider
         # IBAN (Adyen, Mollie, Tikkie) would land on whichever account saw that IBAN first.
         package = pkgs.firefly-iii-data-importer.overrideAttrs (old: {
-          patches = (old.patches or []) ++ [../services/_firefly-importer-counterparty-by-name.patch];
+          patches =
+            (old.patches or [])
+            ++ [../services/_firefly-importer-counterparty-by-name.patch]
+            # Upstream #13387: incoming own-account transfers are stored in the wrong direction.
+            ++ lib.warnIf (lib.versionAtLeast old.version "2.3.12") ''
+              modules/den/aspects/k8s/firefly.nix: firefly-iii-data-importer is now ${old.version},
+              which fixes upstream #13387; drop _firefly-importer-eb-transfer-direction.patch.
+            '' [../services/_firefly-importer-eb-transfer-direction.patch];
         });
 
         settings = {

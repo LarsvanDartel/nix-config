@@ -1,0 +1,31 @@
+# firefly-importer-eb-transfer-direction.patch — importer: skip the CSV Accounts task for Enable Banking, which swaps incoming own-account transfers (upstream #13387, fixed in 2.3.12).
+
+--- a/app/Services/EnableBanking/Conversion/Routine/GenerateTransactions.php
++++ b/app/Services/EnableBanking/Conversion/Routine/GenerateTransactions.php
+@@ -146,26 +146,6 @@
+ 
+         $return['transactions'][] = $transaction;
+ 
+-        // run the Accounts task.
+-        Log::debug('Will now run abstract tasks');
+-        $tasks                    = [Accounts::class];
+-
+-        /** @var string $task */
+-        foreach ($tasks as $task) {
+-            Log::debug(sprintf('Now running task %s', $task));
+-
+-            /** @var AbstractTask $object */
+-            $object = app($task);
+-            if ($object->requiresDefaultAccount()) {
+-                $object->setAccount($this->defaultAccount);
+-            }
+-            if ($object->requiresTransactionCurrency()) {
+-                $object->setTransactionCurrency($this->primaryCurrency);
+-            }
+-
+-            $return = $object->process($return);
+-        }
+-
+         // after everything has run, make sure all amounts are positive.
+         foreach ($return['transactions'] as $index => $transaction) {
+             if (!array_key_exists('amount', $return['transactions'][$index])) {
