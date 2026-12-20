@@ -27,10 +27,10 @@
 
       sops.secrets =
         {
-          "keys/remmina/username".owner = userName;
+          "remmina/username".owner = userName;
         }
         // builtins.listToAttrs (map (pc: {
-            name = "keys/remmina/${pc}/password";
+            name = "remmina/${pc}/password";
             value.owner = userName;
           })
           servicePcs);
@@ -45,7 +45,7 @@
                 group = "GEWIS";
                 protocol = "RDP";
                 server = pc;
-                username = config.sops.placeholder."keys/remmina/username";
+                username = config.sops.placeholder."remmina/username";
                 # Remmina decrypts whatever else this key holds, so the real password can
                 # only be reached through the Secret Service, which "." asks for.
                 password = ".";
@@ -154,7 +154,7 @@
         pcs = builtins.toJSON (builtins.listToAttrs (map (pc: {
             name = pc;
             value = {
-              secret = osConfig.sops.secrets."keys/remmina/${pc}/password".path;
+              secret = osConfig.sops.secrets."remmina/${pc}/password".path;
               profile = profilePath pc;
             };
           })

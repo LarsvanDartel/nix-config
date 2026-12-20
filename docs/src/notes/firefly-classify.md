@@ -70,4 +70,4 @@ On 2026-12-02, 248 historical transactions were moved to their bank name. The na
 
 ## Token
 
-It uses the importer's Firefly personal access token (`keys/firefly/importer-access-token`). Firefly tokens are not scoped, so a separate one would only make revoking finer-grained.
+It uses the importer's Firefly personal access token (`firefly/importer-access-token`). Firefly tokens are not scoped, so a separate one would only make revoking finer-grained.

@@ -7,7 +7,7 @@
   }: let
     networks = inputs.nix-secrets.wifi-networks;
     # The attr name is the sops key and keyfile name, so kebab-case; nmcli shows the SSID.
-    sopsKey = name: "keys/wifi/${name}";
+    sopsKey = name: "wifi/${name}";
     idOf = net: net.connection.id or net.wifi.ssid;
 
     # Where each key-mgmt takes its secret; open and OWE networks have none.

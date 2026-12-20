@@ -69,7 +69,7 @@ in {
 
       oauth2.kiwix = {
         displayName = "Kiwix";
-        basicSecret = "keys/kiwix/oauth-client-secret";
+        basicSecret = "kiwix/oauth-client-secret";
         originUrl = ["https://${docsDomain}/oauth2/callback"];
         originLanding = "https://${docsDomain}";
         scopeMaps.kiwix-users = ["openid" "profile" "email"];
@@ -78,7 +78,7 @@ in {
       # A client of its own, so kanidm answers 403 to anyone outside kiwix-wiki-users (contest-users among them).
       oauth2.kiwix-wiki = {
         displayName = "Kiwix Wikipedia";
-        basicSecret = "keys/kiwix/wiki-oauth-client-secret";
+        basicSecret = "kiwix/wiki-oauth-client-secret";
         originUrl = ["https://${wikiDomain}/oauth2/callback"];
         originLanding = "https://${wikiDomain}";
         scopeMaps.kiwix-wiki-users = ["openid" "profile" "email"];
@@ -225,14 +225,11 @@ in {
         };
 
         secrets.kiwix = {
-          # Shared with kanidm's host (services/kanidm.nix), hence common.
           kiwix-oidc.data.client-secret = {
-            key = "keys/kiwix/oauth-client-secret";
-            file = "common";
+            key = "kiwix/oauth-client-secret";
           };
           kiwix-wiki-oidc.data.client-secret = {
-            key = "keys/kiwix/wiki-oauth-client-secret";
-            file = "common";
+            key = "kiwix/wiki-oauth-client-secret";
           };
         };
 

@@ -95,7 +95,7 @@ in {
       };
       oauth2.jellyfin = {
         displayName = "Jellyfin";
-        basicSecret = "keys/jellyfin/oauth-client-secret";
+        basicSecret = "jellyfin/oauth-client-secret";
         originUrl = ["https://${domain}/sso/OID/redirect/kanidm"];
         originLanding = "https://${domain}";
         scopeMaps.jellyfin-users = ["openid" "profile" "email"];
@@ -228,13 +228,13 @@ in {
 
       sops = {
         secrets = {
-          "keys/jellyfin/api-key" = {};
-          "keys/jellyfin/lvdar-password".owner = "jellarr";
+          "jellyfin/api-key" = {};
+          "jellyfin/lvdar-password".owner = "jellarr";
         };
 
         templates.jellarr-env = {
           content = ''
-            JELLARR_API_KEY=${config.sops.placeholder."keys/jellyfin/api-key"}
+            JELLARR_API_KEY=${config.sops.placeholder."jellyfin/api-key"}
           '';
           owner = "jellarr";
         };
@@ -316,7 +316,7 @@ in {
           users = [
             {
               name = "lvdar@lvdar.nl";
-              passwordFile = config.sops.secrets."keys/jellyfin/lvdar-password".path;
+              passwordFile = config.sops.secrets."jellyfin/lvdar-password".path;
               policy.isAdministrator = true;
             }
           ];

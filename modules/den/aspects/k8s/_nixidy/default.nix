@@ -3,12 +3,39 @@
   endeavour,
   generators,
   lib,
+  pkgs,
   ...
 }: let
   charts = import ./charts.nix;
+  # Renders SopsSecrets from nix-secrets; see sops-secret.py.
+  sopsSecretTool = pkgs.writers.writePython3Bin "k8s-sops-secret" {
+    libraries = [pkgs.python3Packages.pyyaml];
+    flakeIgnore = ["E501"];
+  } (builtins.readFile ./sops-secret.py);
+  secretValue = d:
+    if d.template != null
+    then d.template
+    else endeavour.cosmos.k8s.sopsRef {inherit (d) key file;};
+  sopsSecretsFor = name: secrets:
+    lib.mapAttrs (n: s: {
+      metadata.annotations."argocd.argoproj.io/sync-wave" = "-1";
+      spec.secretTemplates = [
+        {
+          name = n;
+          inherit (s) type;
+          stringData = lib.mapAttrs (_: secretValue) (lib.filterAttrs (_: d: !d.base64) s.data);
+          data = lib.mapAttrs (_: secretValue) (lib.filterAttrs (_: d: d.base64) s.data);
+        }
+      ];
+    }) (secrets.${name} or {});
 in {
   nixidy = {
     target = import ./target.nix;
+    postProcessors.sops-secrets = {
+      match.kind = "SopsSecret";
+      runtimeInputs = [sopsSecretTool pkgs.sops];
+      command = "k8s-sops-secret --root ${endeavour.cosmos.security.sops.root} --recipients ${lib.concatStringsSep "," (import ./sops-recipients.nix)}";
+    };
     appOfApps.name = "apps";
     defaults = {
       syncPolicy.autoSync = {
@@ -30,6 +57,11 @@ in {
         chartAttrs = charts.cnpg;
       })
       (generators.fromChartCRDModule {
+        name = "sops-secrets-operator";
+        chartAttrs = charts.sopsSecretsOperator;
+      })
+
+      (generators.fromChartCRDModule {
         name = "prometheus-operator";
         chartAttrs = charts.prometheusOperatorCrds;
       })
@@ -38,31 +70,38 @@ in {
 
   templates.webApp = import ./web-app.nix {inherit lib;};
 
-  applications =
-    lib.mapAttrs (name: m: {
-      imports = [
-        m
-        ({config, ...}: {
-          resources = lib.mkIf config.createNamespace {
-            namespaces.${config.namespace}.metadata.labels."pod-security.kubernetes.io/enforce" = lib.mkDefault "baseline";
+  applications = let
+    secrets = endeavour.cosmos.k8s.secrets;
+    apps = endeavour.cosmos.k8s.applications;
+    unknown = builtins.attrNames (builtins.removeAttrs secrets (builtins.attrNames apps));
+  in
+    lib.throwIf (unknown != []) "cosmos.k8s.secrets.${builtins.head unknown}: ${builtins.head unknown} must be an application name (its Secrets are rendered into that application)"
+    (lib.throwIf (secrets != {} && !(apps ? "sops-secrets")) "cosmos.k8s.secrets are set but the sops-secrets application is not"
+      (lib.mapAttrs (name: m: {
+          imports = [
+            m
+            ({config, ...}: {
+              resources = lib.mkIf config.createNamespace {
+                namespaces.${config.namespace}.metadata.labels."pod-security.kubernetes.io/enforce" = lib.mkDefault "baseline";
+              };
+            })
+            {resources.sopsSecrets = sopsSecretsFor name secrets;}
+          ];
+          namespace = lib.mkDefault name;
+          createNamespace = lib.mkDefault true;
+          annotations."argocd.argoproj.io/sync-wave" = lib.mkDefault "50";
+          # Server-side: client-side apply's last-applied annotation overflows on the large CRDs.
+          syncPolicy = {
+            syncOptions.serverSideApply = lib.mkDefault true;
+            retry = lib.mkDefault {
+              limit = 5;
+              backoff = {
+                duration = "30s";
+                factor = 2;
+                maxDuration = "5m";
+              };
+            };
           };
         })
-      ];
-      namespace = lib.mkDefault name;
-      createNamespace = lib.mkDefault true;
-      annotations."argocd.argoproj.io/sync-wave" = lib.mkDefault "50";
-      # Server-side: client-side apply's last-applied annotation overflows on the large CRDs.
-      syncPolicy = {
-        syncOptions.serverSideApply = lib.mkDefault true;
-        retry = lib.mkDefault {
-          limit = 5;
-          backoff = {
-            duration = "30s";
-            factor = 2;
-            maxDuration = "5m";
-          };
-        };
-      };
-    })
-    endeavour.cosmos.k8s.applications;
+        apps));
 }

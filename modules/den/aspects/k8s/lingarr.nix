@@ -33,9 +33,9 @@ in {
     nixos = {
       cosmos.k8s = {
         secrets.lingarr.lingarr.data = {
-          LOCAL_AI_API_KEY.key = "keys/openrouter/api-key";
-          RADARR_API_KEY.key = "keys/radarr/api-key";
-          SONARR_API_KEY.key = "keys/sonarr/api-key";
+          LOCAL_AI_API_KEY.key = "openrouter/api-key";
+          RADARR_API_KEY.key = "radarr/api-key";
+          SONARR_API_KEY.key = "sonarr/api-key";
         };
 
         applications.lingarr.templates.webApp.lingarr = {

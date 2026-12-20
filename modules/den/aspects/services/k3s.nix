@@ -1,9 +1,5 @@
 # services.k3s — single-node k3s on endeavour; Argo CD syncs manifests/prod from main.
-{
-  inputs,
-  lib,
-  ...
-}: let
+{lib, ...}: let
   target = import ../k8s/_nixidy/target.nix;
   edge = import ../k8s/_edge.nix;
   argoUrl = "https://argocd.lvdar.nl";
@@ -56,16 +52,20 @@ in {
       ...
     }: let
       inherit (lib.options) mkOption;
-      inherit (lib.types) attrsOf bool deferredModule enum package str submodule;
-      inherit (lib.attrsets) concatMapAttrs filterAttrs mapAttrs mapAttrs';
+      inherit (lib.attrsets) mapAttrs;
+      inherit (lib.types) attrsOf bool deferredModule enum functionTo nullOr package str submodule;
 
       cfg = config.cosmos.k8s;
-      commonSecrets = "${builtins.toString inputs.nix-secrets}/hosts/common/secrets.yaml";
+      commonSecrets = config.cosmos.security.sops.commonFile;
 
       registryAddress = "${cfg.nodeAddress}:5500";
 
-      secretKey = ns: name: k: "k8s/${ns}/${name}/${k}";
-      eachSecret = f: concatMapAttrs (ns: concatMapAttrs (name: f ns name)) cfg.secrets;
+      # Placeholders name files relative to nix-secrets, so the nixidy side decrypts them from its own root.
+      relSops = path: lib.removePrefix (config.cosmos.security.sops.root + "/") path;
+      sopsFiles = {
+        common = commonSecrets;
+        host = config.sops.defaultSopsFile;
+      };
 
       secretType = submodule {
         options = {
@@ -77,14 +77,21 @@ in {
             type = attrsOf (submodule {
               options = {
                 key = mkOption {
-                  type = str;
+                  type = nullOr str;
+                  default = null;
                   description = "The sops key holding the value.";
+                };
+                template = mkOption {
+                  type = nullOr str;
+                  default = null;
+                  description = "The value as a string with cosmos.k8s.sopsRef placeholders, for a sops value embedded in a larger file.";
                 };
                 file = mkOption {
                   type = enum ["host" "common"];
                   default = "host";
-                  description = "The host's own secrets file or hosts/common, the one kanidm also reads OAuth secrets from.";
+                  description = "The host's own secrets file or hosts/common.";
                 };
+                generate = import ../core/_sops-generate.nix {inherit lib;};
                 base64 = mkOption {
                   type = bool;
                   default = false;
@@ -107,7 +114,17 @@ in {
         secrets = mkOption {
           type = attrsOf (attrsOf secretType);
           default = {};
-          description = "Kubernetes Secrets by namespace and name, rendered from sops into k3s's auto-deploy manifests.";
+          description = "Kubernetes Secrets by namespace and name, rendered as SopsSecrets in the application of the same name.";
+        };
+
+        sopsRef = mkOption {
+          type = functionTo str;
+          readOnly = true;
+          default = {
+            key,
+            file ? "host",
+          }: "<<sops:${relSops sopsFiles.${file}}:${key}>>";
+          description = "A placeholder for a sops value inside a secret template; the SopsSecret render substitutes it.";
         };
 
         manifestDir = mkOption {
@@ -158,8 +175,19 @@ in {
 
       config = let
         missing = lib.filter (n: !(cfg.registry.publishers ? ${n})) (lib.attrNames cfg.ciImages);
+        invalidData = lib.concatLists (lib.mapAttrsToList (_: secrets:
+            lib.concatLists (lib.mapAttrsToList (_: secret:
+                lib.concatLists (lib.mapAttrsToList (k: d:
+                    lib.optional ((d.key == null) == (d.template == null)) "data.${k}")
+                  secret.data))
+              secrets))
+          cfg.secrets);
       in {
         assertions = [
+          {
+            assertion = invalidData == [];
+            message = "cosmos.k8s.secrets: set exactly one of key and template for ${lib.concatStringsSep ", " invalidData}";
+          }
           {
             assertion = missing == [];
             message = "cosmos.k8s.ciImages without a publisher in k8s/registry.nix: ${lib.concatStringsSep ", " missing}";
@@ -327,7 +355,7 @@ in {
             RemainAfterExit = true;
             Restart = "on-failure";
             RestartSec = 30;
-            LoadCredential = "pusher:${config.sops.secrets."keys/registry/pusher-password".path}";
+            LoadCredential = "pusher:${config.sops.secrets."registry/pusher-password".path}";
           };
           script = ''
             # Any HTTP answer means zot is up: /v2/ is 401 without credentials, so no -f.
@@ -371,65 +399,31 @@ in {
         };
 
         sops = {
-          secrets =
-            eachSecret (ns: name: secret:
-              mapAttrs' (k: d: {
-                name = secretKey ns name k;
-                value =
-                  {inherit (d) key;}
-                  // lib.optionalAttrs (d.file == "common") {sopsFile = commonSecrets;};
-              })
-              secret.data)
-            // {
-              "keys/registry/pusher-password" = {};
-              "keys/registry/reader-password" = {};
+          secrets = {
+            "registry/pusher-password".generate = {
+              rule = "alnum";
+              length = 32;
             };
+            "registry/reader-password".generate = {
+              rule = "alnum";
+              length = 32;
+            };
+          };
 
-          # The Namespace lets k3s apply the Secret before Argo syncs the application.
-          templates =
-            eachSecret (ns: name: secret: {
-              "k8s-${ns}-${name}.json" = {
-                path = "${cfg.manifestDir}/secret-${ns}-${name}.yaml";
-                # k3s re-reads a linked manifest only when the link itself changes; a restart re-checks every one.
-                restartUnits = ["k3s.service"];
-                content = builtins.toJSON {
-                  apiVersion = "v1";
-                  kind = "List";
-                  items = [
-                    {
-                      apiVersion = "v1";
-                      kind = "Namespace";
-                      metadata.name = ns;
-                    }
-                    {
-                      apiVersion = "v1";
-                      kind = "Secret";
-                      metadata = {
-                        inherit name;
-                        namespace = ns;
-                      };
-                      inherit (secret) type;
-                      data = mapAttrs (k: _: config.sops.placeholder.${secretKey ns name k}) (filterAttrs (_: d: d.base64) secret.data);
-                      stringData = mapAttrs (k: _: config.sops.placeholder.${secretKey ns name k}) (filterAttrs (_: d: !d.base64) secret.data);
-                    }
-                  ];
-                };
-              };
-            })
-            // {
-              # k3s reads this at start; zot (k8s.registry) listens on the node's NodePort.
-              "k3s-registries.yaml" = {
-                path = "/etc/rancher/k3s/registries.yaml";
-                restartUnits = ["k3s.service"];
-                content = builtins.toJSON {
-                  mirrors.${cfg.registry.host}.endpoint = ["http://${registryAddress}"];
-                  configs.${registryAddress}.auth = {
-                    username = "reader";
-                    password = config.sops.placeholder."keys/registry/reader-password";
-                  };
+          templates = {
+            # k3s reads this at start; zot (k8s.registry) listens on the node's NodePort.
+            "k3s-registries.yaml" = {
+              path = "/etc/rancher/k3s/registries.yaml";
+              restartUnits = ["k3s.service"];
+              content = builtins.toJSON {
+                mirrors.${cfg.registry.host}.endpoint = ["http://${registryAddress}"];
+                configs.${registryAddress}.auth = {
+                  username = "reader";
+                  password = config.sops.placeholder."registry/reader-password";
                 };
               };
             };
+          };
         };
       };
     };

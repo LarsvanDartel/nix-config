@@ -52,7 +52,7 @@ in {
 
       oauth2.paperless = {
         displayName = "Paperless";
-        basicSecret = "keys/paperless/oauth-client-secret";
+        basicSecret = "paperless/oauth-client-secret";
         # Must match PAPERLESS_SOCIALACCOUNT_PROVIDERS' provider_id ("kanidm").
         originUrl = ["https://${domain}/accounts/oidc/kanidm/login/callback/"];
         originLanding = "https://${domain}";
@@ -64,13 +64,23 @@ in {
     nixos = {lib, ...}: {
       cosmos.k8s = {
         secrets.paperless.paperless.data = {
-          PAPERLESS_ADMIN_PASSWORD.key = "keys/paperless/admin-password";
-          PAPERLESS_SECRET_KEY.key = "keys/paperless/secret-key";
-          PAPERLESS_AI_LLM_API_KEY.key = "keys/openrouter/api-key";
-          # Shared with kanidm's host (services/kanidm.nix), hence hosts/common.
+          PAPERLESS_ADMIN_PASSWORD = {
+            key = "paperless/admin-password";
+            generate = {
+              rule = "alnum";
+              length = 32;
+            };
+          };
+          PAPERLESS_SECRET_KEY = {
+            key = "paperless/secret-key";
+            generate = {
+              rule = "alnum";
+              length = 64;
+            };
+          };
+          PAPERLESS_AI_LLM_API_KEY.key = "openrouter/api-key";
           OIDC_CLIENT_SECRET = {
-            key = "keys/paperless/oauth-client-secret";
-            file = "common";
+            key = "paperless/oauth-client-secret";
           };
         };
 

@@ -42,7 +42,7 @@ in {
       # Envoy's OIDC callback; kanidm requires PKCE, which Envoy sends.
       oauth2.microbin = {
         displayName = "MicroBin";
-        basicSecret = "keys/microbin/oauth-client-secret";
+        basicSecret = "microbin/oauth-client-secret";
         originUrl = ["https://${domain}/oauth2/callback"];
         originLanding = "https://${domain}";
         scopeMaps.microbin-users = ["openid" "profile" "email"];
@@ -63,11 +63,15 @@ in {
 
       cosmos.k8s = {
         secrets.microbin = {
-          microbin.data.MICROBIN_ADMIN_PASSWORD.key = "keys/microbin/admin-password";
-          # Shared with kanidm's host (services/kanidm.nix), hence common.
+          microbin.data.MICROBIN_ADMIN_PASSWORD = {
+            key = "microbin/admin-password";
+            generate = {
+              rule = "alnum";
+              length = 32;
+            };
+          };
           microbin-oidc.data.client-secret = {
-            key = "keys/microbin/oauth-client-secret";
-            file = "common";
+            key = "microbin/oauth-client-secret";
           };
         };
 

@@ -1,9 +1,5 @@
 # services.gatus — probes the public names from outside, on gaia so it outlives endeavour.
-{
-  den,
-  inputs,
-  ...
-}: let
+{den, ...}: let
   defaultPort = 8085;
 in {
   den.aspects.services.gatus = {
@@ -96,12 +92,12 @@ in {
 
       config = {
         sops = {
-          secrets."keys/ntfy/password".sopsFile =
-            builtins.toString inputs.nix-secrets + "/hosts/common/secrets.yaml";
+          secrets."ntfy/password".sopsFile =
+            config.cosmos.security.sops.commonFile;
 
           # Gatus expands ${VAR}, keeping the credential out of the store.
           templates."gatus.env".content = ''
-            NTFY_PASSWORD=${config.sops.placeholder."keys/ntfy/password"}
+            NTFY_PASSWORD=${config.sops.placeholder."ntfy/password"}
           '';
         };
 

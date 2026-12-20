@@ -50,7 +50,7 @@ in {
 
       oauth2.domjudge = {
         displayName = "DOMjudge";
-        basicSecret = "keys/domjudge/oauth-client-secret";
+        basicSecret = "domjudge/oauth-client-secret";
         originUrl = "https://${domain}/oauth2/callback";
         originLanding = "https://${domain}";
         scopeMaps.domjudge-users = ["openid" "profile" "email"];
@@ -171,18 +171,46 @@ in {
       cosmos.k8s = {
         secrets.domjudge = {
           domjudge.data = {
-            db-password.key = "keys/domjudge/db-password";
-            db-root-password.key = "keys/domjudge/db-root-password";
-            admin-password.key = "keys/domjudge/admin-password";
-            judgehost-password.key = "keys/domjudge/judgehost-password";
+            db-password = {
+              key = "domjudge/db-password";
+              generate = {
+                rule = "hex";
+                length = 24;
+              };
+            };
+            db-root-password = {
+              key = "domjudge/db-root-password";
+              generate = {
+                rule = "hex";
+                length = 24;
+              };
+            };
+            admin-password = {
+              key = "domjudge/admin-password";
+              generate = {
+                rule = "hex";
+                length = 16;
+              };
+            };
+            judgehost-password = {
+              key = "domjudge/judgehost-password";
+              generate = {
+                rule = "hex";
+                length = 16;
+              };
+            };
           };
           domjudge-oidc.data = {
-            # Shared with kanidm's host (services/kanidm.nix), hence common.
             client-secret = {
-              key = "keys/domjudge/oauth-client-secret";
-              file = "common";
+              key = "domjudge/oauth-client-secret";
             };
-            cookie-secret.key = "keys/domjudge/cookie-secret";
+            cookie-secret = {
+              key = "domjudge/cookie-secret";
+              generate = {
+                rule = "hex";
+                length = 16;
+              };
+            };
           };
         };
 

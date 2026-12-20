@@ -1,9 +1,5 @@
 # services.ntfy — the fleet alert sink, hosted off endeavour so it can report endeavour's outage.
-{
-  den,
-  inputs,
-  ...
-}: let
+{den, ...}: let
   defaultPort = 8095;
 in {
   den.aspects.services.ntfy = {
@@ -33,7 +29,7 @@ in {
       inherit (lib.types) port str;
 
       cfg = config.cosmos.services.ntfy;
-      passwordFile = config.sops.secrets."keys/ntfy/password".path;
+      passwordFile = config.sops.secrets."ntfy/password".path;
 
       provision = pkgs.writeShellApplication {
         name = "ntfy-provision";
@@ -98,8 +94,13 @@ in {
       };
 
       config = {
-        sops.secrets."keys/ntfy/password".sopsFile =
-          builtins.toString inputs.nix-secrets + "/hosts/common/secrets.yaml";
+        sops.secrets."ntfy/password" = {
+          sopsFile = config.cosmos.security.sops.commonFile;
+          generate = {
+            rule = "alnum";
+            length = 32;
+          };
+        };
 
         # Not persisted: under DynamicUser an impermanence entry on /var/lib/private
         # fails with EBUSY. The auth db is rebuilt from sops on every start.

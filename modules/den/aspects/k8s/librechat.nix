@@ -56,7 +56,7 @@ in {
 
       oauth2.librechat = {
         displayName = "LibreChat";
-        basicSecret = "keys/librechat/oauth-client-secret";
+        basicSecret = "librechat/oauth-client-secret";
         originUrl = ["https://${domain}/oauth/openid/callback"];
         originLanding = "https://${domain}";
         scopeMaps.librechat-users = ["openid" "email" "profile"];
@@ -67,17 +67,45 @@ in {
     nixos = {lib, ...}: {
       cosmos.k8s = {
         secrets.librechat.librechat.data = {
-          CREDS_KEY.key = "keys/librechat/creds-key";
-          CREDS_IV.key = "keys/librechat/creds-iv";
-          JWT_SECRET.key = "keys/librechat/jwt-secret";
-          JWT_REFRESH_SECRET.key = "keys/librechat/jwt-refresh-secret";
-          OPENID_SESSION_SECRET.key = "keys/librechat/session-secret";
-          # Shared with kanidm's host (services/kanidm.nix), hence hosts/common.
-          OPENID_CLIENT_SECRET = {
-            key = "keys/librechat/oauth-client-secret";
-            file = "common";
+          CREDS_KEY = {
+            key = "librechat/creds-key";
+            generate = {
+              rule = "hex";
+              length = 32;
+            };
           };
-          OPENROUTER_KEY.key = "keys/openrouter/api-key";
+          CREDS_IV = {
+            key = "librechat/creds-iv";
+            generate = {
+              rule = "hex";
+              length = 16;
+            };
+          };
+          JWT_SECRET = {
+            key = "librechat/jwt-secret";
+            generate = {
+              rule = "hex";
+              length = 32;
+            };
+          };
+          JWT_REFRESH_SECRET = {
+            key = "librechat/jwt-refresh-secret";
+            generate = {
+              rule = "hex";
+              length = 32;
+            };
+          };
+          OPENID_SESSION_SECRET = {
+            key = "librechat/session-secret";
+            generate = {
+              rule = "hex";
+              length = 32;
+            };
+          };
+          OPENID_CLIENT_SECRET = {
+            key = "librechat/oauth-client-secret";
+          };
+          OPENROUTER_KEY.key = "openrouter/api-key";
         };
 
         applications.librechat = {

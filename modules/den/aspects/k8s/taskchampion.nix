@@ -27,7 +27,7 @@ in {
     nixos.cosmos.k8s = {
       # TaskChampion's only authentication; one id (the chart takes a comma-separated list).
       secrets.taskchampion.taskchampion.data.client-ids = {
-        key = "keys/taskwarrior/client-id";
+        key = "taskwarrior/client-id";
         file = "common";
       };
 

@@ -30,8 +30,11 @@ in {
       make-shells.default.packages = [inputs'.nixidy.packages.default];
 
       # Fails when manifests/prod is stale: run `nixidy switch .#prod` in the dev shell.
+      # SopsSecrets are encrypted at switch time, so only their file set is compared.
       checks.k8s-manifests = pkgs.runCommand "k8s-manifests" {} ''
-        diff -r ${prod.environmentPackage} ${../../manifests/prod} && touch $out
+        diff -r -x 'SopsSecret-*.yaml' ${prod.environmentPackage} ${../../manifests/prod}
+        diff <(cd ${prod.environmentPackage} && find -L . -name 'SopsSecret-*.yaml' | sort) <(cd ${../../manifests/prod} && find . -name 'SopsSecret-*.yaml' | sort)
+        touch $out
       '';
     };
 }

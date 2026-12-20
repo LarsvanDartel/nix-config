@@ -116,7 +116,7 @@
     };
 
     config = {
-      sops.secrets."keys/netbird/setup-key" = {};
+      sops.secrets."netbird/setup-key".sopsFile = config.cosmos.security.sops.commonFile;
 
       # The agent runs resolvconf with /var/lib/netbird as its working directory.
       security.apparmor.includes."local/resolvconf" = ''
@@ -164,7 +164,7 @@
           # sops-install-secrets.service: that unit does not exist here and the agent stalls at NeedsLogin.
           login = {
             enable = true;
-            setupKeyFile = config.sops.secrets."keys/netbird/setup-key".path;
+            setupKeyFile = config.sops.secrets."netbird/setup-key".path;
           };
 
           # The agent rewrites config.json and defaults ServerSSHAllowed on; OpenSSH on :2222 is the only sshd.

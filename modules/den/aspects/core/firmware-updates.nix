@@ -1,5 +1,5 @@
 # core.firmware-updates — push a notification when fwupd has a firmware update for this host. Inert without services.fwupd.
-{inputs, ...}: {
+{...}: {
   den.aspects.core.firmware-updates.nixos = {
     config,
     lib,
@@ -62,8 +62,8 @@
 
     config = mkIf (cfg.enable && config.services.fwupd.enable) {
       # Also declared by core.notify-failure; keeps this working without it.
-      sops.secrets."keys/ntfy/password".sopsFile =
-        builtins.toString inputs.nix-secrets + "/hosts/common/secrets.yaml";
+      sops.secrets."ntfy/password".sopsFile =
+        config.cosmos.security.sops.commonFile;
 
       cosmos.system.impermanence.persist.directories = [
         {
@@ -80,7 +80,7 @@
         serviceConfig = {
           Type = "oneshot";
           ExecStart = lib.getExe check;
-          LoadCredential = "ntfy-password:${config.sops.secrets."keys/ntfy/password".path}";
+          LoadCredential = "ntfy-password:${config.sops.secrets."ntfy/password".path}";
 
           # fwupd-refresh's static user (services.fwupd): not DynamicUser,
           # whose persisted /var/lib/private state is the EBUSY trap.

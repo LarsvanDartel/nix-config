@@ -1,9 +1,5 @@
 # services.grafana — dashboards over this host's prometheus, behind its own kanidm OIDC client.
-{
-  den,
-  inputs,
-  ...
-}: let
+{den, ...}: let
   defaultPort = 3000;
 in {
   den.aspects.services.grafana = {
@@ -37,7 +33,7 @@ in {
         # kanidm matches redirect URIs strictly.
         originUrl = ["https://${cfg.domain}/login/generic_oauth"];
         originLanding = "https://${cfg.domain}";
-        basicSecret = "keys/grafana/oauth-client-secret";
+        basicSecret = "grafana/oauth-client-secret";
         preferShortUsername = true;
         scopeMaps.grafana-users = ["openid" "profile" "email"];
         claimMaps.grafana_role = {
@@ -93,17 +89,27 @@ in {
 
       config = {
         sops.secrets = {
-          # Shared with kanidm's host (services/kanidm.nix), hence hosts/common.
-          "keys/grafana/oauth-client-secret" = {
-            sopsFile = builtins.toString inputs.nix-secrets + "/hosts/common/secrets.yaml";
+          "grafana/oauth-client-secret" = {
             owner = "grafana";
           };
           # Encrypts datasource credentials in grafana's DB; losing it loses
           # them, so it is generated once and kept, not derived.
-          "keys/grafana/secret-key".owner = "grafana";
+          "grafana/secret-key" = {
+            owner = "grafana";
+            generate = {
+              rule = "alnum";
+              length = 32;
+            };
+          };
           # Grafana ships admin/admin and this is published. Read only when the admin is created;
           # change it later with `grafana cli admin reset-admin-password`.
-          "keys/grafana/admin-password".owner = "grafana";
+          "grafana/admin-password" = {
+            owner = "grafana";
+            generate = {
+              rule = "alnum";
+              length = 32;
+            };
+          };
         };
 
         cosmos.system.impermanence.persist.directories = [
@@ -152,8 +158,8 @@ in {
             ];
 
             security = {
-              secret_key = "$__file{${config.sops.secrets."keys/grafana/secret-key".path}}";
-              admin_password = "$__file{${config.sops.secrets."keys/grafana/admin-password".path}}";
+              secret_key = "$__file{${config.sops.secrets."grafana/secret-key".path}}";
+              admin_password = "$__file{${config.sops.secrets."grafana/admin-password".path}}";
             };
 
             "auth.generic_oauth" = {
@@ -161,7 +167,7 @@ in {
               name = "kanidm";
               icon = "signin";
               client_id = "grafana";
-              client_secret = "$__file{${config.sops.secrets."keys/grafana/oauth-client-secret".path}}";
+              client_secret = "$__file{${config.sops.secrets."grafana/oauth-client-secret".path}}";
               scopes = "openid profile email";
               auth_url = "https://${cfg.authDomain}/ui/oauth2";
               token_url = "https://${cfg.authDomain}/oauth2/token";

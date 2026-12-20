@@ -14,6 +14,13 @@
     chartHash = "sha256-D9yTQtX2760EGI2pER91AaVtvy6GyUL1O1tF0fjoVsA=";
   };
 
+  sopsSecretsOperator = {
+    repo = "https://isindir.github.io/sops-secrets-operator/";
+    chart = "sops-secrets-operator";
+    version = "0.28.1";
+    chartHash = "sha256-CQtkd43Tmu9eT5aLzueiZYBihw9nG13ewLm9dtKTk2o=";
+  };
+
   prometheusOperatorCrds = {
     repo = "https://prometheus-community.github.io/helm-charts";
     chart = "prometheus-operator-crds";

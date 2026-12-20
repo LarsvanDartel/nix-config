@@ -1,5 +1,5 @@
 # services.zed — ZFS event mail to ntfy via ZED_EMAIL_PROG; enableMail stays off (it asserts a setuid sendmail).
-{inputs, ...}: {
+{...}: {
   den.aspects.services.zed.nixos = {
     config,
     lib,
@@ -19,7 +19,7 @@
         # Invoked as `zed-ntfy <subject>` — ZED substitutes @SUBJECT@ from
         # ZED_EMAIL_OPTS — with the event body on stdin.
         subject="''${1:-ZFS event}"
-        password="$(cat ${config.sops.secrets."keys/ntfy/password".path})"
+        password="$(cat ${config.sops.secrets."ntfy/password".path})"
 
         body="$(head -c 3000)"
 
@@ -51,8 +51,8 @@
     };
 
     config = {
-      sops.secrets."keys/ntfy/password".sopsFile =
-        builtins.toString inputs.nix-secrets + "/hosts/common/secrets.yaml";
+      sops.secrets."ntfy/password".sopsFile =
+        config.cosmos.security.sops.commonFile;
 
       services.zfs.zed.settings = {
         # zed-functions.sh returns early unless an address is set; it is only

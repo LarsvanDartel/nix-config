@@ -1,7 +1,6 @@
 # services.prometheus — the fleet's metrics store on endeavour, its alert rules and the alertmanager-ntfy bridge.
 {
   den,
-  inputs,
   lib,
   ...
 }: let
@@ -71,8 +70,8 @@ in {
       config = {
         # A template: alertmanager-ntfy wants credentials inside its YAML.
         sops = {
-          secrets."keys/ntfy/password".sopsFile =
-            builtins.toString inputs.nix-secrets + "/hosts/common/secrets.yaml";
+          secrets."ntfy/password".sopsFile =
+            config.cosmos.security.sops.commonFile;
 
           templates."alertmanager-ntfy-auth.yml" = {
             content = ''
@@ -80,7 +79,7 @@ in {
                 auth:
                   basic:
                     username: ${config.cosmos.system.notifyFailure.user}
-                    password: ${config.sops.placeholder."keys/ntfy/password"}
+                    password: ${config.sops.placeholder."ntfy/password"}
             '';
             # Loaded via LoadCredential at start; the unit file does not change with it.
             restartUnits = ["alertmanager-ntfy.service"];

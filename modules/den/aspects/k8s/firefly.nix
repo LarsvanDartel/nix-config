@@ -74,7 +74,7 @@ in {
 
       oauth2.firefly = {
         displayName = "Firefly III";
-        basicSecret = "keys/firefly/oauth-client-secret";
+        basicSecret = "firefly/oauth-client-secret";
         originUrl = "https://${domain}/oauth2/callback";
         originLanding = "https://${domain}";
         scopeMaps.firefly-users = ["openid" "profile" "email"];
@@ -202,8 +202,8 @@ in {
           cred() {
             if [ -n "''${CREDENTIALS_DIRECTORY:-}" ]; then cat "$CREDENTIALS_DIRECTORY/$1"; else cat "$2"; fi
           }
-          FIREFLY_TOKEN="$(cred access-token ${config.sops.secrets."keys/firefly/importer-access-token".path})"
-          OPENROUTER_KEY="$(cred openrouter-key ${config.sops.secrets."keys/openrouter/api-key".path})"
+          FIREFLY_TOKEN="$(cred access-token ${config.sops.secrets."firefly/importer-access-token".path})"
+          OPENROUTER_KEY="$(cred openrouter-key ${config.sops.secrets."openrouter/api-key".path})"
           export FIREFLY_TOKEN OPENROUTER_KEY
           export FIREFLY_URL=http://${config.cosmos.k8s.nodeAddress}:${toString hostPort}
           export FIREFLY_HOST=${domain}
@@ -229,23 +229,43 @@ in {
       cosmos.k8s = {
         secrets.firefly = {
           firefly.data = {
-            APP_KEY.key = "keys/firefly/app-key";
+            APP_KEY = {
+              key = "firefly/app-key";
+              generate = {
+                rule = "script";
+                script = ''echo "base64:$(openssl rand -base64 32)"'';
+              };
+            };
             # Multi-line PEM: stored base64 in sops so it survives the JSON template.
             PASSPORT_PRIVATE_KEY = {
-              key = "keys/firefly/passport-private-key";
+              key = "firefly/passport-private-key";
+              generate = {
+                rule = "script";
+                script = "openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 | base64 -w0";
+              };
               base64 = true;
             };
             PASSPORT_PUBLIC_KEY = {
-              key = "keys/firefly/passport-public-key";
+              key = "firefly/passport-public-key";
+              generate = {
+                rule = "script";
+                script = ''base64 -d "$deps/firefly__passport-private-key" | openssl pkey -pubout | base64 -w0'';
+                dependencies = ["firefly/passport-private-key"];
+              };
               base64 = true;
             };
           };
           firefly-oidc.data = {
             client-secret = {
-              key = "keys/firefly/oauth-client-secret";
-              file = "common";
+              key = "firefly/oauth-client-secret";
             };
-            cookie-secret.key = "keys/firefly/cookie-secret";
+            cookie-secret = {
+              key = "firefly/cookie-secret";
+              generate = {
+                rule = "hex";
+                length = 16;
+              };
+            };
           };
         };
 
@@ -362,6 +382,8 @@ in {
                           type = "ReplaceFullPath";
                           replaceFullPath = "/oauth2/sign_out";
                         };
+                        scheme = "https";
+                        port = 443;
                         statusCode = 302;
                       };
                     }
@@ -432,11 +454,11 @@ in {
 
       sops.secrets = {
         # Personal Access Token created in Firefly's UI after first SSO login.
-        "keys/firefly/importer-access-token" = {owner = "firefly-iii-data-importer";};
-        "keys/firefly/enable-banking-app-id".owner = "firefly-iii-data-importer";
-        "keys/firefly/enable-banking-private-key".owner = "firefly-iii-data-importer";
+        "firefly/importer-access-token" = {owner = "firefly-iii-data-importer";};
+        "firefly/enable-banking-app-id".owner = "firefly-iii-data-importer";
+        "firefly/enable-banking-private-key".owner = "firefly-iii-data-importer";
         # Shared with librechat, paperless and lingarr; firefly-classify sends uncategorized transactions to it.
-        "keys/openrouter/api-key" = {};
+        "openrouter/api-key" = {};
       };
 
       services.firefly-iii-data-importer = {
@@ -455,12 +477,12 @@ in {
           TZ = "Europe/Amsterdam";
 
           FIREFLY_III_URL = "https://${domain}";
-          FIREFLY_III_ACCESS_TOKEN_FILE = config.sops.secrets."keys/firefly/importer-access-token".path;
+          FIREFLY_III_ACCESS_TOKEN_FILE = config.sops.secrets."firefly/importer-access-token".path;
 
           # Hand-synced with Enable Banking's portal: the importer sends the URL it was opened on,
           # so the allowed redirect is https://firefly-import.lvdar.nl:8098/eb-callback (importerPort).
-          ENABLE_BANKING_APP_ID_FILE = config.sops.secrets."keys/firefly/enable-banking-app-id".path;
-          ENABLE_BANKING_PRIVATE_KEY_FILE = config.sops.secrets."keys/firefly/enable-banking-private-key".path;
+          ENABLE_BANKING_APP_ID_FILE = config.sops.secrets."firefly/enable-banking-app-id".path;
+          ENABLE_BANKING_PRIVATE_KEY_FILE = config.sops.secrets."firefly/enable-banking-private-key".path;
 
           # Web imports skip re-fetched transactions silently instead of listing each as an error.
           IGNORE_DUPLICATE_ERRORS = "true";
@@ -493,9 +515,9 @@ in {
           WorkingDirectory = importerCfg.package;
           ReadWritePaths = [importerCfg.dataDir];
           LoadCredential = [
-            "eb-app-id:${config.sops.secrets."keys/firefly/enable-banking-app-id".path}"
-            "eb-private-key:${config.sops.secrets."keys/firefly/enable-banking-private-key".path}"
-            "access-token:${config.sops.secrets."keys/firefly/importer-access-token".path}"
+            "eb-app-id:${config.sops.secrets."firefly/enable-banking-app-id".path}"
+            "eb-private-key:${config.sops.secrets."firefly/enable-banking-private-key".path}"
+            "access-token:${config.sops.secrets."firefly/importer-access-token".path}"
           ];
           ExecStart = lib.getExe autoImport;
           # NOTHING_WAS_IMPORTED: a day without new bank transactions.
@@ -522,9 +544,9 @@ in {
           User = "firefly-iii-data-importer";
           Group = "firefly-iii-data-importer";
           LoadCredential = [
-            "eb-app-id:${config.sops.secrets."keys/firefly/enable-banking-app-id".path}"
-            "eb-private-key:${config.sops.secrets."keys/firefly/enable-banking-private-key".path}"
-            "ntfy-password:${config.sops.secrets."keys/ntfy/password".path}"
+            "eb-app-id:${config.sops.secrets."firefly/enable-banking-app-id".path}"
+            "eb-private-key:${config.sops.secrets."firefly/enable-banking-private-key".path}"
+            "ntfy-password:${config.sops.secrets."ntfy/password".path}"
           ];
           ExecStart = lib.getExe checkConsent;
         };
@@ -551,8 +573,8 @@ in {
           Type = "oneshot";
           DynamicUser = true;
           LoadCredential = [
-            "access-token:${config.sops.secrets."keys/firefly/importer-access-token".path}"
-            "openrouter-key:${config.sops.secrets."keys/openrouter/api-key".path}"
+            "access-token:${config.sops.secrets."firefly/importer-access-token".path}"
+            "openrouter-key:${config.sops.secrets."openrouter/api-key".path}"
           ];
           ExecStart = lib.getExe classify;
         };

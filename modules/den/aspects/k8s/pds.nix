@@ -42,9 +42,21 @@ in {
       cosmos.k8s = {
         # PDS_PLC_ROTATION_KEY_K256_PRIVATE_KEY_HEX proves control of the DID and cannot be regenerated.
         secrets.pds.pds.data = {
-          PDS_JWT_SECRET.key = "keys/pds/jwt-secret";
-          PDS_ADMIN_PASSWORD.key = "keys/pds/admin-password";
-          PDS_PLC_ROTATION_KEY_K256_PRIVATE_KEY_HEX.key = "keys/pds/plc-rotation-key";
+          PDS_JWT_SECRET = {
+            key = "pds/jwt-secret";
+            generate = {
+              rule = "hex";
+              length = 16;
+            };
+          };
+          PDS_ADMIN_PASSWORD = {
+            key = "pds/admin-password";
+            generate = {
+              rule = "hex";
+              length = 16;
+            };
+          };
+          PDS_PLC_ROTATION_KEY_K256_PRIVATE_KEY_HEX.key = "pds/plc-rotation-key";
         };
 
         applications.pds = {

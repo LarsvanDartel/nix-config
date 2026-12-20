@@ -76,7 +76,7 @@
 
       # One per arr, not per library: sonarr owns both shows and anime.
       arrNames = lib.unique (map (a: a.name) arrs);
-      apiKey = name: "keys/${name}/api-key";
+      apiKey = name: "${name}/api-key";
       credentials = map (name: "${name}-api-key:${config.sops.secrets.${apiKey name}.path}") arrNames;
 
       sandbox = {

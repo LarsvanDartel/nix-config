@@ -1,9 +1,5 @@
 # services.kavita — reading server for the ebook/light-novel library.
-{
-  den,
-  inputs,
-  ...
-}: let
+{den, ...}: let
   defaultPort = 5000;
   media = import ./_media.nix;
 in {
@@ -38,7 +34,7 @@ in {
 
       oauth2.kavita = {
         displayName = "Kavita";
-        basicSecret = "keys/kavita/oauth-client-secret";
+        basicSecret = "kavita/oauth-client-secret";
 
         # Kavita's exact role names; single-word only.
         supplementaryScopeMaps.kavita-users = ["kavita_roles"];
@@ -144,8 +140,8 @@ in {
             };
           };
           credentials = {
-            token_key = config.sops.secrets."keys/kavita/token".path;
-            oidc_client_secret = config.sops.secrets."keys/kavita/oauth-client-secret".path;
+            token_key = config.sops.secrets."kavita/token".path;
+            oidc_client_secret = config.sops.secrets."kavita/oauth-client-secret".path;
           };
         };
 
@@ -156,14 +152,14 @@ in {
         ];
 
         sops.secrets = {
-          # Must be stable: a new value logs everyone out. Generate with
-          #   head -c 64 /dev/urandom | base64 --wrap=0
-          "keys/kavita/token" = {};
+          # Must be stable: a new value logs everyone out.
+          "kavita/token".generate = {
+            rule = "base64";
+            length = 64;
+          };
 
-          # Shared with kanidm's host (services/kanidm.nix), hence hosts/common.
           # Root-owned; systemd hands Kavita a LoadCredential copy.
-          "keys/kavita/oauth-client-secret".sopsFile =
-            builtins.toString inputs.nix-secrets + "/hosts/common/secrets.yaml";
+          "kavita/oauth-client-secret" = {};
         };
 
         cosmos.system.impermanence.persist.directories = [

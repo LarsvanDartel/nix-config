@@ -65,7 +65,7 @@ tack dedup                     # duplicate sources in the tree, with all_follow 
 |patch stops applying|`tack update` fails for that pin: refresh the patch in `.tack/patches/<pin>/`, or drop it once upstream has the fix|
 |lock lost|`nix run github:manic-systems/tack -- update`, since `write-tack` needs the lock to find tack|
 
-`write-tack` and the dev shell set `TACK_NIX_CONF_TOKENS=1`, so tack uses nix.conf's GitHub `access-tokens`. Without a token, GitHub's 60 API requests an hour run out before one full update. voyager includes its token (`keys/github/token`, a fine-grained token with public read-only access) from `/run/secrets/rendered/nix-access-tokens.conf`. Anywhere else, export `GITHUB_TOKEN`.
+`write-tack` and the dev shell set `TACK_NIX_CONF_TOKENS=1`, so tack uses nix.conf's GitHub `access-tokens`. Without a token, GitHub's 60 API requests an hour run out before one full update. voyager includes its token (`github/token`, a fine-grained token with public read-only access) from `/run/secrets/rendered/nix-access-tokens.conf`. Anywhere else, export `GITHUB_TOKEN`.
 
 ### Own repositories' locks
 

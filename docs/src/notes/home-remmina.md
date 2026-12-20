@@ -6,7 +6,7 @@ The `pcgewisa`, `pcgewisb` and `pcgewisinfo` profiles connect to the GEWIS
 service PCs (see the infra repo's [remote access
 docs](https://github.com/GEWIS/infra)): gnome-remote-desktop with NLA, logged
 in as the session user `gewis`. The credentials come from sops
-(`keys/remmina/*` in `hosts/voyager/secrets.yaml`), not from this public repo;
+(`remmina/*` in `hosts/voyager/secrets.yaml`), not from this public repo;
 the username renders into the profile through a sops template, the password
 never lands in a file remmina reads.
 

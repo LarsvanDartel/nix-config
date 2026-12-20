@@ -83,6 +83,7 @@ in {
       services.k3s
       k8s.envoy-gateway
       k8s.cnpg
+      k8s.sops-secrets
       k8s.gpu
       k8s.monitoring
       k8s.cluster-config
@@ -194,7 +195,7 @@ in {
         # vaultwarden's nightly sqlite .backup; the live DB is not copied.
         "/persist/var/backup/vaultwarden"
         "/persist/home"
-        # The sops age key (etc/sops-nix): every secret, the restic password and keys/zfs/tank included.
+        # The sops age key (etc/sops-nix): every secret, the restic password and zfs/tank included.
         "/persist/etc"
         # uid/gid map, so restored files keep their owners.
         "/persist/var/lib/nixos"
@@ -262,7 +263,7 @@ in {
       };
 
       sops.secrets = {
-        "keys/zfs/tank" = {};
+        "zfs/tank" = {};
       };
 
       cosmos.system.impermanence.device = "/dev/disk/by-label/nixos";
@@ -314,7 +315,7 @@ in {
         };
         script = ''
           install -m 0700 -d /run/keys
-          base64 -d ${config.sops.secrets."keys/zfs/tank".path} > /run/keys/zfs-tank.key
+          base64 -d ${config.sops.secrets."zfs/tank".path} > /run/keys/zfs-tank.key
           chmod 0400 /run/keys/zfs-tank.key
         '';
         postStop = ''

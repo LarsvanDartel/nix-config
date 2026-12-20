@@ -26,7 +26,7 @@
 
       secret = mkOption {
         type = str;
-        default = "keys/cloudflare/dns";
+        default = "cloudflare/dns";
         description = ''
           sops key holding this host's Cloudflare token (Zone:DNS:Edit), the
           same one acme reads; each host's is scoped to its own source address.

@@ -11,15 +11,15 @@ are two age keys that can open endeavour's secrets:
 | key | where it lives | decrypted by |
 |---|---|---|
 | `endeavour` host age key | `/persist/etc/sops-nix/key.txt` | itself |
-| `lvdar` user key | `~/.config/sops/age/keys.txt` on voyager — a **symlink to `/run/secrets/keys/age`** | voyager's host age key |
+| `lvdar` user key | `~/.config/sops/age/keys.txt` on voyager — a **symlink to `/run/secrets/user-age-key`** | voyager's host age key |
 
 `.sops.yaml` puts `&lvdar` on every creation rule, so the user key opens
 everything. But it is itself a secret, so it only exists while voyager does. And
 **voyager has no backup at all.**
 
 That produces a loop. To restore endeavour you need its host age key. That key is
-in the restic repository. Opening the repository needs `keys/stardust/password`
-and `keys/stardust/ssh-key` — both sops secrets, i.e. both behind one of the two
+in the restic repository. Opening the repository needs `stardust/password`
+and `stardust/ssh-key` — both sops secrets, i.e. both behind one of the two
 keys above.
 
 **So: the restic repository password and the storage-box SSH key must exist
@@ -32,9 +32,9 @@ Check now, not later:
 
 ```bash
 # these must be recoverable WITHOUT a working fleet host
-#   - restic repository password   (keys/stardust/password)
-#   - storage box SSH private key  (keys/stardust/ssh-key)
-#   - PDS PLC rotation key         (keys/pds/…)
+#   - restic repository password   (stardust/password)
+#   - storage box SSH private key  (stardust/ssh-key)
+#   - PDS PLC rotation key         (pds/…)
 ```
 
 ## Repositories
@@ -71,12 +71,12 @@ anything else — with them, the machine can decrypt its own secrets and the res
 
 ### 2. Unlock the pool
 
-`keys/zfs/tank` is base64 in sops; `hosts/endeavour.nix` decodes it to
+`zfs/tank` is base64 in sops; `hosts/endeavour.nix` decodes it to
 `/run/keys/zfs-tank.key` at boot. With the age key in place that happens on its
 own. To do it by hand:
 
 ```bash
-sops -d --extract '["keys"]["zfs"]["tank"]' hosts/endeavour/secrets.yaml \
+sops -d --extract '["zfs"]["tank"]' hosts/endeavour/secrets.yaml \
   | base64 -d > /run/keys/zfs-tank.key
 chmod 0400 /run/keys/zfs-tank.key
 zpool import tank && zfs load-key -a
@@ -172,7 +172,7 @@ the whole chain, not just that files came back:
 
 ```bash
 SOPS_AGE_KEY_FILE=/tmp/restore-test/persist/etc/sops-nix/key.txt \
-  sops -d --extract '["keys"]["zfs"]["tank"]' ~/nix-secrets/hosts/endeavour/secrets.yaml >/dev/null \
+  sops -d --extract '["zfs"]["tank"]' ~/nix-secrets/hosts/endeavour/secrets.yaml >/dev/null \
   && echo "chain intact"
 rm -rf /tmp/restore-test
 ```

@@ -6,9 +6,15 @@
     ...
   }: let
     inherit (lib.options) mkOption;
-    inherit (lib.types) str nullOr listOf coercedTo attrsOf bool;
+    inherit (lib.types) str nullOr listOf coercedTo attrsOf bool submodule;
   in {
     imports = [inputs.sops-nix.homeManagerModules.sops];
+
+    options.sops.secrets = lib.mkOption {
+      type = attrsOf (submodule {
+        options.generate = import ../core/_sops-generate.nix {inherit lib;};
+      });
+    };
 
     options.cosmos = {
       user = {

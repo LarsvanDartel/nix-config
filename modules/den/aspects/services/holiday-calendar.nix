@@ -49,7 +49,7 @@
           Type = "oneshot";
           DynamicUser = true;
           ExecStart = "${lib.getExe sync} ${settings}";
-          LoadCredential = ["admin:${config.sops.secrets."keys/stalwart/admin".path}"];
+          LoadCredential = ["admin:${config.sops.secrets."stalwart/admin".path}"];
         };
       };
 

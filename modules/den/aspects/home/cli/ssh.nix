@@ -92,7 +92,7 @@ in {
 
       sops.secrets = mergeAttrsList (
         map (name: {
-          "keys/ssh/${name}" = {
+          "ssh/${name}" = {
             sopsFile = private-key-file;
             path = "${config.home.homeDirectory}/${ssh-file "id_${name}"}";
           };

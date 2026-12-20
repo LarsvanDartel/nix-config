@@ -46,7 +46,7 @@
     echo -E "$(jq '."ratio-limit-enabled" = true | ."ratio-limit" = 5' "$s")" >"$s"
   '';
 
-  # The Proton peer the old namespace dialled. Hand-synced with the key in keys/proton/private-key.
+  # The Proton peer the old namespace dialled. Hand-synced with the key in proton/private-key.
   vpn = {
     address = "10.2.0.2/32";
     publicKey = "D8Sqlj3TYwwnTkycV08HAlxcXXS3Ura4oamz8rB5ImM=";
@@ -76,7 +76,7 @@ in {
 
     nixos = {
       cosmos.k8s = {
-        secrets.downloads.gluetun.data.WIREGUARD_PRIVATE_KEY.key = "keys/proton/private-key";
+        secrets.downloads.gluetun.data.WIREGUARD_PRIVATE_KEY.key = "proton/private-key";
 
         applications.downloads = {
           templates.webApp.sabnzbd = {

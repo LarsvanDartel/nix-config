@@ -26,7 +26,7 @@
         default = "alerts";
         description = ''
           ntfy user to authenticate as. Its password is the shared secret
-          `keys/ntfy/password`, and services/ntfy.nix provisions the account
+          `ntfy/password`, and services/ntfy.nix provisions the account
           from the same value.
         '';
       };

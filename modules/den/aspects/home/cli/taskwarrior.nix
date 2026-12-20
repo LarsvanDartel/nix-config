@@ -1,5 +1,5 @@
 # home.taskwarrior — taskwarrior and taskwarrior-tui, synced to k8s.taskchampion
-{inputs, ...}: {
+{...}: {
   den.aspects.home.taskwarrior = {
     # taskrc can only `include` a secret, not read one, so this nixos half renders the sync
     # stanza into a sops template.
@@ -33,18 +33,28 @@
         # Every replica presents the same UUID (a different id is a different,
         # empty task list). hosts/common holds the same value for endeavour's allow-list.
         sops.secrets = {
-          "keys/taskwarrior/client-id" = {
-            sopsFile = "${builtins.toString inputs.nix-secrets}/hosts/common/secrets.yaml";
+          "taskwarrior/client-id" = {
+            sopsFile = config.cosmos.security.sops.commonFile;
             owner = userName;
+            generate = {
+              rule = "script";
+              script = "uuidgen -r";
+            };
           };
-          "keys/taskwarrior/encryption-secret".owner = userName;
+          "taskwarrior/encryption-secret" = {
+            owner = userName;
+            generate = {
+              rule = "hex";
+              length = 32;
+            };
+          };
         };
 
         sops.templates."taskwarrior-sync.conf" = {
           content = ''
             sync.server.url=${cfg.serverUrl}
-            sync.server.client_id=${config.sops.placeholder."keys/taskwarrior/client-id"}
-            sync.encryption_secret=${config.sops.placeholder."keys/taskwarrior/encryption-secret"}
+            sync.server.client_id=${config.sops.placeholder."taskwarrior/client-id"}
+            sync.encryption_secret=${config.sops.placeholder."taskwarrior/encryption-secret"}
           '';
           owner = userName;
         };

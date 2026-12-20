@@ -34,7 +34,7 @@ fi
 
 if [ "$days" -le "$WARN_DAYS" ]; then
   echo "netbird: API token '$name' expires in $days day(s), on $exp_clean." >&2
-  echo "netbird: mint a replacement and put it in keys/netbird/api-token. Once it lapses nothing new can be published while everything already published keeps working — so there is no outage to notice." >&2
+  echo "netbird: mint a replacement and put it in netbird/api-token. Once it lapses nothing new can be published while everything already published keeps working — so there is no outage to notice." >&2
   exit 1
 fi
 

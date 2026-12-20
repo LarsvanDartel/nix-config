@@ -132,10 +132,10 @@ in {
       config = {
         # The master key unseals the per-repo signing keys; sops is its
         # off-server backup, and the sealed store is useless without it.
-        sops.secrets."keys/knot/env" = {};
+        sops.secrets."knot/env" = {};
         # knot-migrate's archive of the old knot's per-repo keys, which the repos' did:plc documents
         # rotate on; without it the plc reconciler gives up on every migrated repo.
-        sops.secrets."keys/knot/repo-signing-keys" = {
+        sops.secrets."knot/repo-signing-keys" = {
           owner = config.services.tangled.knot-rs.user;
           restartUnits = ["knot-rs.service"];
         };
@@ -144,7 +144,7 @@ in {
           enable = true;
           inherit (cfg) stateDir;
           openFirewall = false;
-          environmentFile = config.sops.secrets."keys/knot/env".path;
+          environmentFile = config.sops.secrets."knot/env".path;
 
           settings = {
             server = {
@@ -155,7 +155,7 @@ in {
             };
             atproto = {
               plc_directory = "https://plc.directory";
-              repo_signing_keys = config.sops.secrets."keys/knot/repo-signing-keys".path;
+              repo_signing_keys = config.sops.secrets."knot/repo-signing-keys".path;
             };
             contact.email = contactEmail;
             # knot2 serves only `/` as HTML; repositories are browsed on the appview.
@@ -293,21 +293,24 @@ in {
         ];
 
         sops.secrets = {
-          "keys/spindle/key" = {};
-          "keys/spindle/oidc" = {};
+          "spindle/key" = {};
+          "spindle/oidc".generate = {
+            rule = "script";
+            script = "openssl ecparam -name prime256v1 -genkey -noout";
+          };
         };
 
         services.tangled.spindle = {
           enable = true;
 
           # The key behind the spindle's did:web document; the spindle never makes one.
-          keyPath = config.sops.secrets."keys/spindle/key".path;
+          keyPath = config.sops.secrets."spindle/key".path;
           contact.email = contactEmail;
 
           # Issuer for workflow ID tokens; k8s.registry trusts it for CI pushes.
           oidc = {
             issuer = "https://${sCfg.hostname}";
-            keyPath = config.sops.secrets."keys/spindle/oidc".path;
+            keyPath = config.sops.secrets."spindle/oidc".path;
           };
 
           server = {

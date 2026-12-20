@@ -1,5 +1,5 @@
 # core.notify-failure — push a notification when any systemd service fails.
-{inputs, ...}: {
+{...}: {
   den.aspects.core.notify-failure.nixos = {
     config,
     lib,
@@ -64,15 +64,15 @@
     config = mkIf cfg.enable {
       # Every host publishes as the same user: one secret encrypted to all
       # four host keys rather than four copies to keep in step.
-      sops.secrets."keys/ntfy/password".sopsFile =
-        builtins.toString inputs.nix-secrets + "/hosts/common/secrets.yaml";
+      sops.secrets."ntfy/password".sopsFile =
+        config.cosmos.security.sops.commonFile;
 
       systemd.services."notify-failure@" = {
         description = "Report that %i failed";
         serviceConfig = {
           Type = "oneshot";
           ExecStart = "${lib.getExe notify} %i";
-          LoadCredential = "ntfy-password:${config.sops.secrets."keys/ntfy/password".path}";
+          LoadCredential = "ntfy-password:${config.sops.secrets."ntfy/password".path}";
 
           # Oneshot has no start timeout otherwise; sized to the settle wait plus the retry budget.
           TimeoutStartSec = "10min";

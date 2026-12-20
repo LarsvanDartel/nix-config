@@ -40,7 +40,7 @@ in {
         displayName = "TINO";
         originUrl = ["https://${domain}/oidc/callback"];
         originLanding = "https://${domain}";
-        basicSecret = "keys/tino/oidc-client-secret";
+        basicSecret = "tino/oauth-client-secret";
         # TINO sends no PKCE challenge; kanidm enforces it otherwise.
         allowInsecureClientDisablePkce = true;
         # TINO hardcodes the "groups" scope; kanidm refuses ungranted
@@ -131,15 +131,20 @@ in {
         # respawn silently invalidates all sessions (login loops).
         secrets.tino.tino.data = {
           TINO_OIDC_CLIENT_SECRET = {
-            key = "keys/tino/oidc-client-secret";
-            file = "common";
+            key = "tino/oauth-client-secret";
           };
-          TINO_SECRET_KEY.key = "keys/tino/session-secret-key";
+          TINO_SECRET_KEY = {
+            key = "tino/session-secret-key";
+            generate = {
+              rule = "hex";
+              length = 32;
+            };
+          };
         };
 
         # Mint via TINO's UI with *editor* access only (docs/src/notes/gewis-minutes-watcher.md#writes);
         # add each new committee bucket to the key's access map.
-        secrets.tino.watcher.data.TINO_API_KEY.key = "keys/gewis-minutes-watcher/tino-api-key";
+        secrets.tino.watcher.data.TINO_API_KEY.key = "gewis-minutes-watcher/tino-api-key";
 
         applications.tino = {lib, ...}: {
           templates.webApp.tino = {

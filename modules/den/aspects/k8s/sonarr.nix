@@ -21,7 +21,13 @@ in {
     kanidm-provision = import ../services/_netbird-groups.nix "netbird-sonarr";
 
     nixos.cosmos.k8s = {
-      secrets.sonarr.sonarr.data.SONARR__AUTH__APIKEY.key = "keys/sonarr/api-key";
+      secrets.sonarr.sonarr.data.SONARR__AUTH__APIKEY = {
+        key = "sonarr/api-key";
+        generate = {
+          rule = "hex";
+          length = 16;
+        };
+      };
 
       applications.sonarr = {
         templates.webApp.sonarr = {

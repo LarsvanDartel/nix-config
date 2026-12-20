@@ -1,9 +1,5 @@
 # services.kanidm — identity provider, provisioning the groups and OAuth2 clients every app declares.
-{
-  den,
-  inputs,
-  ...
-}: let
+{den, ...}: let
   inherit (den.lib.policy) pipe;
 
   # Not a netbird-service: gaia's nginx proxies auth.lvdar.nl here
@@ -11,7 +7,7 @@
   port = 8443;
 in {
   # Entries take services.kanidm.provision.{groups,systems.oauth2} values and `posixGroups.<group> = <gid or null>`; a confidential
-  # client names a sops key as `basicSecret`, which must be in hosts/common, the one file both hosts can decrypt.
+  # client names a sops key as `basicSecret`, read from the host's own secrets file.
   den.quirks.kanidm-provision.description = "kanidm groups, their POSIX gids and OAuth2 clients, provisioned wherever kanidm runs";
 
   # den reads these argument names; deadnix must not strip them.
@@ -43,7 +39,6 @@ in {
       inherit (lib.attrsets) filterAttrs mapAttrs mapAttrs' nameValuePair optionalAttrs;
 
       cfg = config.cosmos.services.kanidm;
-      commonSecrets = builtins.toString inputs.nix-secrets + "/hosts/common/secrets.yaml";
       secretName = client: "kanidm/oauth2/${client}";
 
       confidential = entry: filterAttrs (_: c: c ? basicSecret) (entry.oauth2 or {});
@@ -65,7 +60,10 @@ in {
         mapAttrs' (name: client:
           nameValuePair (secretName name) {
             key = client.basicSecret;
-            sopsFile = commonSecrets;
+            generate = {
+              rule = "hex";
+              length = 32;
+            };
             owner = "kanidm";
             # Provisioning runs in kanidm's ExecStartPost.
             restartUnits = ["kanidm.service"];
@@ -93,11 +91,23 @@ in {
 
         sops.secrets = mkMerge ([
             {
-              "keys/kanidm/admin-password".owner = "kanidm";
-              "keys/kanidm/idm-admin-password".owner = "kanidm";
+              "kanidm/admin-password" = {
+                owner = "kanidm";
+                generate = {
+                  rule = "alnum";
+                  length = 48;
+                };
+              };
+              "kanidm/idm-admin-password" = {
+                owner = "kanidm";
+                generate = {
+                  rule = "alnum";
+                  length = 48;
+                };
+              };
               # Token of the hand-created `mail-sender` service account (idm_message_senders
               # only): provisioning cannot make service accounts or tokens.
-              "keys/kanidm/mail-sender-token" = {};
+              "kanidm/mail-sender-token" = {};
             }
           ]
           ++ map toSecrets kanidm-provision);
@@ -106,7 +116,7 @@ in {
         # hand-synced with services/stalwart.nix and gaia.nix relayClients.
         sops.templates."kanidm-mail-sender.toml" = {
           content = ''
-            token = "${config.sops.placeholder."keys/kanidm/mail-sender-token"}"
+            token = "${config.sops.placeholder."kanidm/mail-sender-token"}"
             instance_display_name = "lvdar.nl"
             instance_url = "https://auth.lvdar.nl"
             mail_from_address = "auth@lvdar.nl"
@@ -230,8 +240,8 @@ in {
           provision = mkMerge ([
               {
                 enable = true;
-                adminPasswordFile = config.sops.secrets."keys/kanidm/admin-password".path;
-                idmAdminPasswordFile = config.sops.secrets."keys/kanidm/idm-admin-password".path;
+                adminPasswordFile = config.sops.secrets."kanidm/admin-password".path;
+                idmAdminPasswordFile = config.sops.secrets."kanidm/idm-admin-password".path;
 
                 persons.lvdar = {
                   displayName = "lvdar";

@@ -88,52 +88,22 @@ in {
       config,
       lib,
       ...
-    }: let
-      # Not cosmos.k8s.secrets: immich reads its OAuth secret only from the config file, so the whole file is the Secret.
-      secret = "k8s/immich/immich-config/oauth-client-secret";
-    in {
-      sops = {
-        secrets.${secret}.key = "keys/immich/oauth-client-secret";
-
-        templates."k8s-immich-immich-config.json" = {
-          path = "${config.cosmos.k8s.manifestDir}/secret-immich-immich-config.yaml";
-          restartUnits = ["k3s.service"];
-          content = builtins.toJSON {
-            apiVersion = "v1";
-            kind = "List";
-            items = [
-              {
-                apiVersion = "v1";
-                kind = "Namespace";
-                metadata.name = "immich";
-              }
-              {
-                apiVersion = "v1";
-                kind = "Secret";
-                metadata = {
-                  name = "immich-config";
-                  namespace = "immich";
-                };
-                # The chart mounts it as /config/immich-config.yaml; JSON is YAML.
-                stringData."immich-config.yaml" = builtins.toJSON {
-                  newVersionCheck.enabled = false;
-                  server.externalDomain = "https://${domain}";
-                  oauth = {
-                    enabled = true;
-                    autoLaunch = true;
-                    buttonText = "Login with Kanidm";
-                    clientId = "immich";
-                    clientSecret = config.sops.placeholder.${secret};
-                    issuerUrl = "https://auth.lvdar.nl/oauth2/openid/immich";
-                    roleClaim = "immich_groups";
-                    signingAlgorithm = "ES256";
-                  };
-                  passwordLogin.enabled = false;
-                };
-              }
-            ];
-          };
+    }: {
+      # The whole config file is the Secret: immich reads its OAuth secret only from there.
+      cosmos.k8s.secrets.immich.immich-config.data."immich-config.yaml".template = builtins.toJSON {
+        newVersionCheck.enabled = false;
+        server.externalDomain = "https://${domain}";
+        oauth = {
+          enabled = true;
+          autoLaunch = true;
+          buttonText = "Login with Kanidm";
+          clientId = "immich";
+          clientSecret = config.cosmos.k8s.sopsRef {key = "immich/oauth-client-secret";};
+          issuerUrl = "https://auth.lvdar.nl/oauth2/openid/immich";
+          roleClaim = "immich_groups";
+          signingAlgorithm = "ES256";
         };
+        passwordLogin.enabled = false;
       };
 
       users = lib.mkIf live {

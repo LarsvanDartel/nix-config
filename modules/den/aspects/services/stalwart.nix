@@ -163,9 +163,15 @@ in {
 
       config = {
         sops.secrets = {
-          "keys/stalwart/admin".restartUnits = ["stalwart.service"];
-          "keys/jetemail/username".restartUnits = ["stalwart-provision.service"];
-          "keys/jetemail/password".restartUnits = ["stalwart.service"];
+          "stalwart/admin" = {
+            restartUnits = ["stalwart.service"];
+            generate = {
+              rule = "alnum";
+              length = 40;
+            };
+          };
+          "jetemail/username".restartUnits = ["stalwart-provision.service"];
+          "jetemail/password".restartUnits = ["stalwart.service"];
         };
 
         # NoNewPrivileges unit: no exec transitions out of this profile.
@@ -237,8 +243,8 @@ in {
 
           # LoadCredential reads as root: no secret owners or acme group needed.
           credentials = {
-            admin = config.sops.secrets."keys/stalwart/admin".path;
-            jetemail-password = config.sops.secrets."keys/jetemail/password".path;
+            admin = config.sops.secrets."stalwart/admin".path;
+            jetemail-password = config.sops.secrets."jetemail/password".path;
             tls-cert = "/var/lib/acme/${cfg.hostname}/fullchain.pem";
             tls-key = "/var/lib/acme/${cfg.hostname}/key.pem";
           };
@@ -250,7 +256,7 @@ in {
             # Its readiness probe loops forever on a wrong URL or a dead server.
             timeout = 300;
             # MtaRelayAuthBasic.username is a plain string, without a File variant.
-            secretFiles.jetemail-username = config.sops.secrets."keys/jetemail/username".path;
+            secretFiles.jetemail-username = config.sops.secrets."jetemail/username".path;
 
             singletons = {
               SystemSettings = {

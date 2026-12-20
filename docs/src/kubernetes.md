@@ -12,7 +12,7 @@ flowchart LR
   hosth[host helpers: timers, transcode] -- "helper NodePorts / files" --> pods
   pods -- static local PVs --> host[(existing /persist/var/lib/*, /tank/*)]
   pods --> pg[(a CNPG Cluster per app<br/>local-path /tank/k8s)]
-  sops[sops-nix templates] -- services.k3s.manifests --> secrets[Secrets]
+  sops[nix-secrets] -- "SopsSecret, decrypted by the operator" --> secrets[Secrets]
   main[knot: main, manifests/prod] -- pull --> argo[Argo CD] --> pods
   alloy[Alloy DaemonSet] -- remote-write / push --> hostobs[(host Prometheus + Loki)]
 ```
@@ -21,7 +21,7 @@ flowchart LR
 
 |where|what|
 |---|---|
-|`services/k3s.nix`|k3s itself, the `cosmos.k8s.*` options, Argo CD (a k3s auto-deploy chart) with its kanidm login and route, the kanidm login to the API server (client `kubernetes`), the root Application `apps`, the Secrets rendered from sops, and the image registry's mirror and seed unit (`cosmos.k8s.images`)|
+|`services/k3s.nix`|k3s itself, the `cosmos.k8s.*` options, Argo CD (a k3s auto-deploy chart) with its kanidm login and route, the kanidm login to the API server (client `kubernetes`), the root Application `apps`, the `cosmos.k8s.secrets` option (SopsSecret rendering), and the image registry's mirror and seed unit (`cosmos.k8s.images`)|
 |`k8s/registry.nix`|zot, the OCI registry for config-built images ([Images](#images-built-from-the-flake))|
 |`k8s/*.nix`|one aspect per application set: the platform (`envoy-gateway`, `cnpg`, `gpu`, `monitoring`, `cluster-config`) and, later, each app. Each sets `cosmos.k8s.applications.<name>` to a nixidy application module|
 |`k8s/_nixidy/`|the nixidy environment: target (`target.nix`), chart pins (`charts.nix`), typed CRDs, the `webApp` template (`web-app.nix`), node facts (`node.nix`)|
@@ -83,14 +83,16 @@ sops-nix is the only secret store. An app declares its Secret by namespace and n
 
 ```nix
 cosmos.k8s.secrets.<ns>.<secret>.data.<k8sKey> = {
-  key = "keys/<app>/<name>";
+  key = "<app>/<name>";
   file = "common";   # or "host" (the default): hosts/endeavour
 };
 ```
 
-`services.k3s` turns each into a sops secret `k8s/<ns>/<secret>/<k8sKey>` and a sops template holding a `List` of the Namespace and the Secret, rendered by sops-nix straight into k3s's auto-deploy directory (`cosmos.k8s.manifestDir`). k3s applies it before Argo creates the namespace. It re-reads a linked manifest only when the link itself changes, never when the linked content does, so a changed value restarts `k3s.service` (sops-nix `restartUnits`): on start k3s re-checks every manifest against its checksum and applies the changed ones. Running pods are unaffected by the restart. A pod reads a changed Secret only after `k3s kubectl -n <ns> rollout restart deploy/<app>`. OAuth client secrets stay in sops because kanidm on the host reads the same value. CNPG generates every database credential (`<app>-db-app`) and Envoy its OIDC cookie keys.
+A key with no value yet can declare `generate` on its `cosmos.k8s.secrets` entry; `nix run .#secrets -- generate` creates it ([Adding a secret](secrets.md#adding-a-secret)).
 
-Removing a Secret's declaration makes k3s delete what it applied, the Namespace included: retire an app's Secret only together with the app.
+`nixidy switch .#prod` renders each declaration as a `SopsSecret` (`isindir.github.com/v1alpha3`, sync-wave `-1`) in `manifests/prod/<ns>/SopsSecret-<secret>.yaml`. The `sops-secrets` postprocessor (`_nixidy/sops-secret.py`) substitutes the `template` placeholders from nix-secrets and encrypts the values to the cluster's age recipients (`_nixidy/sops-recipients.nix`). It reuses the committed file when plaintext and recipients are unchanged, so a no-op switch leaves the tree byte-identical. Argo applies the SopsSecret, and the `sops-secrets` application's operator creates the Secret. The operator's own age key is still a k3s auto-deploy manifest (`secret-sops-secrets-operator-age-key.yaml`) and is the only Secret that comes from sops-nix. A changed value needs `nixidy switch .#prod`, `git add manifests`, commit and push, then `k3s kubectl -n <ns> rollout restart deploy/<app>`, because a pod reads env-sourced Secret values only at start. `checks.k8s-manifests` compares the SopsSecret file set and every other manifest, but not the encrypted SopsSecret contents, so a stale value is not caught there. OAuth client secrets stay in sops because kanidm on the host reads the same value. CNPG generates every database credential (`<app>-db-app`) and Envoy its OIDC cookie keys.
+
+Removing a Secret's declaration removes its SopsSecret from `manifests/prod`, and Argo prunes it on the next sync: retire an app's Secret only together with the app.
 
 ## Adding an app
 

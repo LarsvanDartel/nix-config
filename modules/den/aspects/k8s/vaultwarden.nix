@@ -39,7 +39,7 @@ in {
         # the only redirect kanidm ever sees.
         originUrl = ["https://${domain}/identity/connect/oidc-signin"];
         originLanding = "https://${domain}";
-        basicSecret = "keys/vaultwarden/oauth-client-secret";
+        basicSecret = "vaultwarden/oauth-client-secret";
         preferShortUsername = true;
         scopeMaps.vaultwarden-users = ["openid" "profile" "email"];
       };
@@ -53,8 +53,7 @@ in {
       cosmos.k8s = {
         # Hex only: vaultwarden URL-encodes it for Basic auth and kanidm compares it undecoded.
         secrets.vaultwarden.vaultwarden.data.SSO_CLIENT_SECRET = {
-          key = "keys/vaultwarden/oauth-client-secret";
-          file = "common";
+          key = "vaultwarden/oauth-client-secret";
         };
 
         applications.vaultwarden = {

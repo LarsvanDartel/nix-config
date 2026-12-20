@@ -15,6 +15,8 @@ spec:
             path:
               replaceFullPath: /oauth2/sign_out
               type: ReplaceFullPath
+            port: 443
+            scheme: https
             statusCode: 302
           type: RequestRedirect
       matches:

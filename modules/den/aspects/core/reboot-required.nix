@@ -86,7 +86,7 @@
           serviceConfig = {
             Type = "oneshot";
             ExecStart = lib.getExe check;
-            LoadCredential = "ntfy-password:${config.sops.secrets."keys/ntfy/password".path}";
+            LoadCredential = "ntfy-password:${config.sops.secrets."ntfy/password".path}";
 
             DynamicUser = true;
             CapabilityBoundingSet = [""];

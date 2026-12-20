@@ -1,9 +1,5 @@
 # services.crowdsec — behavioural detection and IP reputation: agents report to gaia's local API, whose bouncers enforce.
-{
-  den,
-  inputs,
-  ...
-}: let
+{den, ...}: let
   inherit (den.lib.policy) pipe;
 
   # Not a per-host option: remote agents dial it.
@@ -13,8 +9,7 @@
   metricsPort = 6060;
   bouncerMetricsPort = 60601;
 
-  commonSecrets = builtins.toString inputs.nix-secrets + "/hosts/common/secrets.yaml";
-  machineSecret = name: "keys/crowdsec/machines/${name}";
+  machineSecret = name: "crowdsec/machines/${name}";
 in {
   den.quirks.crowdsec-lapi.description = "URL of the crowdsec local API, for remote agents";
   den.quirks.crowdsec-machine.description = "Remote crowdsec agents (host names), registered by the local API";
@@ -206,7 +201,7 @@ in {
         }
       ];
 
-      sops.secrets.${secret}.sopsFile = commonSecrets;
+      sops.secrets.${secret}.sopsFile = config.cosmos.security.sops.commonFile;
 
       sops.templates."crowdsec-lapi-credentials.yaml" = {
         content = ''
@@ -260,9 +255,13 @@ in {
 
       config = {
         sops.secrets =
-          {"keys/crowdsec/enroll_key" = {};}
+          {"crowdsec/enroll-key" = {};}
           // lib.genAttrs (map machineSecret crowdsec-machine) (_: {
-            sopsFile = commonSecrets;
+            sopsFile = config.cosmos.security.sops.commonFile;
+            generate = {
+              rule = "hex";
+              length = 32;
+            };
             restartUnits = ["crowdsec-machines.service"];
           });
 
@@ -307,7 +306,7 @@ in {
             # The enroll key is not optional: netbird-proxy's access logs never reach disk, so published
             # services rely on the community blocklist it enables plus remote agents.
             console = {
-              enrollKeyFile = config.sops.secrets."keys/crowdsec/enroll_key".path;
+              enrollKeyFile = config.sops.secrets."crowdsec/enroll-key".path;
               configuration = {
                 share_manual_decisions = true;
                 share_tainted = true;

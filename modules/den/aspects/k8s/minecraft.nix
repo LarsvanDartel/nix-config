@@ -78,7 +78,13 @@ in {
 
       cosmos.k8s = {
         # The password mc-backup uses to pause saves over rcon.
-        secrets.minecraft.minecraft-rcon.data.rcon-password.key = "keys/minecraft/rcon-password";
+        secrets.minecraft.minecraft-rcon.data.rcon-password = {
+          key = "minecraft/rcon-password";
+          generate = {
+            rule = "hex";
+            length = 24;
+          };
+        };
 
         applications.minecraft = {lib, ...}: {
           # mc-router owns the replica count; Argo must not scale it back.

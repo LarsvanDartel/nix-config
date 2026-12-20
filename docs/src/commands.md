@@ -6,6 +6,8 @@ nix flake check              # everything, incl. deploy-activate (slow: embeds e
 nixidy switch .#prod         # in the dev shell: render the k8s applications into manifests/prod, then `git add manifests` (see Kubernetes)
 nix build .#checks.x86_64-linux.k8s-manifests   # fails when manifests/prod is stale; fetches charts, so local only
 nix run .#write-tack [-- <pin|group>]   # render .tack/pins.toml from tack.inputs and update pins (see Pins)
+nix run .#secrets -- check --root ~/nix-secrets   # nix-secrets against the key manifest: missing, orphaned, misplaced keys (see Secrets)
+nix run .#secrets -- generate [--dry-run]         # create the missing keys the manifest declares (--root defaults to $NIX_SECRETS or ~/nix-secrets)
 nix build .#docs             # this book, with the topology diagrams; `mdbook serve docs` in the devshell for a live preview (without them)
 nix build .#topology.x86_64-linux.config.output   # the nix-topology diagrams alone (main.svg, network.svg)
 

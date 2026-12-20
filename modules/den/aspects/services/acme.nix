@@ -10,13 +10,13 @@
       }
     ];
 
-    sops.secrets."keys/cloudflare/dns" = {};
+    sops.secrets."cloudflare/dns" = {};
     security.acme = {
       acceptTerms = true;
       defaults = {
         email = "admin@lvdar.nl";
         dnsProvider = "cloudflare";
-        credentialFiles.CLOUDFLARE_DNS_API_TOKEN_FILE = config.sops.secrets."keys/cloudflare/dns".path;
+        credentialFiles.CLOUDFLARE_DNS_API_TOKEN_FILE = config.sops.secrets."cloudflare/dns".path;
       };
       certs."lvdar.nl" = {
         domain = "*.lvdar.nl";

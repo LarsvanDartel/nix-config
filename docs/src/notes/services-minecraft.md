@@ -28,7 +28,7 @@ Never add the directory to `cosmos.system.impermanence.persist`: `/tank` is outs
 
 ## Backups
 
-The chart's mc-backup sidecar tars `/data` (jars, caches and logs excluded) into `/tank/minecraft/backups`, the one path restic copies. It pauses saves over rcon (`save-off`, `save-all`), so the server never stops for it. It backs up two minutes after a start, every 24 hours while running, and once more on termination (`backupOnTerminate`: without it a session shorter than the interval would leave no backup). Tarballs older than seven days are pruned. The rcon password is the sops key `keys/minecraft/rcon-password`, shared by the server and the sidecar through the Secret `minecraft-rcon`.
+The chart's mc-backup sidecar tars `/data` (jars, caches and logs excluded) into `/tank/minecraft/backups`, the one path restic copies. It pauses saves over rcon (`save-off`, `save-all`), so the server never stops for it. It backs up two minutes after a start, every 24 hours while running, and once more on termination (`backupOnTerminate`: without it a session shorter than the interval would leave no backup). Tarballs older than seven days are pruned. The rcon password is the sops key `minecraft/rcon-password`, shared by the server and the sidecar through the Secret `minecraft-rcon`.
 
 Restore: stop the server (`scale --replicas=0`; mc-router would start it on a join, so do it with the gateway's port blocked or while nobody joins), extract the tarball over `/tank/minecraft/create`, scale back to 1. Old `hardcore` and `smp` directories next to `create` are no longer in restic; they are in the dataset snapshots.
 

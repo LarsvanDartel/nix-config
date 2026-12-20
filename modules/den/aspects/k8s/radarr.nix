@@ -21,7 +21,13 @@ in {
     kanidm-provision = import ../services/_netbird-groups.nix "netbird-radarr";
 
     nixos.cosmos.k8s = {
-      secrets.radarr.radarr.data.RADARR__AUTH__APIKEY.key = "keys/radarr/api-key";
+      secrets.radarr.radarr.data.RADARR__AUTH__APIKEY = {
+        key = "radarr/api-key";
+        generate = {
+          rule = "hex";
+          length = 16;
+        };
+      };
 
       applications.radarr = {
         templates.webApp.radarr = {

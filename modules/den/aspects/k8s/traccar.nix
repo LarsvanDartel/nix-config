@@ -55,7 +55,7 @@ in {
       };
       oauth2.traccar = {
         displayName = "Traccar";
-        basicSecret = "keys/traccar/oauth-client-secret";
+        basicSecret = "traccar/oauth-client-secret";
         allowInsecureClientDisablePkce = true;
         originUrl = ["https://traccar.lvdar.nl/api/session/openid/callback" "org.traccar.manager://api/session/openid/callback"];
         originLanding = "https://traccar.lvdar.nl";
@@ -183,12 +183,11 @@ in {
         secrets.traccar = {
           traccar.data = {
             OPENID_CLIENT_SECRET = {
-              key = "keys/traccar/oauth-client-secret";
-              file = "common";
+              key = "traccar/oauth-client-secret";
             };
-            NOTIFICATOR_TRACCAR_KEY.key = "keys/traccar/notifications-key";
+            NOTIFICATOR_TRACCAR_KEY.key = "traccar/notifications-key";
           };
-          tile.data.password.key = "keys/tile/password";
+          tile.data.password.key = "tile/password";
         };
 
         applications.traccar = {lib, ...}: {

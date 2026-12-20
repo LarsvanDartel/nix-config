@@ -14,7 +14,7 @@
 
       cfg = config.cosmos.services.restic;
 
-      sshKey = config.sops.secrets."keys/stardust/ssh-key".path;
+      sshKey = config.sops.secrets."stardust/ssh-key".path;
 
       # Restore from the dump; a file copy of live PGDATA may not replay.
       pgBackupDir = "/var/backup/postgresql";
@@ -135,13 +135,13 @@
 
       config = {
         sops.secrets = {
-          "keys/stardust/password" = {};
-          "keys/stardust/ssh-key" = {};
+          "stardust/password" = {};
+          "stardust/ssh-key" = {};
         };
 
         # apparmor.d's ssh profile reads only ~/.ssh keys; sops' symlink resolves under /run/secrets.d.
         security.apparmor.includes."local/ssh" = ''
-          /run/secrets.d/*/keys/stardust/ssh-key r,
+          /run/secrets.d/*/stardust/ssh-key r,
         '';
 
         # Pinned, not accept-new: trusting first contact could send the only
@@ -177,7 +177,7 @@
           inherit (cfg) repository exclude;
           paths = cfg.paths ++ lib.optional cfg.postgresDump pgBackupDir;
 
-          passwordFile = config.sops.secrets."keys/stardust/password".path;
+          passwordFile = config.sops.secrets."stardust/password".path;
           initialize = true;
 
           # -s sftp: the box has no shell. Register keys in Hetzner's interface (authorized_keys over

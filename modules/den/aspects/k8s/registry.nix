@@ -123,7 +123,17 @@ in {
         registry.publishers = publishers;
 
         secrets.registry.registry.data.htpasswd = {
-          key = "keys/registry/htpasswd-b64";
+          key = "registry/htpasswd-b64";
+          generate = {
+            rule = "script";
+            script = ''
+              {
+                htpasswd -nbB pusher "$(cat "$deps/registry__pusher-password")"
+                htpasswd -nbB reader "$(cat "$deps/registry__reader-password")"
+              } | grep -v '^$' | base64 -w0
+            '';
+            dependencies = ["registry/pusher-password" "registry/reader-password"];
+          };
           base64 = true;
         };
 

@@ -1,5 +1,5 @@
 # services.smartd — SMART disk alerts over ntfy, on endeavour only (gaia's disk is virtual, pioneer's an SD card).
-{inputs, ...}: {
+{...}: {
   den.aspects.services.smartd.nixos = {
     config,
     lib,
@@ -19,7 +19,7 @@
       text = ''
         # smartd calls this like a mailer: body on stdin, summary in the environment; sendmail's
         # `-i "$recipient"` is accepted and ignored.
-        password="$(cat ${config.sops.secrets."keys/ntfy/password".path})"
+        password="$(cat ${config.sops.secrets."ntfy/password".path})"
 
         # SMARTD_MESSAGE is the verdict; stdin adds the full `smartctl -a` dump. Truncated to fit a phone notification.
         body="$(printf '%s\n\n%s' "''${SMARTD_MESSAGE:-}" "$(cat)" | head -c 3000)"
@@ -84,8 +84,8 @@
 
     config = {
       # Also declared by core.notify-failure; keeps this working without it.
-      sops.secrets."keys/ntfy/password".sopsFile =
-        builtins.toString inputs.nix-secrets + "/hosts/common/secrets.yaml";
+      sops.secrets."ntfy/password".sopsFile =
+        config.cosmos.security.sops.commonFile;
 
       environment.systemPackages = [pkgs.smartmontools];
 

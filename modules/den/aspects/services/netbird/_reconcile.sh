@@ -20,7 +20,7 @@ case "$code" in
   case "$token" in
   nbp_*)
     echo "netbird: management refused the API token (HTTP $code)." >&2
-    echo "netbird: keys/netbird/api-token is invalid or expired. Nothing can be published until it is replaced — existing services keep working, so this does not show up as an outage." >&2
+    echo "netbird: netbird/api-token is invalid or expired. Nothing can be published until it is replaced — existing services keep working, so this does not show up as an outage." >&2
     exit 1
     ;;
   *)

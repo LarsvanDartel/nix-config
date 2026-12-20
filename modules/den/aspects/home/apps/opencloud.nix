@@ -6,7 +6,7 @@
     ...
   }: {
     # An OpenCloud App Token (account settings → App Tokens); WebDAV cannot do the kanidm OIDC login.
-    sops.secrets."keys/opencloud/app-token".sopsFile = osConfig.sops.defaultSopsFile;
+    sops.secrets."opencloud/app-token".sopsFile = osConfig.sops.defaultSopsFile;
 
     programs.rclone = {
       enable = true;
@@ -18,7 +18,7 @@
           user = "lvdar@lvdar.nl";
         };
         # `rclone config update` obscures it on the way into rclone.conf.
-        secrets.pass = config.sops.secrets."keys/opencloud/app-token".path;
+        secrets.pass = config.sops.secrets."opencloud/app-token".path;
 
         mounts."" = {
           enable = true;

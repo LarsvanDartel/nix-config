@@ -180,9 +180,9 @@
         # GitHub API token for nix and tack: unauthenticated, 60 requests/h is less than one pin update.
         # `!include` skips a missing file, so nix still works before sops renders it.
         ({config, ...}: {
-          sops.secrets."keys/github/token" = {};
+          sops.secrets."github/token" = {};
           sops.templates."nix-access-tokens.conf" = {
-            content = "access-tokens = github.com=${config.sops.placeholder."keys/github/token"}\n";
+            content = "access-tokens = github.com=${config.sops.placeholder."github/token"}\n";
             owner = "lvdar";
           };
           nix.extraOptions = "!include ${config.sops.templates."nix-access-tokens.conf".path}";

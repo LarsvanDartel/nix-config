@@ -2,6 +2,7 @@
 {...}: {
   den.aspects.home.tino.homeManager = {
     config,
+    osConfig,
     pkgs,
     ...
   }: {
@@ -11,8 +12,8 @@
     programs.git.settings.tino.url = "https://tino.lvdar.nl";
 
     # Minted on endeavour (/var/lib/tino/api_keys.yml), where per-bucket committer access is granted.
-    sops.secrets."keys/tino/api-key" = {
-      sopsFile = "${config.cosmos.security.sops.sopsFolder}/common/secrets.yaml";
+    sops.secrets."tino/api-key" = {
+      sopsFile = "${osConfig.cosmos.security.sops.root}/users/common/secrets.yaml";
       path = "${config.home.homeDirectory}/.config/tino/api-key";
     };
   };

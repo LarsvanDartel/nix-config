@@ -28,11 +28,17 @@ in {
       pkgs,
       ...
     }: let
-      secret = config.sops.secrets."keys/suwayomi/basic-auth-password".path;
+      secret = config.sops.secrets."suwayomi/basic-auth-password".path;
       api = "http://${config.cosmos.k8s.nodeAddress}:${toString port}/api/graphql";
     in {
       cosmos.k8s = {
-        secrets.suwayomi.suwayomi.data.AUTH_PASSWORD.key = "keys/suwayomi/basic-auth-password";
+        secrets.suwayomi.suwayomi.data.AUTH_PASSWORD = {
+          key = "suwayomi/basic-auth-password";
+          generate = {
+            rule = "alnum";
+            length = 32;
+          };
+        };
 
         applications.suwayomi = {
           templates.webApp.suwayomi = {
@@ -117,7 +123,7 @@ in {
       cosmos.user.extraGroups = lib.optional live "suwayomi";
       systemd.tmpfiles.rules = lib.optional live "L+ /home/${config.cosmos.user.name}/manga - - - - ${downloadsDir}";
 
-      sops.secrets."keys/suwayomi/basic-auth-password" = lib.mkIf live {owner = "suwayomi";};
+      sops.secrets."suwayomi/basic-auth-password" = lib.mkIf live {owner = "suwayomi";};
 
       # Comick's CDN 429s bursts and the downloader parks chapters as ERROR after three tries;
       # only a dequeue resets the counter, so sweep ERROR entries out and re-enqueue them.

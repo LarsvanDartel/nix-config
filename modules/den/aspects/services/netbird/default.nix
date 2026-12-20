@@ -333,7 +333,7 @@ in {
         serviceConfig = {
           Type = "oneshot";
           ExecStart = lib.getExe exec;
-          LoadCredential = ["api-token:${config.sops.secrets."keys/netbird/api-token".path}"];
+          LoadCredential = ["api-token:${config.sops.secrets."netbird/api-token".path}"];
         };
       };
 
@@ -577,11 +577,23 @@ in {
 
         sops.secrets = {
           # coturn's preStart reads this as the service user; root-only gives EACCES.
-          "keys/netbird/coturn-password".owner = "turnserver";
-          "keys/netbird/turn-secret" = {};
-          "keys/netbird/datastore-encryption-key" = {};
-          "keys/netbird/proxy-token" = {};
-          "keys/netbird/api-token" = {};
+          "netbird/coturn-password" = {
+            owner = "turnserver";
+            generate = {
+              rule = "base64";
+              length = 32;
+            };
+          };
+          "netbird/turn-secret".generate = {
+            rule = "base64";
+            length = 32;
+          };
+          "netbird/datastore-encryption-key".generate = {
+            rule = "base64";
+            length = 32;
+          };
+          "netbird/proxy-token" = {};
+          "netbird/api-token" = {};
         };
 
         cosmos.system.impermanence.persist.directories =
@@ -619,7 +631,7 @@ in {
 
           coturn = {
             enable = true;
-            passwordFile = config.sops.secrets."keys/netbird/coturn-password".path;
+            passwordFile = config.sops.secrets."netbird/coturn-password".path;
           };
 
           management = {
@@ -629,11 +641,11 @@ in {
 
             settings = {
               DataStoreEncryptionKey._secret =
-                config.sops.secrets."keys/netbird/datastore-encryption-key".path;
+                config.sops.secrets."netbird/datastore-encryption-key".path;
 
               # Module default is a placeholder that warns; this flake aborts on warn.
               TURNConfig.Secret._secret =
-                config.sops.secrets."keys/netbird/turn-secret".path;
+                config.sops.secrets."netbird/turn-secret".path;
 
               # The SNI splitter and the proxy both speak PROXY protocol: only loopback is trustworthy.
               ReverseProxy = {
@@ -836,7 +848,7 @@ in {
 
           serviceConfig = {
             LoadCredential =
-              ["token:${config.sops.secrets."keys/netbird/proxy-token".path}"]
+              ["token:${config.sops.secrets."netbird/proxy-token".path}"]
               ++ lib.optional config.services.crowdsec.enable "crowdsec-key:${crowdsecKeyFile}";
             Restart = "always";
             RestartSec = "5s";

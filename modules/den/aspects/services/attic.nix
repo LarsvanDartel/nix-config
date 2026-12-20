@@ -1,9 +1,5 @@
 # services.attic — the binary cache the whole fleet pulls from.
-{
-  den,
-  inputs,
-  ...
-}: {
+{den, ...}: {
   den.aspects.services.attic.client = {
     includes = [den.aspects.core.sops];
 
@@ -62,7 +58,7 @@
 
             Minted by attic when the cache was created and safe to keep in the
             repo: it verifies signatures, it does not make them. The private
-            half never leaves keys/attic/token-secret.
+            half never leaves attic/token-secret.
 
             The cache is also marked `public`, which here means "no token needed
             to pull" rather than "reachable by anyone" — it only listens on the
@@ -109,8 +105,8 @@
 
         (lib.mkIf cfg.watchStore.enable {
           sops = {
-            secrets."keys/attic/push-token" = {
-              sopsFile = builtins.toString inputs.nix-secrets + "/hosts/common/secrets.yaml";
+            secrets."attic/push-token" = {
+              sopsFile = config.cosmos.security.sops.commonFile;
               mode = "0400";
             };
 
@@ -119,7 +115,7 @@
 
               [servers.${cfg.cacheName}]
               endpoint = "${cfg.serverUrl}/"
-              token = "${config.sops.placeholder."keys/attic/push-token"}"
+              token = "${config.sops.placeholder."attic/push-token"}"
             '';
           };
 
@@ -229,9 +225,12 @@
       config = {
         # EnvironmentFile is opened by systemd as root, so no owner needed.
         sops = {
-          secrets."keys/attic/token-secret" = {};
+          secrets."attic/token-secret".generate = {
+            rule = "script";
+            script = "openssl genrsa -traditional 4096 | base64 -w0";
+          };
           templates."attic.env".content = ''
-            ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64=${config.sops.placeholder."keys/attic/token-secret"}
+            ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64=${config.sops.placeholder."attic/token-secret"}
           '';
         };
 
