@@ -22,7 +22,7 @@ flowchart LR
 |where|what|
 |---|---|
 |`services/k3s.nix`|k3s itself, the `cosmos.k8s.*` options, Argo CD (a k3s auto-deploy chart) with its kanidm login and route, the kanidm login to the API server (client `kubernetes`), the root Application `apps`, the `cosmos.k8s.secrets` option (SopsSecret rendering), and the image registry's mirror and seed unit (`cosmos.k8s.images`)|
-|`k8s/registry.nix`|zot, the OCI registry for config-built images ([Images](#images-built-from-the-flake))|
+|`k8s/registry.nix`|zot, the OCI registry for config-built images and the apps' CI pushes ([Images](#images-built-from-the-flake)), public at `registry.lvdar.nl`; nothing is anonymous. Its web UI and search sign in with the htpasswd accounts or through kanidm (client `registry`, group `registry-users`; `lvdar` reads via the `reader` policy); the session cookie keys are the `session-keys.json` secret key|
 |`k8s/*.nix`|one aspect per application set: the platform (`envoy-gateway`, `cnpg`, `gpu`, `monitoring`, `cluster-config`) and, later, each app. Each sets `cosmos.k8s.applications.<name>` to a nixidy application module|
 |`k8s/_nixidy/`|the nixidy environment: target (`target.nix`), chart pins (`charts.nix`), typed CRDs, the `webApp` template (`web-app.nix`), node facts (`node.nix`)|
 |`k8s/_edge.nix`|the gateway port and the `netbird-service`/`kanidm-provision` shapes of k8s apps|

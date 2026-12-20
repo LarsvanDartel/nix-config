@@ -22,8 +22,9 @@
     tile-traccar = "did:plc:becwtf6zuchk6brq4ffzelxc";
     typstnique = "did:plc:6a3m23qfarmtw43jgrzvwbcy";
   };
+  # lvdar is the kanidm browser login (preferred_username).
   reader = {
-    users = ["reader"];
+    users = ["reader" "lvdar"];
     actions = ["read"];
   };
 
@@ -40,12 +41,25 @@
     http = {
       address = "0.0.0.0";
       port = toString port;
+      # The OIDC redirect URI is built from this; without it zot sends http://0.0.0.0:5000/….
+      externalUrl = "https://${domain}";
       # zot's 60 s default cuts large layer uploads through the edge.
       readTimeout = "0s";
       writeTimeout = "0s";
       auth = {
         htpasswd.path = "/auth/htpasswd";
         failDelay = 5;
+        # Without session keys zot never registers its login routes.
+        sessionKeysFile = "/auth/session-keys.json";
+        secureSession = true;
+        # Browser login; zot only accepts the generic provider key `oidc`.
+        openid.providers.oidc = {
+          name = "kanidm";
+          issuer = "https://auth.lvdar.nl/oauth2/openid/registry";
+          credentialsFile = "/auth/oidc-credentials.json";
+          scopes = ["openid" "profile" "email"];
+          claimMapping.username = "preferred_username";
+        };
         # No realm/service: zot would challenge with Bearer, whose token endpoint refuses htpasswd users.
         bearer.oidc = [
           {
@@ -94,6 +108,11 @@
         publishers;
     };
     log.level = "info";
+    # The UI lists repositories through the search extension; both need zot's own auth.
+    extensions = {
+      search.enable = true;
+      ui.enable = true;
+    };
   };
 in {
   den.aspects.k8s.registry = {
@@ -104,6 +123,24 @@ in {
       registry = {
         bearerAuth.enable = false;
         targets = edge.targets {inherit host;};
+      };
+    };
+
+    kanidm-provision = {
+      groups.registry-users = {
+        overwriteMembers = false;
+        members = ["lvdar"];
+      };
+
+      oauth2.registry = {
+        displayName = "Registry";
+        basicSecret = "registry/oauth-client-secret";
+        originUrl = "https://${domain}/zot/auth/callback/oidc";
+        originLanding = "https://${domain}";
+        # zot sends PKCE only for clients without a secret; kanidm enforces it otherwise.
+        allowInsecureClientDisablePkce = true;
+        scopeMaps.registry-users = ["openid" "profile" "email"];
+        preferShortUsername = true;
       };
     };
 
@@ -122,19 +159,39 @@ in {
       cosmos.k8s = {
         registry.publishers = publishers;
 
-        secrets.registry.registry.data.htpasswd = {
-          key = "registry/htpasswd-b64";
-          generate = {
-            rule = "script";
-            script = ''
-              {
-                htpasswd -nbB pusher "$(cat "$deps/registry__pusher-password")"
-                htpasswd -nbB reader "$(cat "$deps/registry__reader-password")"
-              } | grep -v '^$' | base64 -w0
-            '';
-            dependencies = ["registry/pusher-password" "registry/reader-password"];
+        secrets.registry.registry.data = {
+          htpasswd = {
+            key = "registry/htpasswd-b64";
+            generate = {
+              rule = "script";
+              script = ''
+                {
+                  htpasswd -nbB pusher "$(cat "$deps/registry__pusher-password")"
+                  htpasswd -nbB reader "$(cat "$deps/registry__reader-password")"
+                } | grep -v '^$' | base64 -w0
+              '';
+              dependencies = ["registry/pusher-password" "registry/reader-password"];
+            };
+            base64 = true;
           };
-          base64 = true;
+          # A hash key (64 hex chars) and an AES-256 encrypt key (32 hex chars) for zot's session cookies.
+          "session-keys.json" = {
+            key = "registry/session-keys-b64";
+            generate = {
+              rule = "script";
+              script = ''printf '{"hashKey":"%s","encryptKey":"%s"}' "$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')" "$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')" | base64 -w0'';
+            };
+            base64 = true;
+          };
+          "oidc-credentials.json" = {
+            key = "registry/oidc-credentials-b64";
+            generate = {
+              rule = "script";
+              script = ''printf '{"clientid":"registry","clientsecret":"%s"}' "$(cat "$deps/registry__oauth-client-secret")" | base64 -w0'';
+              dependencies = ["registry/oauth-client-secret"];
+            };
+            base64 = true;
+          };
         };
 
         applications.registry = {lib, ...}: {

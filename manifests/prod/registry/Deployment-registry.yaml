@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: 0493bf3b1c313811ac145f63aff1efcfee646a4f2f384822072275eca0a710cb
+        checksum/config: 5ab311e1a20ba7518c5c7ba42e7aeaea7c2653379d3b0cfa26b22e0ed53e81bd
       labels:
         app.kubernetes.io/name: registry
     spec:
