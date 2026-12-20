@@ -124,8 +124,12 @@
                 checks = ["nix flake check" "nix build .#gewis-aoc .#present"];
               };
               typstnique = {
-                url = "git@github.com:LarsvanDartel/typstnique.git";
+                url = "git@knot.lvdar.nl:did:plc:6a3m23qfarmtw43jgrzvwbcy";
                 checks = ["nix flake check" "nix build"];
+              };
+              tile-traccar = {
+                url = "git@knot.lvdar.nl:did:plc:becwtf6zuchk6brq4ffzelxc";
+                checks = ["nix build .#image"];
               };
             };
           };

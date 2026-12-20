@@ -37,10 +37,8 @@ url = "github:GEHACK/genix"
 
 [inputs.gewis-aoc]
 group = "own"
+type = "fetch"
 url = "knot:did:plc:aomkxcjtprbtc6rzsho5rexe"
-
-[inputs.gewis-aoc.follows]
-launchpad = "launchpad"
 
 [inputs.home-manager]
 group = "system"
@@ -145,8 +143,8 @@ type = "fetch"
 url = "github:gskinner/regexr"
 
 [inputs.site]
-exclude_follow = ["*"]
 group = "own"
+type = "fetch"
 url = "git+https://tangled.org/lvdar.nl/site"
 
 [inputs.sops-nix]
@@ -167,14 +165,19 @@ exclude_follow = ["nixpkgs"]
 group = "services"
 url = "git+https://tangled.org/tangled.org/core"
 
+[inputs.tile-traccar]
+group = "own"
+type = "fetch"
+url = "knot:did:plc:becwtf6zuchk6brq4ffzelxc"
+
 [inputs.treefmt-nix]
 group = "infra"
 url = "github:numtide/treefmt-nix"
 
 [inputs.typstnique]
-exclude_follow = ["*"]
 group = "own"
-url = "github:LarsvanDartel/typstnique"
+type = "fetch"
+url = "knot:did:plc:6a3m23qfarmtw43jgrzvwbcy"
 
 [inputs.wallpapers]
 group = "own"

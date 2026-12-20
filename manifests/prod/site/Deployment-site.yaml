@@ -17,16 +17,8 @@ spec:
     spec:
       containers:
         - env:
-            - name: LEPTOS_ENV
-              value: PROD
-            - name: LEPTOS_OUTPUT_NAME
-              value: site
             - name: LEPTOS_SITE_ADDR
               value: 0.0.0.0:3031
-            - name: LEPTOS_SITE_PKG_DIR
-              value: pkg
-            - name: LEPTOS_SITE_ROOT
-              value: /nix/store/x1lpfh6r5gnbcmcz7yclmbgvsl261k94-site-0.1.0/share/site/site
             - name: RUST_LOG
               value: info,hyper=warn,tower=warn
             - name: SITE_AUTHOR
@@ -49,7 +41,7 @@ spec:
               value: "false"
             - name: SITE_TITLE
               value: Lars van Dartel
-          image: registry.k3s.internal:5500/site:76pfi9mamw7ark7l3y16dhsz5jdzr34b
+          image: registry.k3s.internal:5500/site:6704f6cfb9cbf3a2841e9a0e66dd036ca7baa093
           name: site
           ports:
             - containerPort: 3031

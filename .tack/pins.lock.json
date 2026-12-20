@@ -35,8 +35,9 @@
     "stylix": "github:nix-community/stylix",
     "tack": "github:manic-systems/tack",
     "tangled": "git+https://tangled.org/tangled.org/core",
+    "tile-traccar": "git+https://knot.lvdar.nl/did:plc:becwtf6zuchk6brq4ffzelxc",
     "treefmt-nix": "github:numtide/treefmt-nix",
-    "typstnique": "github:LarsvanDartel/typstnique",
+    "typstnique": "git+https://knot.lvdar.nl/did:plc:6a3m23qfarmtw43jgrzvwbcy",
     "wallpapers": "git+https://knot.lvdar.nl/did:plc:nmkqw2d6qov4smqqvovwmwof",
     "web-bluetooth-firefox": "github:rfvx/web-bluetooth-firefox-linux",
     "zen-browser": "github:0xc000022070/zen-browser-flake"
@@ -114,9 +115,9 @@
     "type": "git",
     "url": "https://knot.lvdar.nl/did:plc:aomkxcjtprbtc6rzsho5rexe",
     "ref": "HEAD",
-    "rev": "4346ac54fe1bff3d719e69d7c25cb3dc79577380",
-    "narHash": "sha256-6pgL9u8qOB24ItuPsz/lcSYPMn9W4kCKX81Ine4JV8c=",
-    "lastModified": 1796620932
+    "rev": "ce90c1e784f886459857eb376bb4157d120806e8",
+    "narHash": "sha256-7rx//qarC3MJS0h5ItyxXnJuSCcsgwwpw1eZu+kBzL4=",
+    "lastModified": 1797750872
   },
   "home-manager": {
     "type": "github",
@@ -208,9 +209,9 @@
     "type": "git",
     "url": "https://knot.lvdar.nl/did:plc:lz6wnhglzbatsbxadexhf3bx",
     "ref": "HEAD",
-    "rev": "700852388aa51799a48e401e0f557228a7ac89af",
-    "narHash": "sha256-lC4o4H/BjPpdJ76gLM0Qp5FaVEgXn++u0HlmpZJWXHk=",
-    "lastModified": 1796621228
+    "rev": "d7822b902cb88a6debb9faad165cb4920d35c963",
+    "narHash": "sha256-NtqaYETqpEheOB36SajluiCKAGYDc+T5Rmhxk1NeRtw=",
+    "lastModified": 1797750506
   },
   "nix-index-database": {
     "type": "github",
@@ -379,9 +380,9 @@
     "type": "git",
     "url": "https://tangled.org/lvdar.nl/site",
     "ref": "HEAD",
-    "rev": "f3beac3703bbfd578c6a48556edbc9239bad3a4e",
-    "narHash": "sha256-Nfc5CjmXhQMd6vzSuwOW7l5dObkkSXLPXzg70xnKynw=",
-    "lastModified": 1797350338
+    "rev": "6704f6cfb9cbf3a2841e9a0e66dd036ca7baa093",
+    "narHash": "sha256-B6llSOjNZGi8+z9rbq90bCWYNJsNSjTBlIgqmXr6qxg=",
+    "lastModified": 1797750870
   },
   "sops-nix": {
     "type": "github",
@@ -436,6 +437,14 @@
     "narHash": "sha256-/J6wHevbdWJaKH5obbqFHKpS3iL53Ar+dTJRdgv3Ikw=",
     "lastModified": 1797456764
   },
+  "tile-traccar": {
+    "type": "git",
+    "url": "https://knot.lvdar.nl/did:plc:becwtf6zuchk6brq4ffzelxc",
+    "ref": "HEAD",
+    "rev": "e962544f128d5fb0eec07a8eaa6f3eab2e95b5ed",
+    "narHash": "sha256-opN4nBiBlOuaeVHLAiYUwXAcxJQS6HIIIlE2dgp5NyQ=",
+    "lastModified": 1797786447
+  },
   "treefmt-nix": {
     "type": "github",
     "owner": "numtide",
@@ -446,13 +455,12 @@
     "public": true
   },
   "typstnique": {
-    "type": "github",
-    "owner": "LarsvanDartel",
-    "repo": "typstnique",
-    "rev": "c3ca3eb8394a7e959cf41cdda47b79e0b15fe30f",
-    "narHash": "sha256-7bEYGrVMU0Bo2aMuc1vLc2iZGM0LBerTITl6Wy9lK28=",
-    "lastModified": 1796622218,
-    "public": true
+    "type": "git",
+    "url": "https://knot.lvdar.nl/did:plc:6a3m23qfarmtw43jgrzvwbcy",
+    "ref": "HEAD",
+    "rev": "1cfb1891eaebb3ab221f11ef0b6a0a393e13d389",
+    "narHash": "sha256-vivC2W1kfkPzw7rK6hRNhrTqHkMaXSDfH0o3ackT3rA=",
+    "lastModified": 1797786444
   },
   "wallpapers": {
     "type": "git",

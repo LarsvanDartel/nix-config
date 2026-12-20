@@ -1,10 +1,7 @@
 # k8s.gewis-aoc — aoc.lvdar.nl, the live puzzle for the GEWIS Advent of Code talk, on endeavour's k3s.
-{
-  den,
-  inputs,
-  ...
-}: let
+{den, ...}: let
   edge = import ./_edge.nix;
+  pinRev = import ./_pin-rev.nix;
 
   publicPort = 3032;
   # Who solved first. Mesh-only on purpose: a NodePort, never a netbird-service.
@@ -14,10 +11,11 @@
   uid = 941;
   dataDir = "/var/lib/gewis-aoc";
 in {
+  # Only its commit: the repo's CI pushes the image tagged with it.
   tack.inputs.gewis-aoc = {
     url = "knot:did:plc:aomkxcjtprbtc6rzsho5rexe";
+    type = "fetch";
     group = "own";
-    follows.launchpad = "launchpad";
   };
 
   den.aspects.k8s.gewis-aoc = {
@@ -30,26 +28,12 @@ in {
       };
     };
 
-    nixos = {
-      config,
-      pkgs,
-      ...
-    }: {
+    nixos = {config, ...}: {
       cosmos = {
         system.impermanence.persist.directories = [dataDir];
 
         k8s = {
-          images.gewis-aoc = pkgs.dockerTools.streamLayeredImage {
-            name = "gewis-aoc";
-            contents = [inputs.gewis-aoc.packages.${pkgs.stdenv.hostPlatform.system}.default];
-            config = {
-              Entrypoint = ["gewis-aoc"];
-              ExposedPorts = {
-                "${toString publicPort}/tcp" = {};
-                "${toString adminPort}/tcp" = {};
-              };
-            };
-          };
+          ciImages.gewis-aoc = pinRev "gewis-aoc";
 
           applications.gewis-aoc = {
             templates.webApp.gewis-aoc = {

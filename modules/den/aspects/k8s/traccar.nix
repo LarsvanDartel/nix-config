@@ -5,6 +5,7 @@
   ...
 }: let
   edge = import ./_edge.nix;
+  pinRev = import ./_pin-rev.nix;
   static = import ./_nixidy/static-volume.nix;
 
   domain = "traccar.lvdar.nl";
@@ -20,6 +21,13 @@
   tileState = static.mk "tile-traccar" "state" tileStateDir;
   tileLabels."app.kubernetes.io/name" = "tile-traccar";
 in {
+  # Only its commit: the repo's CI pushes the tile-traccar image tagged with it.
+  tack.inputs.tile-traccar = {
+    url = "knot:did:plc:becwtf6zuchk6brq4ffzelxc";
+    type = "fetch";
+    group = "own";
+  };
+
   den.aspects.k8s.traccar = {
     includes = [den.aspects.services.k3s];
 
@@ -105,8 +113,6 @@ in {
 
       configFile = mkConfig settings;
 
-      python = pkgs.python3.withPackages (ps: [ps.pytile ps.aiohttp]);
-
       # Traccar stores its config as XML; secrets come from env (CONFIG_USE_ENVIRONMENT_VARIABLES).
       settings = {
         protocol = lib.mapAttrs (_: p: {port = toString p;}) protocolPorts;
@@ -170,15 +176,7 @@ in {
           };
         };
 
-        images.tile-traccar = pkgs.dockerTools.streamLayeredImage {
-          name = "tile-traccar";
-          contents = [pkgs.dockerTools.fakeNss];
-          extraCommands = "mkdir -m 1777 tmp";
-          config = {
-            Entrypoint = ["${python}/bin/python3" "${./_tile-traccar.py}"];
-            Env = ["SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt" "PYTHONUNBUFFERED=1"];
-          };
-        };
+        ciImages.tile-traccar = pinRev "tile-traccar";
 
         secrets.traccar = {
           traccar.data = {

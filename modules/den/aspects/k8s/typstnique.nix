@@ -1,20 +1,17 @@
 # k8s.typstnique — the typstnique app, on endeavour's k3s.
-{
-  den,
-  inputs,
-  ...
-}: let
+{den, ...}: let
   edge = import ./_edge.nix;
+  pinRev = import ./_pin-rev.nix;
   port = 3030;
 
   # The owner of the data on the host; pinned now that no NixOS module declares it.
   uid = 969;
   dataDir = "/var/lib/typstnique";
 in {
-  # Off all_follow: its wasm-bindgen-cli must match its Cargo.lock, so it builds on its own pins.
+  # Only its commit: the repo's CI pushes the image tagged with it.
   tack.inputs.typstnique = {
-    url = "github:LarsvanDartel/typstnique";
-    exclude_follow = ["*"];
+    url = "knot:did:plc:6a3m23qfarmtw43jgrzvwbcy";
+    type = "fetch";
     group = "own";
   };
 
@@ -28,13 +25,7 @@ in {
       };
     };
 
-    nixos = {
-      config,
-      pkgs,
-      ...
-    }: let
-      typstnique = inputs.typstnique.packages.${pkgs.stdenv.hostPlatform.system}.default;
-    in {
+    nixos = {config, ...}: {
       users = {
         users.typstnique = {
           isSystemUser = true;
@@ -45,29 +36,19 @@ in {
       };
 
       cosmos.k8s = {
-        images.typstnique = pkgs.dockerTools.streamLayeredImage {
-          name = "typstnique";
-          contents = [typstnique pkgs.cacert];
-          config = {
-            Entrypoint = ["${typstnique}/bin/typstnique"];
-            WorkingDir = dataDir;
-            Env = [
-              "LEPTOS_OUTPUT_NAME=typstnique"
-              "LEPTOS_SITE_ROOT=${typstnique}/share/typstnique/site"
-              "LEPTOS_SITE_PKG_DIR=pkg"
-              "LEPTOS_SITE_ADDR=0.0.0.0:${toString port}"
-              "LEPTOS_ENV=PROD"
-              "DATABASE_URL=sqlite:${dataDir}/typstnique.db"
-              "RUST_LOG=info,hyper=warn,sqlx=warn,tower=warn"
-            ];
-            ExposedPorts."${toString port}/tcp" = {};
-          };
-        };
+        ciImages.typstnique = pinRev "typstnique";
 
+        # The image sets only its LEPTOS_* paths.
+        applications.typstnique.resources.deployments.typstnique.spec.template.spec.containers.typstnique.workingDir = dataDir;
         applications.typstnique.templates.webApp.typstnique = {
           image = config.cosmos.k8s.imageRefs.typstnique;
           inherit port;
           hostnames = ["typstnique.lvdar.nl"];
+          env = {
+            LEPTOS_SITE_ADDR = "0.0.0.0:${toString port}";
+            DATABASE_URL = "sqlite:${dataDir}/typstnique.db";
+            RUST_LOG = "info,hyper=warn,sqlx=warn,tower=warn";
+          };
           runAs = {
             inherit uid;
             gid = uid;

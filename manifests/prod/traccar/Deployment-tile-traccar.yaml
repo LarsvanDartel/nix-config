@@ -33,7 +33,7 @@ spec:
               value: /run/secrets/tile/password
             - name: TRACCAR_ENDPOINT
               value: http://traccar-decoders.traccar.svc:5055
-          image: registry.k3s.internal:5500/tile-traccar:x1145gfz07vx2sdyhfkbp0ijyzw84chj
+          image: registry.k3s.internal:5500/tile-traccar:e962544f128d5fb0eec07a8eaa6f3eab2e95b5ed
           name: tile-traccar
           volumeMounts:
             - mountPath: /run/secrets/tile

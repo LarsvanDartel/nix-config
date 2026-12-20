@@ -16,8 +16,14 @@ spec:
         app.kubernetes.io/name: typstnique
     spec:
       containers:
-        - env: []
-          image: registry.k3s.internal:5500/typstnique:i0njrx35gksm61xdsd4jcjk24rki4wf1
+        - env:
+            - name: DATABASE_URL
+              value: sqlite:/var/lib/typstnique/typstnique.db
+            - name: LEPTOS_SITE_ADDR
+              value: 0.0.0.0:3030
+            - name: RUST_LOG
+              value: info,hyper=warn,sqlx=warn,tower=warn
+          image: registry.k3s.internal:5500/typstnique:1cfb1891eaebb3ab221f11ef0b6a0a393e13d389
           name: typstnique
           ports:
             - containerPort: 3030
@@ -26,6 +32,7 @@ spec:
             - mountPath: /var/lib/typstnique
               name: data
               readOnly: false
+          workingDir: /var/lib/typstnique
       enableServiceLinks: false
       hostUsers: false
       securityContext:

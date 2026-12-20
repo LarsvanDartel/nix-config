@@ -5,6 +5,8 @@
   ...
 }: let
   edge = import ./_edge.nix;
+  pinRev = import ./_pin-rev.nix;
+  # The image's static-web-server port (modpacks' nix/image.nix).
   port = 8080;
 in {
   # The packwiz packs (pkgs.modpacks.<pack>), released apart from the fleet. HTTPS (the knot: shorturl),
@@ -30,40 +32,10 @@ in {
       };
     };
 
-    nixos = {
-      config,
-      lib,
-      pkgs,
-      ...
-    }: let
-      # The deployed input, not the knot, so players sync exactly the revision the servers run.
-      # Copied, not linked: static-web-server refuses a symlink that resolves outside its root.
-      root = pkgs.runCommand "minecraft-packs" {} ''
-        mkdir $out
-        ${lib.concatStringsSep "\n" (lib.mapAttrsToList (name: p: "cp -r --no-preserve=mode ${p.src} $out/${name}") pkgs.modpacks)}
-      '';
-    in {
+    nixos = {config, ...}: {
       cosmos.k8s = {
-        images.minecraft-packs = pkgs.dockerTools.streamLayeredImage {
-          name = "minecraft-packs";
-          contents = [pkgs.static-web-server root];
-          config = {
-            # Store paths all have mtime 1970, so Last-Modified and the mtime ETag survive a pack
-            # update: a conditional request would 304 and keep the old index. Always send it.
-            Entrypoint = [
-              (lib.getExe pkgs.static-web-server)
-              "--root"
-              "${root}"
-              "--port"
-              (toString port)
-              "--cache-control-headers"
-              "false"
-              "--compression"
-              "false"
-            ];
-            ExposedPorts."${toString port}/tcp" = {};
-          };
-        };
+        # Tagged with the pinned modpacks commit, so players sync exactly the revision the servers run.
+        ciImages.minecraft-packs = pinRev "modpacks";
 
         applications.minecraft-packs.templates.webApp.minecraft-packs = {
           image = config.cosmos.k8s.imageRefs.minecraft-packs;
