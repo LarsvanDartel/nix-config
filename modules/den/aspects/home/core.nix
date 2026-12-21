@@ -71,7 +71,7 @@
       sops = {
         age.keyFile = "/home/${config.home.username}/.config/sops/age/keys.txt";
         defaultSopsFile = "${config.cosmos.security.sops.sopsFolder}/${config.home.username}.yaml";
-        validateSopsFiles = false;
+        validateSopsFiles = !(inputs.nix-secrets.stub or false);
       };
     };
   };

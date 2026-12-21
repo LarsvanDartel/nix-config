@@ -4,6 +4,7 @@
     core.nix
     core.locale
     core.users-base
+    core.userborn
     core.impermanence-options
     core.ntfy-options
     core.networking

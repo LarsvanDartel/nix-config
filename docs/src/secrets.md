@@ -1,6 +1,6 @@
 # Secrets
 
-Secrets are sops-nix, sourced from the private `nix-secrets` pin over SSH (`git+ssh`). **The flake cannot be evaluated without access to that repo.** Machines without a key (CI) build through `.tangled/ci.nix`, which overrides the pin with `.tangled/nix-secrets-stub` ([Pins](pins.md#keyless-builds); sound because `validateSopsFiles = false`).
+Secrets are sops-nix, sourced from the private `nix-secrets` pin over SSH (`git+ssh`). **The flake cannot be evaluated without access to that repo.** Machines without a key (CI) build through `.tangled/ci.nix`, which overrides the pin with `.tangled/nix-secrets-stub` ([Pins](pins.md#keyless-builds)). The stub's `stub = true` output turns off `validateSopsFiles`, which is sound because a keyless build never activates.
 
 ## Adding a secret
 
@@ -15,7 +15,7 @@ nix run .#secrets -- check --root ~/nix-secrets        # must print `secrets: ok
 
 To have `generate` create a key, set `generate = { rule = …; }` on the consuming entry (`sops.secrets.<key>` or `cosmos.k8s.secrets`). `rule` is `alnum`, `hex`, `base64`, `prompt` or `script`; `length` sets the size of the random rules. Rules are in `modules/den/aspects/core/_sops-generate.nix`.
 
-Keys are kebab-case paths; each host's file is encrypted to that host's age key + the user key (`hosts/common` to all hosts). There is no `delete` subcommand; use `sops unset <file> '<path>'`. Then commit, push, and **update the pin** in nix-config (`nix run .#write-tack -- nix-secrets`): hosts read secrets through the pin, so an un-pushed or un-pinned change is invisible. The consuming aspect must declare the key in `sops.secrets`; a missing key fails `sops-install-secrets` at activation for *every* secret on that host, so land the secret before the config that references it.
+Keys are kebab-case paths; each host's file is encrypted to that host's age key + the user key (`hosts/common` to all hosts). There is no `delete` subcommand; use `sops unset <file> '<path>'`. Then commit, push, and **update the pin** in nix-config (`nix run .#write-tack -- nix-secrets`): hosts read secrets through the pin, so an un-pushed or un-pinned change is invisible. The consuming aspect must declare the key in `sops.secrets`. Builds check every declared key against the pinned sops file (`validateSopsFiles`), so a config that references a key the pin lacks fails to build: land and pin the secret before the config that uses it.
 
 
 ## Viewing a secret

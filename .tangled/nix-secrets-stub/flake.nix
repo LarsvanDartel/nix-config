@@ -2,6 +2,8 @@
 {
   description = "Empty stand-in for nix-secrets, for credential-free CI";
   outputs = _: {
+    # Turns off validateSopsFiles: the stub has no sops files.
+    stub = true;
     gewis-aliases = ["alias@example.org"];
     gewis-address-books.example = "https://dav.example.org/Contacts/example/";
     wifi-networks.example = {

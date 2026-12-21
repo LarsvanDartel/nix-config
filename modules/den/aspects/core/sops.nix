@@ -54,7 +54,8 @@
     config = {
       sops = {
         defaultSopsFile = "${sopsFolder}/${config.networking.hostName}/secrets.yaml";
-        validateSopsFiles = false;
+        # The keyless CI stub has no sops files to check.
+        validateSopsFiles = !(inputs.nix-secrets.stub or false);
 
         # Post-quantum identity (age-keygen -pq). sshKeyPaths stays empty: sops-nix defaults it to the
         # ed25519 host key, a classical recipient.
@@ -82,13 +83,20 @@
       users.users.${userName}.hashedPasswordFile = passwordPath;
       users.users.root.hashedPasswordFile = passwordPath;
 
-      system.activationScripts.sopsSetAgeKeyOwnership = let
+      # sops-install-secrets creates missing parents of the key's path as root.
+      systemd.tmpfiles.settings.sops-age-key = let
         inherit (config.users.users.${userName}) name group home;
-        ageFolder = "${home}/.config/sops/age";
-      in ''
-        mkdir -p ${ageFolder} || true
-        chown -R ${name}:${group} ${home}/.config
-      '';
+        dir = mode: {
+          d = {
+            user = name;
+            inherit group mode;
+          };
+        };
+      in {
+        "${home}/.config" = dir "0755";
+        "${home}/.config/sops" = dir "0700";
+        "${home}/.config/sops/age" = dir "0700";
+      };
     };
   };
 }
