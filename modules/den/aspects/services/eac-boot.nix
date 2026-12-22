@@ -79,7 +79,8 @@
 
       systemd.tmpfiles.rules =
         map (dir: "d /persist${dir} 0755 root root -") epicDirs
-        ++ ["L+ /var/lib/sbctl/keys/custom/db/cachyos-eac-ca.der - - - - ${eacPkgs.cachyos-eac-signing-key}/cachyos-eac-ca.der"];
+        # A copy, not a symlink: sbctl enroll-keys --custom skips anything but regular files.
+        ++ ["C+ /var/lib/sbctl/keys/custom/db/cachyos-eac-ca.der - - - - ${eacPkgs.cachyos-eac-signing-key}/cachyos-eac-ca.der"];
 
       # lzbt garbage-collects only EFI/nixos and nixos-* in EFI/Linux, so these files stay.
       # Never sign them with sbctl: EAC accepts only CachyOS's signature.
