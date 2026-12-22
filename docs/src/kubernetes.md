@@ -120,6 +120,8 @@ An app built from the flake ([Images](#images-built-from-the-flake)) skips the t
 
 Rollback is `git revert` of the merge, `nixidy switch .#prod`, commit, push, `deploy`: the NixOS service returns on its untouched data.
 
+**Retiring an app**: delete its aspect and its includes, `nixidy switch .#prod`, commit, push, `deploy`. Argo prunes the Application but leaves what it deployed running (no resources finalizer): then `k3s kubectl delete ns X`, `k3s kubectl delete pv <its Retain PVs>`, and remove its host path.
+
 ## Images built from the flake
 
 Own apps (tino and its minutes watcher, seerr, regexr, kiwix, the DOMjudge job tools) have no upstream image. An aspect sets `cosmos.k8s.images.<name> = pkgs.dockerTools.streamLayeredImage {…}` in its `nixos` block and reads the reference from `config.cosmos.k8s.imageRefs.<name>` (`registry.k3s.internal:5500/<name>:<store hash>`), so a changed input changes the tag. The `k8s-registry-seed` unit pushes each image to zot (`k8s.registry`, a NodePort 5500 on the node's mesh/LAN address, reads need the `reader` account from sops; pushes come from the `pusher` account or a repository's spindle OIDC token, bound by `cosmos.k8s.registry.publishers`) after `k3s.service` and on every deploy that changes an image. containerd pulls through the mirror in `/etc/rancher/k3s/registries.yaml` (a sops template carrying the reader credentials), which maps the non-resolving name `registry.k3s.internal:5500` to `http://<nodeAddress>:5500`; if a pull refuses it, set `cosmos.k8s.registry.host` to the literal `<nodeAddress>:5500`.
