@@ -18,5 +18,15 @@
     systemd.services = lib.genAttrs ["userborn" "userborn-import-legacy"] (_: {
       unitConfig.RequiresMountsFor = lib.unique [passwordFilesLocation "/var/lib/nixos"];
     });
+
+    # AppArmor checks the symlink target, and apparmor.d only names /etc; without these, PAM refuses every login.
+    security.apparmor.includes = lib.mkIf (passwordFilesLocation != "/etc") (let
+      shadow = "${passwordFilesLocation}/shadow r,\n";
+    in
+      {
+        "abstractions/nameservice-strict.d/userborn" = "${passwordFilesLocation}/{passwd,group} r,\n";
+        "abstractions/authentication.d/userborn" = shadow;
+      }
+      // lib.genAttrs (map (p: "local/${p}") ["unix-chkpwd" "sulogin" "systemd-userdbd" "systemd-userwork" "userdbctl" "lslogins"]) (_: shadow));
   };
 }
