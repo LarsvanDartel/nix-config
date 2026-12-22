@@ -263,7 +263,8 @@ in {
       };
 
       sops.secrets = {
-        "zfs/tank" = {};
+        # The for-users stage is the only sops install that runs ahead of zfs-import; the main one waits for local-fs.
+        "zfs/tank".neededForUsers = true;
       };
 
       cosmos.system.impermanence.device = "/dev/disk/by-label/nixos";
@@ -308,6 +309,8 @@ in {
         partOf = ["zfs-import.target"];
         wantedBy = ["zfs-import.target"];
         before = ["zfs-import-tank.service"];
+        after = ["sops-install-secrets-for-users.service"];
+        wants = ["sops-install-secrets-for-users.service"];
         unitConfig.DefaultDependencies = false;
         serviceConfig = {
           Type = "oneshot";
