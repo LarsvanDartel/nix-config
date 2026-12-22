@@ -152,20 +152,9 @@ in {
           options = ["subvol=${subvol config.fileSystems."/persist"}/genix-nm" "noatime" "nofail" "x-systemd.before=NetworkManager.service"];
         };
 
-        # Any write to a hibernated host's filesystem corrupts it on resume; systemd keeps the
-        # hibernation image in this EFI variable until the host resumes.
-        boot.initrd.systemd.services.genix-hibernation-guard = {
-          description = "Refuse to boot while the host is hibernated";
-          requiredBy = ["sysroot-iso.mount"];
-          before = ["sysroot-iso.mount"];
-          unitConfig.DefaultDependencies = false;
-          serviceConfig.Type = "oneshot";
-          script = ''
-            if [ -e /sys/firmware/efi/efivars/HibernateLocation-8cf2644b-4b0b-428f-9387-6d876050dc67 ]; then
-              echo "genix: the host is hibernated; boot it, resume and shut down first" >/dev/console
-              exit 1
-            fi
-          '';
+        boot.initrd.systemd.services.genix-hibernation-guard = import ./_hibernation-guard.nix {
+          name = "genix";
+          units = ["sysroot-iso.mount"];
         };
         fileSystems."/nix/.ro-store" = lib.mkForce {
           # Not /sysroot/iso/store, unlike the squashfs it replaces: the
@@ -221,7 +210,8 @@ in {
         --output=$out
     '';
   in {
-    config = lib.mkMerge [
+    # Off in services.eac-boot's variant: genix would follow that system's EAC kernel.
+    config = lib.mkIf (!(config.cosmos.services.eac-boot.variant or false)) (lib.mkMerge [
       {
         # The live store is the host's: keep genix's closure in it.
         system.extraDependencies = [genix.system.build.toplevel registration];
@@ -286,6 +276,6 @@ in {
           '';
         };
       })
-    ];
+    ]);
   };
 }

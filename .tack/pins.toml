@@ -78,6 +78,11 @@ url = "github:nicknovitski/make-shell"
 group = "own"
 url = "knot:did:plc:lz6wnhglzbatsbxadexhf3bx"
 
+[inputs.nix-cachyos-kernel]
+group = "system"
+type = "fetch"
+url = "github:xddxdd/nix-cachyos-kernel"
+
 [inputs.nix-index-database]
 group = "desktop"
 url = "github:nix-community/nix-index-database"

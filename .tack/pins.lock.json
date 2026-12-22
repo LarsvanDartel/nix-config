@@ -15,6 +15,7 @@
     "luciole": "github:noctalia-dev/luciole",
     "make-shell": "github:nicknovitski/make-shell",
     "modpacks": "git+https://knot.lvdar.nl/did:plc:lz6wnhglzbatsbxadexhf3bx",
+    "nix-cachyos-kernel": "github:xddxdd/nix-cachyos-kernel",
     "nix-index-database": "github:nix-community/nix-index-database",
     "nix-secrets": "git+ssh://git@github.com/LarsvanDartel/nix-secrets.git",
     "nix-topology": "github:oddlama/nix-topology",
@@ -212,6 +213,19 @@
     "rev": "d7822b902cb88a6debb9faad165cb4920d35c963",
     "narHash": "sha256-NtqaYETqpEheOB36SajluiCKAGYDc+T5Rmhxk1NeRtw=",
     "lastModified": 1797750506
+  },
+  "nix-cachyos-kernel": {
+    "type": "github",
+    "owner": "xddxdd",
+    "repo": "nix-cachyos-kernel",
+    "rev": "578f740f7a010b16e39d9d65ee238b027a17df41",
+    "narHash": "sha256-9g4RHYpSFoUvbZpYFAPHGZjhkjk67ScandYE+58MiNQ=",
+    "lastModified": 1797897492,
+    "archive": {
+      "hash": "sha256-DYLOSrRRGVz5Lviue0VslfTNOeMXXMviAJgJ3vSNomQ=",
+      "outHash": "sha256-mURsjCDXvsFww4eDpmjrLfBuMWpmNCWXWii1pdvFywQ="
+    },
+    "public": true
   },
   "nix-index-database": {
     "type": "github",

@@ -27,6 +27,7 @@
       desktop.wifi
       services.containers
       services.genix-boot
+      services.eac-boot
       services.netbird.client
       services.netbird-gewis
       services.eduvpn
