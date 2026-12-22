@@ -1,0 +1,27 @@
+--- a/spotify_player/src/ui/mod.rs
++++ b/spotify_player/src/ui/mod.rs
+@@ -51,12 +51,23 @@
+ 
+             let terminal_size = terminal.size()?;
+             if Some(terminal_size) != last_terminal_size {
+-                last_terminal_size = Some(terminal_size);
+                 #[cfg(feature = "image")]
+                 {
++                    // a font zoom changes the cell size, so re-read it after the startup query
++                    if last_terminal_size.is_some() {
++                        if let Ok(ws) = crossterm::terminal::window_size() {
++                            if ws.width > 0 && ws.height > 0 && ws.columns > 0 && ws.rows > 0 {
++                                ui.picker.set_font_size(ratatui_image::FontSize::new(
++                                    ws.width / ws.columns,
++                                    ws.height / ws.rows,
++                                ));
++                            }
++                        }
++                    }
+                     // redraw the cover image when the terminal's size changes
+                     ui.last_cover_image_render_info = ImageRenderInfo::default();
+                 }
++                last_terminal_size = Some(terminal_size);
+             }
+ 
+             if let Err(err) = terminal.draw(|frame| {

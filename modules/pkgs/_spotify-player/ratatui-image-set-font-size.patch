@@ -1,0 +1,14 @@
+--- a/ratatui-image-11.0.8/src/picker.rs
++++ b/ratatui-image-11.0.8/src/picker.rs
+@@ -220,6 +220,11 @@
+         self.font_size
+     }
+ 
++    /// Replace the [FontSize], e.g. after the terminal's font was zoomed.
++    pub fn set_font_size(&mut self, font_size: FontSize) {
++        self.font_size = font_size;
++    }
++
+     /// Change the default background color (transparent black).
+     pub fn set_background_color<T: Into<Rgba<u8>>>(&mut self, background_color: Option<T>) {
+         self.background_color = background_color.map(Into::into);
