@@ -9,8 +9,6 @@
 
 Hardware comes from committed **nixos-facter** reports (`hosts/_facter/<host>.facter.json`) plus **disko** layouts in `hosts/_hw/<host>/`. voyager, endeavour and gaia use impermanence (pioneer does not).
 
-Users and groups come from **userborn** (`core.userborn`), not the perl activation script. It never reuses a uid or gid. On the impermanent hosts its `passwd`/`group`/`shadow` live in the persisted `/var/lib/nixos` and `/etc` links to them; pioneer keeps them in `/etc`.
-
 ## Host facts
 
 Each host registers `den.hosts.<arch>.<host> = { users.<user> = {}; meshAddress; server; deployAddress; deployByDefault; sshHostKey; }` in `modules/den/hosts/<host>.nix`; the facts are declared in `modules/den/schema.nix` and are plain data any module can read without evaluating that host.

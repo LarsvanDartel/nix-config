@@ -97,9 +97,8 @@ librechat,typstnique,taskchampion-sync-server,nixos,suwayomi-server}`,
 `/persist/var/db/mongodb`, `/persist/var/backup/vaultwarden`, `/persist/home`,
 `/var/backup/postgresql`, `/persist/var/backup/cnpg`, and the `/tank/*` trees.
 
-- **`/persist/var/lib/nixos`** holds userborn's `passwd`/`group`/`shadow`, the
-  uid/gid allocation. Restore it *before* starting services, or restored files
-  get owners that no longer match.
+- **`/persist/var/lib/nixos`** is the uid/gid map. Restore it *before* starting
+  services, or restored files get owners that no longer match.
 - **Postgres** is a `pg_dumpall`, not a PGDATA copy — replay it:
   `psql -f /var/backup/postgresql/all.sql` (attic lives in here; cluster apps restore from their CNPG dumps, below).
 - **NetBird is not backed up** on endeavour (`/persist/var/lib/netbird`).

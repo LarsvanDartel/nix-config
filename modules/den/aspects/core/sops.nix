@@ -83,20 +83,13 @@
       users.users.${userName}.hashedPasswordFile = passwordPath;
       users.users.root.hashedPasswordFile = passwordPath;
 
-      # sops-install-secrets creates missing parents of the key's path as root.
-      systemd.tmpfiles.settings.sops-age-key = let
+      system.activationScripts.sopsSetAgeKeyOwnership = let
         inherit (config.users.users.${userName}) name group home;
-        dir = mode: {
-          d = {
-            user = name;
-            inherit group mode;
-          };
-        };
-      in {
-        "${home}/.config" = dir "0755";
-        "${home}/.config/sops" = dir "0700";
-        "${home}/.config/sops/age" = dir "0700";
-      };
+        ageFolder = "${home}/.config/sops/age";
+      in ''
+        mkdir -p ${ageFolder} || true
+        chown -R ${name}:${group} ${home}/.config
+      '';
     };
   };
 }
