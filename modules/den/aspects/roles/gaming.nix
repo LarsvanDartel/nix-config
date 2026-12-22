@@ -1,6 +1,6 @@
-# roles.gaming — steam, gamemode and piper, plus home.steam for every user.
+# roles.gaming — steam, gamemode and piper, plus home.steam and home.epic-games for every user.
 {den, ...}: {
-  den.aspects.roles.gaming.provides.to-users.includes = [den.aspects.home.steam];
+  den.aspects.roles.gaming.provides.to-users.includes = with den.aspects; [home.steam home.epic-games];
 
   den.aspects.roles.gaming.nixos = {pkgs, ...}: {
     services.ratbagd.enable = true;
