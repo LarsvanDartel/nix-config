@@ -27,6 +27,11 @@
     };
     programs.noisetorch.enable = true;
 
+    # Without mbrola: its voices are ~0.6G; espeak, pico and flite still speak.
+    services.speechd.package = pkgs.speechd.override {
+      espeak = pkgs.espeak.override {mbrolaSupport = false;};
+    };
+
     environment.systemPackages = with pkgs; [pulsemixer];
   };
 }

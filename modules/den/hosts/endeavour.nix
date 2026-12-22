@@ -45,7 +45,6 @@ in {
       k8s.opencloud
       k8s.jellyfin
       k8s.typstnique
-      k8s.gewis-aoc
       k8s.tino
       k8s.site
       services.cdrom

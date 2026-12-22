@@ -96,7 +96,7 @@ Releases and notes: [Framework Laptop 12 Intel Core Series 3 — BIOS & Drivers]
 
 ## Secure Boot
 
-`cosmos.system.boot.secureBoot` (`core.boot`) replaces GRUB with [lanzaboote](https://github.com/nix-community/lanzaboote): systemd-boot booting images signed with the host's own keys. On the first boot or switch with it, `generate-sb-keys` creates the keys in `/var/lib/sbctl` (persisted) and `prepare-sb-auto-enroll` puts their enrolment files in `/boot/loader/keys/auto`. systemd-boot enrolls them the next time it starts with the firmware in setup mode. genix gets a signed UKI at `/boot/EFI/Linux/genix.efi` (unit `genix-uki`), and the `genix` command sets `bootctl set-oneshot genix.efi`. On voyager `eac-boot-entry` installs CachyOS's signed systemd-boot in `/boot/EFI/cachyos-eac/` and its `CachyOS EAC` firmware entry next to lanzaboote; `sbctl verify` reports those files as unsigned, which is expected, so never sign them ([EAC](hosts.md#desktop)). voyager's hardware module also enrolls the firmware's built-in keys, Framework's db and KEK, next to Microsoft's: Framework's own EFI tools are signed with them.
+`cosmos.system.boot.secureBoot` (`core.boot`) replaces GRUB with [lanzaboote](https://github.com/nix-community/lanzaboote): systemd-boot booting images signed with the host's own keys. On the first boot or switch with it, `generate-sb-keys` creates the keys in `/var/lib/sbctl` (persisted) and `prepare-sb-auto-enroll` puts their enrolment files in `/boot/loader/keys/auto`. systemd-boot enrolls them the next time it starts with the firmware in setup mode. On voyager `eac-boot-entry` installs CachyOS's signed systemd-boot in `/boot/EFI/cachyos-eac/` and its `CachyOS EAC` firmware entry next to lanzaboote; `sbctl verify` reports those files as unsigned, which is expected, so never sign them ([EAC](hosts.md#desktop)). voyager's hardware module also enrolls the firmware's built-in keys, Framework's db and KEK, next to Microsoft's: Framework's own EFI tools are signed with them.
 
 Turning it on for voyager:
 
@@ -108,11 +108,11 @@ Turning it on for voyager:
    sudo efibootmgr --create --disk /dev/nvme0n1 --part 1 --label "Linux Boot Manager" --loader '\EFI\systemd\systemd-bootx64.efi'
    systemctl reboot
    ```
-   systemd-boot's menu shows NixOS and genix; `bootctl status` reports systemd-boot. Only then retire GRUB: `sudo efibootmgr` to find the `NixOS-boot` entry, `sudo efibootmgr --bootnum <n> --delete-bootnum`, and `sudo rm -rf /boot/EFI/NixOS-boot /boot/grub /boot/kernels /boot/genix`.
+   systemd-boot's menu shows NixOS; `bootctl status` reports systemd-boot. Only then retire GRUB: `sudo efibootmgr` to find the `NixOS-boot` entry, `sudo efibootmgr --bootnum <n> --delete-bootnum`, and `sudo rm -rf /boot/EFI/NixOS-boot /boot/grub /boot/kernels`.
 3. Firmware: `systemctl reboot --firmware-setup`. Set an administrator password (without one, anyone can switch Secure Boot off again). Under *Security → Secure Boot*, choose *Erase all Secure Boot Settings*, which puts the firmware in setup mode, keep Secure Boot enabled, save and exit. systemd-boot enrolls the keys after a short countdown (don't press a key) and reboots.
 4. Check:
    - [ ] `sudo sbctl status`: Secure Boot enabled, Setup Mode disabled;
-   - [ ] NixOS and `genix` each boot;
+   - [ ] NixOS boots;
    - [ ] LUKS unlocks with a YubiKey touch and with the passphrase;
    - [ ] `systemctl hibernate` still resumes;
    - [ ] `fwupdmgr get-devices` lists the system firmware (BIOS updates need Framework's keys, enrolled above).

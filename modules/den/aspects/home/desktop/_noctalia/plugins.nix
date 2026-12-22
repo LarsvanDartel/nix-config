@@ -91,7 +91,7 @@ in {
     # screen-toolkit
     slurp
     hyprpicker
-    tesseract
+    (tesseract.override {enableLanguages = ["eng" "nld"];})
     imagemagick
     zbar
     curl

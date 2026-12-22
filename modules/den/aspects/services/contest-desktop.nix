@@ -14,6 +14,13 @@
   copied = [".config/Code" ".mozilla" ".config/nvim" ".config/autostart"];
   linked = [".vscode"];
 in {
+  # Off all_follow: the team environment builds on genix's own nixpkgs, as upstream tests it.
+  tack.inputs.genix = {
+    url = "github:GEHACK/genix";
+    exclude_follow = ["*"];
+    group = "services";
+  };
+
   den.aspects.services.contest-desktop = {
     includes = [den.aspects.services.remote-desktop];
 

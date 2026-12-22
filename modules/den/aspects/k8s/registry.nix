@@ -16,7 +16,6 @@
 
   # Who may push each CI-built image: the repository DID in the spindle's OIDC token.
   publishers = {
-    gewis-aoc = "did:plc:aomkxcjtprbtc6rzsho5rexe";
     minecraft-packs = "did:plc:lz6wnhglzbatsbxadexhf3bx";
     site = "did:plc:bg5zheycdntqjciim7utj4p2";
     tile-traccar = "did:plc:becwtf6zuchk6brq4ffzelxc";

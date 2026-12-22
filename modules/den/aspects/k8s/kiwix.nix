@@ -10,7 +10,7 @@
   gid = 940;
   dataDir = "/tank/kiwix";
 
-  # docsDomain is hand-synced with services/_genix.nix, which names it in genix's /etc/hosts.
+  # docsDomain is hand-synced with services/_genix.nix, which bookmarks it in the contest Firefox.
   docsDomain = "devdocs.lvdar.nl";
   wikiDomain = "wiki.lvdar.nl";
 

@@ -5,7 +5,6 @@
     "disko": "github:nix-community/disko",
     "flake-parts": "github:hercules-ci/flake-parts",
     "genix": "github:GEHACK/genix",
-    "gewis-aoc": "git+https://knot.lvdar.nl/did:plc:aomkxcjtprbtc6rzsho5rexe",
     "home-manager": "github:nix-community/home-manager",
     "impermanence": "github:nix-community/impermanence",
     "import-tree": "github:vic/import-tree",
@@ -111,14 +110,6 @@
     "narHash": "sha256-CLVDGSW6ur1PeoBw2IdbT+rXsanCv0c9XQTdbvXnZSk=",
     "lastModified": 1797272319,
     "public": true
-  },
-  "gewis-aoc": {
-    "type": "git",
-    "url": "https://knot.lvdar.nl/did:plc:aomkxcjtprbtc6rzsho5rexe",
-    "ref": "HEAD",
-    "rev": "ce90c1e784f886459857eb376bb4157d120806e8",
-    "narHash": "sha256-7rx//qarC3MJS0h5ItyxXnJuSCcsgwwpw1eZu+kBzL4=",
-    "lastModified": 1797750872
   },
   "home-manager": {
     "type": "github",

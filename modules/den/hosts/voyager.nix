@@ -26,7 +26,6 @@
       desktop.input-focus
       desktop.wifi
       services.containers
-      services.genix-boot
       services.eac-boot
       services.netbird.client
       services.netbird-gewis
@@ -120,10 +119,6 @@
               site.url = "git@knot.lvdar.nl:did:plc:bg5zheycdntqjciim7utj4p2";
               launchpad.url = "git@knot.lvdar.nl:did:plc:3l35i5iht5tqeoeqlfxzgkls";
               modpacks.url = "git@knot.lvdar.nl:did:plc:lz6wnhglzbatsbxadexhf3bx";
-              gewis-aoc = {
-                url = "git@knot.lvdar.nl:did:plc:aomkxcjtprbtc6rzsho5rexe";
-                checks = ["nix flake check" "nix build .#gewis-aoc .#present"];
-              };
               typstnique = {
                 url = "git@knot.lvdar.nl:did:plc:6a3m23qfarmtw43jgrzvwbcy";
                 checks = ["nix flake check" "nix build"];
@@ -204,8 +199,17 @@
 
         cli.programs.nh.flake-dir = "/home/lvdar/nix-config";
 
+        # Deploys build every host's closure here; collect mid-build well before the disk fills.
+        system.nix = {
+          minFree = 20 * 1024 * 1024 * 1024;
+          maxFree = 40 * 1024 * 1024 * 1024;
+        };
+
         programs.taskwarrior.sync.serverUrl = "http://endeavour.nb.lvdar.nl:10222";
       };
+
+      # Deploys leave other hosts' closures dead here; a weekly clean lets them pile up.
+      programs.nh.clean.dates = "daily";
 
       # A laptop joins foreign networks: sshd only over the mesh.
       services.openssh.openFirewall = false;

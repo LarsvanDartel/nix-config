@@ -1,4 +1,4 @@
-# _genix — genix's teammachine-iso pointed at the self-hosted judge and docs; the base of genix-boot and contest-desktop.
+# _genix — genix's teammachine-iso pointed at the self-hosted judge and docs; the base of contest-desktop.
 {
   inputs,
   lib,
@@ -8,13 +8,13 @@
   djUrl = "https://judge.lvdar.nl/";
   # The judge languages' docs (k8s/kiwix.nix on endeavour), behind the same kanidm login.
   docsDomain = "devdocs.lvdar.nl";
-  # gaia's public IPv4, the edge for the judge and its kanidm login. genix and the contest
-  # firewall pin it, so a new gaia address must be updated here.
+  # gaia's public IPv4, the edge for the judge and its kanidm login. The contest firewall pins
+  # it, so a new gaia address must be updated here.
   edgeAddress = "46.225.18.220";
 
   upstream = inputs.genix.nixosConfigurations.teammachine-iso;
 in {
-  inherit djUrl docsDomain edgeAddress;
+  inherit edgeAddress;
 
   # The evaluated genix config: these overrides, then `modules`.
   extend = modules:

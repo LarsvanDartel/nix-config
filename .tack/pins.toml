@@ -35,11 +35,6 @@ exclude_follow = ["*"]
 group = "services"
 url = "github:GEHACK/genix"
 
-[inputs.gewis-aoc]
-group = "own"
-type = "fetch"
-url = "knot:did:plc:aomkxcjtprbtc6rzsho5rexe"
-
 [inputs.home-manager]
 group = "system"
 url = "github:nix-community/home-manager"

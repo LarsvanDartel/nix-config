@@ -74,8 +74,9 @@
             stdenvNoCC,
             fetchurl,
             makeWrapper,
-            temurin-bin-25,
-            java ? temurin-bin-25,
+            # jdk25, not temurin: prismlauncher already ships it.
+            jdk25,
+            java ? jdk25,
           }:
             stdenvNoCC.mkDerivation (finalAttrs: {
               pname = "modcheck";
