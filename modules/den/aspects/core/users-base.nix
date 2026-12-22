@@ -28,7 +28,11 @@
 
       config = {
         users.mutableUsers = false;
-        users.users.${config.cosmos.user.name}.extraGroups = config.cosmos.user.extraGroups;
+        users.users.${config.cosmos.user.name} = {
+          # core.sops chowns by this number at boot, before userborn writes the user database.
+          uid = 1000;
+          inherit (config.cosmos.user) extraGroups;
+        };
       };
     };
   };

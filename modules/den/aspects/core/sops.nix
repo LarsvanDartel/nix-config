@@ -83,12 +83,14 @@
       users.users.${userName}.hashedPasswordFile = passwordPath;
       users.users.root.hashedPasswordFile = passwordPath;
 
+      # Numeric ids: at boot this runs before userborn has written the user database.
       system.activationScripts.sopsSetAgeKeyOwnership = let
-        inherit (config.users.users.${userName}) name group home;
+        inherit (config.users.users.${userName}) uid group home;
+        inherit (config.users.groups.${group}) gid;
         ageFolder = "${home}/.config/sops/age";
       in ''
         mkdir -p ${ageFolder} || true
-        chown -R ${name}:${group} ${home}/.config
+        chown -R ${toString uid}:${toString gid} ${home}/.config
       '';
     };
   };
