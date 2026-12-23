@@ -41,6 +41,9 @@
           boot.kernelParams = ["lockdown=integrity" "iommu.passthrough=0" "intel_iommu=on" "module.sig_enforce=1" "sysctl.kernel.kexec_load_disabled=1"];
           boot.kernel.sysctl."kernel.kexec_load_disabled" = 1;
 
+          # Epic's installer records the product and the authorized users here.
+          cosmos.system.impermanence.persist.directories = ["/var/lib/easyanticheat_eos"];
+
           boot.initrd.systemd.services.eac-hibernation-guard = import ./_hibernation-guard.nix {
             name = "eac";
             units = ["rollback.service" "sysroot.mount"];
