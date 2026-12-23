@@ -38,6 +38,8 @@ in {
       cfg = config.cosmos.services.fleet-dns;
       unbound = config.services.unbound;
       systemd = config.systemd.package;
+      ip = "${pkgs.iproute2}/bin/ip";
+      meshRoute = "unreachable ${cfg.meshPrefix} metric 4294967295";
       resolvectl = "${systemd}/bin/resolvectl";
       dropin = "/run/systemd/resolved.conf.d/fleet-dns-bypass.conf";
 
@@ -124,6 +126,16 @@ in {
           description = "Loopback port of the local forwarder; resolved's stub keeps :53.";
         };
 
+        meshPrefix = mkOption {
+          type = str;
+          default = "100.68.0.0/16";
+          description = ''
+            The prefix NetBird puts on wt0. While wt0 is down it is unreachable
+            here, so forwarded queries fail at once instead of timing out on the uplink.
+            Must equal wt0's prefix: a longer one would shadow the mesh.
+          '';
+        };
+
         campusDomains = mkOption {
           type = listOf str;
           default = ["tue.nl"];
@@ -160,6 +172,19 @@ in {
         systemd.paths.fleet-dns-links = {
           wantedBy = ["paths.target"];
           pathConfig.PathChanged = "/run/systemd/resolve/netif";
+        };
+
+        # Lowest priority, so wt0's own route wins whenever it exists; see docs/src/notes/services-fleet-dns.md#mesh-down-at-boot.
+        systemd.services.fleet-dns-mesh-route = {
+          description = "Fail sends to the mesh at once while wt0 is down";
+          wantedBy = ["unbound.service"];
+          before = ["unbound.service"];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = "${ip} route replace ${meshRoute}";
+            ExecStop = "${ip} route del ${meshRoute}";
+          };
         };
 
         # Wanted by nothing: a boot always starts on the fleet's resolvers.
