@@ -1,0 +1,34 @@
+--- a/spotify_player/src/streaming.rs
++++ b/spotify_player/src/streaming.rs
+@@ -24,6 +24,11 @@
+ /// pause an intentionally playing track.
+ static IS_FIRST_CONNECTION: AtomicBool = AtomicBool::new(true);
+ 
++/// Mixer of the latest streaming connection, so a reconnect (e.g. after Spotify closes
++/// the session) keeps the current volume instead of resetting to the configured one.
++static LAST_MIXER: parking_lot::Mutex<Option<Arc<mixer::softmixer::SoftMixer>>> =
++    parking_lot::const_mutex(None);
++
+ #[cfg(not(any(
+     feature = "rodio-backend",
+     feature = "alsa-backend",
+@@ -161,7 +166,10 @@
+     // `librespot` volume is a u16 number ranging from 0 to 65535,
+     // while a percentage volume value (from 0 to 100) is used for the device configuration.
+     // So we need to convert from one format to another
+-    let volume = (f64::from(std::cmp::min(device.volume, 100_u8)) / 100.0 * 65535.0).round() as u16;
++    let volume = LAST_MIXER.lock().as_ref().map_or_else(
++        || (f64::from(std::cmp::min(device.volume, 100_u8)) / 100.0 * 65535.0).round() as u16,
++        |last| last.volume(),
++    );
+ 
+     let connect_config = ConnectConfig {
+         name: device.name.clone(),
+@@ -182,6 +190,7 @@
+         mixer::softmixer::SoftMixer::open(MixerConfig::default()).context("opening softmixer")?,
+     );
+     mixer.set_volume(volume);
++    *LAST_MIXER.lock() = Some(Arc::clone(&mixer));
+ 
+     let backend = audio_backend::find(None).expect("should be able to find an audio backend");
+     let player_config = PlayerConfig {
