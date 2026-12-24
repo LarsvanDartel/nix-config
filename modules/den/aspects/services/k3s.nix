@@ -211,6 +211,8 @@ in {
             # for the same reason a NodePort reached over the mesh is externalTrafficPolicy Local (no masquerade mark).
             "--disable-network-policy"
             "--tls-san=endeavour.nb.lvdar.nl"
+            # Each restart leaves its pods Failed/Succeeded; above 100 the oldest are deleted (upstream default 12500).
+            "--kube-controller-manager-arg=terminated-pod-gc-threshold=100"
             # kanidm is the login; break-glass is the admin kubeconfig on endeavour.
             "--kube-apiserver-arg=oidc-issuer-url=https://auth.lvdar.nl/oauth2/openid/kubernetes"
             "--kube-apiserver-arg=oidc-client-id=kubernetes"
