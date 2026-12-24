@@ -36,6 +36,8 @@ in {
           extraCommands = "mkdir -m 1777 tmp";
           config = {
             Entrypoint = [(lib.getExe pkgs.seerr)];
+            # Without it Node trusts no CA in the image: "unable to get local issuer certificate".
+            Env = ["SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt"];
             ExposedPorts."${toString port}/tcp" = {};
           };
         };
