@@ -107,7 +107,8 @@ An app built from the flake ([Images](#images-built-from-the-flake)) skips the t
 3. `cosmos.k8s.secrets.X.X.data` maps the sops keys.
 4. Ownership: `stat -c '%u %g' <prod path>` on endeavour is the uid/gid to run as (`runAs`, or `PUID`/`PGID` on linuxserver images); pin it and keep the host's `users.users.X` declaring that uid, so NixOS never hands it to another user; add `supplementalGroups = [987]` (`media`) for `/tank/media`. An image that cannot run as an arbitrary uid keeps the app on NixOS.
 5. Include `k8s.X` in endeavour.
-6. After deploy, seed the copy: `systemctl stop <units> && mkdir -p /tank/k8s-test/X && cp -a <prod path> /tank/k8s-test/X/<volume> && systemctl start <units> && k3s kubectl -n X rollout restart deploy/X`. CNPG apps also restore a dump: `sudo -u postgres pg_dump -Fc X > /root/X.dump`, scale `deploy/X` to 0, `k3s kubectl -n X exec -i X-db-1 -- pg_restore -U postgres --clean --if-exists --no-owner --role=X -d X < /root/X.dump`, scale back to 1, `rm /root/X.dump`.
+6. After the pods start: `journalctl -b -g 'apparmor="DENIED"'` on endeavour. A pod binary that matches a host AppArmor profile runs under it ([AppArmor](apparmor.md#traps)); add a denied profile to endeavour's `disabledProfiles`.
+7. After deploy, seed the copy: `systemctl stop <units> && mkdir -p /tank/k8s-test/X && cp -a <prod path> /tank/k8s-test/X/<volume> && systemctl start <units> && k3s kubectl -n X rollout restart deploy/X`. CNPG apps also restore a dump: `sudo -u postgres pg_dump -Fc X > /root/X.dump`, scale `deploy/X` to 0, `k3s kubectl -n X exec -i X-db-1 -- pg_restore -U postgres --clean --if-exists --no-owner --role=X -d X < /root/X.dump`, scale back to 1, `rm /root/X.dump`.
 
 **Live merge**: `stage = "live";`.
 

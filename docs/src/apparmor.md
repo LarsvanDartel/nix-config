@@ -1,6 +1,6 @@
 # AppArmor
 
-`core.apparmor` (in `roles.default`) turns on AppArmor and loads [apparmor.d](https://github.com/roddhjav/apparmor.d) profiles plus a few hand-written ones. It runs on the servers. **voyager `excludes` it**: it reboots daily, so the load time lands on every boot, and its biggest risks (zen, the session) have no profile anyway. Every policy shares one mode, `cosmos.security.apparmor.state`. It defaults to **`enforce`** (gaia, pioneer). **endeavour stays in `complain`**: its k3s pods run unconfined, so host profiles attach inside them (see [Traps](#traps)).
+`core.apparmor` (in `roles.default`) turns on AppArmor and loads [apparmor.d](https://github.com/roddhjav/apparmor.d) profiles plus a few hand-written ones. It runs on the servers. **voyager `excludes` it**: it reboots daily, so the load time lands on every boot, and its biggest risks (zen, the session) have no profile anyway. Every policy shares one mode, `cosmos.security.apparmor.state`, and every server runs **`enforce`**. A host can set `complain` to review a change first.
 
 ## Pieces
 
@@ -25,13 +25,14 @@
   - `abstractions/base-strict.d/nixos`: store reads, `.*-wrapped` execs, and `bin/coreutils`. coreutils is one binary here, so upstream's `@{bin}/mkdir rix`-style rules never match. It also allows `/systemd/notify` and `/systemd/journal/*`, which is how a plain `attach_disconnected` profile sees systemd's sockets.
   - `abstractions/{,attached/}nameservice-strict.d/nixos`: nscd's socket. Every NSS lookup on NixOS goes through it, and apparmor.d only knows nscd's cache files.
   - `abstractions/authentication.d/nixos`: PAM runs `unix_chkpwd` through its setuid wrapper in `/run/wrappers`, so login, sudo and sshd-session reach `unix-chkpwd` by an explicit `Px`.
-  - `local/<profile>` files for NixOS paths: the sshd host keys under `/persist`, dhcpcd's hooks, logind's varlink socket and similar. Rules for one service's paths sit in that service's module (restic's ssh key, smartd's mailer); endeavour's NFS exports sit in the host.
+  - `local/<profile>` files for NixOS paths: the sshd host keys under `/persist`, dhcpcd's hooks, logind's varlink socket and similar. Rules for one service's paths sit in that service's module (restic's ssh key, smartd's mailer); endeavour's NFS exports and ZFS keyfile sit in the host.
+  - `local/systemd-tmpfiles` is generated: every path in `systemd.tmpfiles.rules` and `.settings` gets read/write on itself, and below it for recursive types (`C`, `D`, `R`, `Z`, `e`, `x`) or a rule with an age. A new tmpfiles rule needs no AppArmor change. Paths with `%` specifiers or glob characters are skipped, so a rule on one of those needs a hand-written line.
   - `core.userborn` on the impermanent hosts: `/etc/{passwd,group,shadow}` are symlinks into `/var/lib/nixos`, and AppArmor checks the target. Its `nameservice-strict.d`, `authentication.d` and `local/` drop-ins allow the targets. Without them, `unix-chkpwd` can't read shadow and PAM refuses every login, the console included.
 - **Other policies:**
   - podman containers get podman's `containers-default`. It is always enforced, and podman applies it only because core puts `apparmor_parser` on each oci-container unit's `path`. podman generates the profile itself and includes `<tunables/global>` only if `/etc/apparmor.d/tunables/global` exists, so core forwards that file to apparmor-profiles' (apparmor.d ships only `tunables/*.d`). Without it, the profile fails to parse and every container fails to start.
     - Core's `ExecReload` runs `aa-remove-unknown` but keeps `containers-default-*`. Before that change, every switch that touched a policy unloaded it, and `podman exec` and healthchecks failed in running containers (`change_onexec … label not found`).
-  - k3s's pods (endeavour) get containerd's `cri-containerd.apparmor.d`, which containerd generates and loads itself with `apparmor_parser`. `services.k3s` puts the parser on the k3s unit's `path`, or no pod starts, and core's `aa-remove-unknown` keeps that profile as it keeps podman's.
-  - docker (endeavour) stays unconfined: moby only looks for `/sbin/apparmor_parser`. endeavour also disables apparmor.d's `docker`, `dockerd` and `containerd` profiles. They only half-attach: the store's `bin/dockerd` wrapper execs `libexec/docker/dockerd`, which no rule covers.
+  - k3s's pods (endeavour) run unconfined. containerd, like moby, enables AppArmor only if `/sbin/apparmor_parser` exists, and NixOS has none (`crictl info` still reports `disableApparmor: false`).
+  - docker (endeavour) stays unconfined for the same reason. endeavour also disables apparmor.d's `docker`, `dockerd` and `containerd` profiles. They only half-attach: the store's `bin/dockerd` wrapper execs `libexec/docker/dockerd`, which no rule covers.
 
 ## Traps
 
@@ -42,7 +43,7 @@
   - A cache was tried and reverted (2026-11-17: 2.2 s on pioneer). It needed every complain policy rewritten at build time, which wasn't worth it on servers that rarely reboot.
 - **ssh reaches its child profiles by name.** NixOS has no `libexec/openssh/`, so `sshd-session`, `sshd-auth` and `sftp-server` attach through `px` rules in `local/sshd` and `local/sshd-session`, not by path.
   - The rules glob `/nix/store/*/libexec/`, not this generation's openssh. A switch reloads policy before sshd restarts, and the old sshd's next exec would otherwise land in a `null-` profile. In enforce that refuses every login for those seconds, including deploy-rs's rollback check.
-- **Unconfined containers get host profiles.** apparmor.d's attachments (`/{nix/store/*/,}{,usr/}bin/<x>`) also match FHS paths inside a container. podman's containers run under `containers-default`, which keeps them out. k3s's containerd doesn't see AppArmor (it looks for `/sbin/apparmor_parser`), so its pods run unconfined, and e.g. paperless' entrypoint ran `usermod` under the host's `usermod` profile. That keeps endeavour in complain mode until its pods run under a container profile.
+- **Unconfined containers get host profiles.** apparmor.d's attachments (`/{nix/store/*/,}{,usr/}bin/<x>`) also match FHS paths inside a container. podman's containers run under `containers-default`, which keeps them out; k3s's pods are unconfined, so a pod binary that matches a host profile runs under it. Linuxserver and paperless entrypoints ran `usermod` and `groupmod` on the pod's own `/etc` this way, so endeavour disables those two profiles. A new app gets the check in [Adding an app](kubernetes.md#adding-an-app).
 - **Some denials never reach the log.** In enforce, a capability the profile lacks can fail without any audit record, and complain mode shows nothing for it either. pam_systemd's ambient `CAP_WAKE_ALARM` for console logins hit this (`Failed to set ambient capabilities`); `local/login` grants it. After enabling enforce, also grep the journal for errors, not only for `DENIED`.
 - **Rare runs can't be reviewed.** gaia disables the `grub-*` profiles: grub-install runs only when GRUB changes, so a review window never shows it.
 - **NoNewPrivileges units refuse `px` and `cx` too.** dhcpcd and logrotate run with NNP, so their `local/` files pull the hooks, openresolv and `systemctl` into the profile with `ix`. In complain mode the refused transition only shows as `info="no new privs"`.
@@ -73,5 +74,4 @@
   - apparmor.d profile: add its name to `cosmos.security.apparmor.disabledProfiles` in the host's `nixos` body.
   - Hand-written profile: add the missing allow rule, or drop the `deny` line it hit.
 - **New software:** profiles are matched by attachment path against what is installed or running. To regenerate the lists, follow the procedure in the header of `core/_apparmor/match.py` (it uses `collect.sh` per host).
-- **Review reminder:** `core.apparmor-review`, included by endeavour, posts its 7-day `ALLOWED`/`DENIED` summary to ntfy on 2026-12-24. Once endeavour enforces, the aspect warns, and the warning fails the build: delete it then.
 - **Won't boot:** pick the previous generation in the boot menu. On GRUB/extlinux hosts, adding `apparmor=0` to the kernel cmdline also works.

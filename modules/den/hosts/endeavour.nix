@@ -19,7 +19,6 @@ in {
     };
 
     includes = with den.aspects; [
-      core.apparmor-review
       core.boot
       core.impermanence
       services.nginx
@@ -120,17 +119,17 @@ in {
       ];
 
       cosmos.security.apparmor = {
-        # k3s pods run unconfined, so host profiles attach to binaries inside them; see docs/src/apparmor.md#traps.
-        state = "complain";
         profiles = import ./_apparmor/endeavour.nix;
         # docker stays unconfined (docs/src/apparmor.md#pieces); these profiles only half-attach to it.
-        # usermod: paperless' pod entrypoint chowns its tree on every start and floods the journal.
-        disabledProfiles = ["containerd" "docker" "dockerd" "usermod"];
+        # usermod/groupmod: unconfined pods' entrypoints run them on their own /etc (docs/src/apparmor.md#traps).
+        disabledProfiles = ["containerd" "docker" "dockerd" "groupmod" "usermod"];
       };
       # zfs-share runs exportfs for sharenfs datasets; zfs's profile lacks the nameservice abstraction.
+      # load-key reads the keyfile zfs-decode-key writes (keylocation in _hw/endeavour/disko.nix).
       security.apparmor.includes."local/zfs" = ''
         @{bin}/exportfs rPUx,
         @{run}/nscd/socket rw,
+        /run/keys/zfs-tank.key r,
       '';
 
       # The firmware's power meter method needs an IPMI handler that never becomes ready: the probe

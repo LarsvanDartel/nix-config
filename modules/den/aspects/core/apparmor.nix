@@ -11,6 +11,39 @@
 
     cfg = config.cosmos.security.apparmor;
 
+    # Every configured tmpfiles path (and its `.#` replacement temp), so a new rule needs no hand-written allow;
+    # recursive only for recursive types or an age. Paths with specifiers or AppArmor metacharacters are skipped.
+    tmpfilesRules = let
+      fields = r: lib.filter (s: lib.isString s && s != "") (builtins.split "[[:space:]]+" r);
+      unquote = p: lib.removePrefix "'" (lib.removeSuffix "'" (lib.removePrefix "\"" (lib.removeSuffix "\"" p)));
+      isDeep = type: age: builtins.match "[CDRXZex].*" type != null || (age != null && age != "-");
+      fromRules = map (r: let
+        f = fields r;
+      in {
+        path = unquote (lib.elemAt f 1);
+        deep = isDeep (lib.head f) (
+          if lib.length f > 5
+          then lib.elemAt f 5
+          else null
+        );
+      }) (lib.filter (r: lib.length (fields r) > 1) config.systemd.tmpfiles.rules);
+      fromSettings = lib.concatMap (lib.mapAttrsToList (path: types: {
+        inherit path;
+        deep = lib.any (t: isDeep t (types.${t}.age or null)) (lib.attrNames types);
+      })) (lib.attrValues config.systemd.tmpfiles.settings);
+      safe = lib.filter (e: builtins.match "/[A-Za-z0-9._+@:=/-]*" e.path != null) (fromRules ++ fromSettings);
+    in
+      lib.concatMapStrings (e: let
+        p = lib.removeSuffix "/" e.path;
+      in ''
+        ${p}${
+          if e.deep
+          then "{,/**}"
+          else "{,/}"
+        } rwk,
+        ${lib.removeSuffix "/" (dirOf p)}/.#${baseNameOf p}* rw,
+      '') (lib.unique safe);
+
     # Reached by name from local/sshd*, never by path (NixOS has no libexec/openssh/), so match.py cannot list them.
     sshChain = ["sshd-session" "sshd-auth" "sftp-server"];
     baseline =
@@ -77,7 +110,7 @@
     removeUnknown = pkgs.writeShellScript "apparmor-remove-unknown" ''
       ${pkgs.apparmor-utils}/bin/aa-remove-unknown -n \
         | ${pkgs.gnused}/bin/sed -n "s/^Would remove '\(.*\)'$/\1/p" \
-        | { ${pkgs.gnugrep}/bin/grep -v -e '^containers-default-' -e '^cri-containerd\.apparmor\.d$' || true; } \
+        | { ${pkgs.gnugrep}/bin/grep -v '^containers-default-' || true; } \
         | while IFS= read -r profile; do
           printf '%s' "$profile" > /sys/kernel/security/apparmor/.remove
         done
@@ -211,14 +244,24 @@
             capability sys_ptrace,
             /build/logrotate.conf rk,
           '';
-          # environment.stub-ld's loader link.
+          # The nix package's own tmpfiles.d ages out build directories.
           "local/systemd-tmpfiles" = ''
-            /nix/var/nix/builds/{,**} rw,
-            /{lib,lib64}/{,.#}ld-linux-*.so.* rw,
+            /nix/var/nix/builds/{,**} rwk,
+            ${tmpfilesRules}
           '';
           "local/systemd-coredump" = ''
             network inet dgram,
             network inet6 dgram,
+            @{PROC}/@{pids}/task/ r,
+            @{PROC}/@{pids}/task/@{tid}/stat r,
+            owner @{PROC}/@{pid}/oom_score_adj w,
+          '';
+          # Root's interactive pgrep and which search other users' /proc entries and PATH directories.
+          "local/pgrep" = ''
+            capability dac_read_search,
+          '';
+          "local/which" = ''
+            capability dac_read_search,
           '';
           # networking.tempAddresses' udev rule.
           "local/systemd-udevd" = ''

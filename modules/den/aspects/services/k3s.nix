@@ -394,8 +394,6 @@ in {
 
         systemd.services.k3s = {
           unitConfig.RequiresMountsFor = ["/var/lib/rancher/k3s/agent" "/tank/k8s" "/tank/media"];
-          # containerd loads its default pod profile with apparmor_parser from PATH, or no pod starts.
-          path = lib.mkIf config.security.apparmor.enable [pkgs.apparmor-parser];
         };
 
         sops = {
