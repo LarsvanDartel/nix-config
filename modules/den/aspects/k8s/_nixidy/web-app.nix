@@ -26,6 +26,12 @@ in {
       description = "Hostnames routed to the app through Gateway `edge`; empty means no HTTPRoute.";
     };
 
+    requestTimeout = mkOption {
+      type = types.nullOr types.str;
+      default = null;
+      description = "The HTTPRoute's request timeout; null keeps Envoy's 15 s default.";
+    };
+
     env = mkOption {
       type = types.attrsOf types.str;
       default = {};
@@ -191,14 +197,17 @@ in {
               parentRefs = [(import ../_edge.nix).parentRef];
               inherit (cfg) hostnames;
               rules = [
-                {
-                  backendRefs = [
-                    {
-                      inherit name;
-                      port = 80;
-                    }
-                  ];
-                }
+                ({
+                    backendRefs = [
+                      {
+                        inherit name;
+                        port = 80;
+                      }
+                    ];
+                  }
+                  // optionalAttrs (cfg.requestTimeout != null) {
+                    timeouts.request = cfg.requestTimeout;
+                  })
               ];
             };
           };

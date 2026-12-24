@@ -26,6 +26,8 @@ in {
         image = "lscr.io/linuxserver/bazarr:v1.6.3-ls377";
         inherit port;
         hostnames = ["bazarr.lvdar.nl"];
+        # A manual subtitle search waits on every provider.
+        requestTimeout = "300s";
 
         env = {
           PUID = toString uid;

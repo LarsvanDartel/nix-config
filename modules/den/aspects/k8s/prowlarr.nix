@@ -32,6 +32,8 @@ in {
           image = "lscr.io/linuxserver/prowlarr:3.1.0.5799-ls173";
           inherit port;
           hostnames = ["prowlarr.lvdar.nl"];
+          # A manual search waits on every indexer, FlareSolverr's 60 s included.
+          requestTimeout = "300s";
 
           env = {
             PUID = toString uid;

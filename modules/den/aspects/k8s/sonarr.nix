@@ -35,6 +35,8 @@ in {
           image = "lscr.io/linuxserver/sonarr:develop-5.0.0.2997-ls211";
           inherit port;
           hostnames = ["sonarr.lvdar.nl"];
+          # An interactive search waits on every indexer, FlareSolverr's 60 s included.
+          requestTimeout = "300s";
           supplementalGroups = [media.gid];
           envFrom = ["sonarr"];
 

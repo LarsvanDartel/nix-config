@@ -24,6 +24,8 @@ in {
       image = "lscr.io/linuxserver/lidarr:3.1.6.5079-ls53";
       inherit port;
       hostnames = ["lidarr.lvdar.nl"];
+      # An interactive search waits on every indexer, FlareSolverr's 60 s included.
+      requestTimeout = "300s";
       supplementalGroups = [media.gid];
 
       env = {

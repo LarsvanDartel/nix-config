@@ -34,6 +34,8 @@ in {
           image = "lscr.io/linuxserver/radarr:7.0.3.10918-ls331";
           inherit port;
           hostnames = ["radarr.lvdar.nl"];
+          # An interactive search waits on every indexer, FlareSolverr's 60 s included.
+          requestTimeout = "300s";
           supplementalGroups = [media.gid];
           envFrom = ["radarr"];
 

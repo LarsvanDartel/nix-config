@@ -13,3 +13,5 @@ spec:
     - backendRefs:
         - name: lidarr
           port: 80
+      timeouts:
+        request: 300s
