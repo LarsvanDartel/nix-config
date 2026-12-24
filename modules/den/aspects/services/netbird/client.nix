@@ -134,14 +134,8 @@
         # the old agent keeps holding :53, which unbound wants.
         restartTriggers = [cfg.client.dnsResolverAddress];
 
-        environment =
-          lib.warnIf (lib.versionAtLeast config.services.netbird.package.version "0.85.0") ''
-            modules/den/aspects/services/netbird/client.nix: netbird ${config.services.netbird.package.version} has ML-KEM,
-            the post-quantum WireGuard PSK. Add NB_ENABLE_PQ_MLKEM = "true" to this environment
-            (permissive: strict cuts off panther until its app has ML-KEM), deploy every host, check
-            `netbird status -d` shows "Quantum resistance: true" between fleet peers, then delete this guard.
-          ''
-          {};
+        # Post-quantum WireGuard PSK, permissive: NB_PQ_MLKEM_STRICT cuts off panther until its app has ML-KEM.
+        environment.NB_ENABLE_PQ_MLKEM = "true";
       };
 
       cosmos.system.impermanence.persist.directories = [
