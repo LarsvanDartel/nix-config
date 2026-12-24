@@ -143,7 +143,7 @@ The rendered manifests contain the tag, so every `write-tack` that moves an inpu
   | applications | `Shift-R` / `Shift-Z` | Argo refresh / sync |
   | `:pg` (CNPG clusters) | `i` / `l` / `p` / `Shift-R` | status / logs / psql / rolling restart |
 - **Logs and metrics**: Loki `{job="kubernetes", namespace="X"}`; cluster metrics are in the host's Prometheus with the usual labels.
-- **Alerts** (Prometheus group `kubernetes`): `KubePodNotReady`, `KubeContainerRestarting`, `ArgoAppOutOfSync`, `ArgoAppUnhealthy`, `KubeMetricsAbsent`. A reboot's crash burst while the CNPG databases start does not alert (restarts must continue for 15 minutes), nor do the pods the kubelet killed at shutdown; those stay listed as `Failed`/`Completed` until deleted.
+- **Alerts** (Prometheus group `kubernetes`): `KubePodNotReady`, `KubeContainerRestarting`, `ArgoAppOutOfSync`, `ArgoAppUnhealthy`, `KubeMetricsAbsent`. A reboot's crash burst while the CNPG databases start does not alert (restarts must continue for 15 minutes), nor do the pods the kubelet killed at shutdown or a ReplicaSet already replaced (such as a GPU pod rejected while the device plugin re-registers after a k3s restart); those stay listed as `Failed`/`Completed` until deleted.
 - **Database dumps**: each CNPG app's `<app>-db-dump` CronJob writes `/persist/var/backup/cnpg/<app>.dump` at 01:30, which restic backs up.
 
 ## What stays on NixOS
