@@ -1,0 +1,15 @@
+apiVersion: v1
+data:
+  merge-settings.sh: |
+    #!/bin/bash
+    set -euo pipefail
+    ini=/config/sabnzbd.ini
+    touch "$ini"
+    tmp=$(mktemp)
+    /lsiopy/bin/python3 /nix-sabnzbd/config_merge.py "$ini" /nix-sabnzbd/settings.ini /nix-sabnzbd-secrets/secrets.ini >"$tmp"
+    cat "$tmp" >"$ini"
+    rm "$tmp"
+kind: ConfigMap
+metadata:
+  name: sabnzbd-init
+  namespace: downloads

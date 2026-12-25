@@ -20,27 +20,38 @@ in {
 
     kanidm-provision = import ../services/_netbird-groups.nix "netbird-lidarr";
 
-    nixos.cosmos.k8s.applications.lidarr.templates.webApp.lidarr = {
-      image = "lscr.io/linuxserver/lidarr:3.1.6.5079-ls53";
-      inherit port;
-      hostnames = ["lidarr.lvdar.nl"];
-      # An interactive search waits on every indexer, FlareSolverr's 60 s included.
-      requestTimeout = "300s";
-      supplementalGroups = [media.gid];
-
-      env = {
-        PUID = toString uid;
-        PGID = toString media.gid;
-        TZ = "Europe/Amsterdam";
+    nixos.cosmos.k8s = {
+      secrets.lidarr.lidarr.data.LIDARR__AUTH__APIKEY = {
+        key = "lidarr/api-key";
+        generate = {
+          rule = "hex";
+          length = 16;
+        };
       };
 
-      volumes = {
-        config.path = "${media.arrStateDir}/lidarr";
-        config.mountPath = "/config";
-        # Same path as on the host: lidarr and the download clients store absolute paths.
-        media.path = media.root;
-        # Its own dataset (fast/usenet): idmapped mounts do not carry submounts.
-        usenet.path = "${media.root}/usenet";
+      applications.lidarr.templates.webApp.lidarr = {
+        image = "lscr.io/linuxserver/lidarr:3.1.6.5079-ls53";
+        inherit port;
+        hostnames = ["lidarr.lvdar.nl"];
+        # An interactive search waits on every indexer, FlareSolverr's 60 s included.
+        requestTimeout = "300s";
+        supplementalGroups = [media.gid];
+        envFrom = ["lidarr"];
+
+        env = {
+          PUID = toString uid;
+          PGID = toString media.gid;
+          TZ = "Europe/Amsterdam";
+        };
+
+        volumes = {
+          config.path = "${media.arrStateDir}/lidarr";
+          config.mountPath = "/config";
+          # Same path as on the host: lidarr and the download clients store absolute paths.
+          media.path = media.root;
+          # Its own dataset (fast/usenet): idmapped mounts do not carry submounts.
+          usenet.path = "${media.root}/usenet";
+        };
       };
     };
   };

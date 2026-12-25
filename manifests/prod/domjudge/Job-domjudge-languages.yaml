@@ -25,7 +25,7 @@ spec:
                 secretKeyRef:
                   key: db-root-password
                   name: domjudge
-          image: registry.k3s.internal:5500/domjudge-tools:8v8fzl0jd9brry220cn9jg3zcjz6crgs
+          image: registry.k3s.internal:5500/domjudge-tools:binzhazjhn641h90xz89l2fyi3gmg8gx
           name: domjudge-languages
           volumeMounts:
             - mountPath: /cache

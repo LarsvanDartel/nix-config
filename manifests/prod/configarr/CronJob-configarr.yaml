@@ -1,0 +1,40 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: configarr
+  namespace: configarr
+spec:
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          containers:
+            - args: []
+              env:
+                - name: DRY_RUN
+                  value: "true"
+                - name: STOP_ON_ERROR
+                  value: "true"
+                - name: TELEMETRY_ENABLED
+                  value: "false"
+                - name: TZ
+                  value: Europe/Amsterdam
+              image: ghcr.io/raydak-labs/configarr:1.44.2
+              name: sync
+              volumeMounts:
+                - mountPath: /app/config
+                  name: config
+                  readOnly: true
+          enableServiceLinks: false
+          hostUsers: false
+          restartPolicy: OnFailure
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+          volumes:
+            - name: config
+              secret:
+                secretName: configarr
+  schedule: 15 * * * *

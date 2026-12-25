@@ -1,0 +1,27 @@
+apiVersion: v1
+data:
+  config_merge.py: |
+    import sys
+    import os.path
+    from configobj import ConfigObj, ParseError
+
+    base = ConfigObj()
+
+    for path in sys.argv[1:]:
+        if os.path.isfile(path):
+            with open(path) as f:
+                try:
+                  update = ConfigObj(f)
+                  base.merge(update)
+                except ParseError as e:
+                  raise Exception(f"Failed to merge {path}") from e
+        else:
+            raise Exception(f"Instructed to merge {path} but not found or not a file")
+
+    for line in base.write():
+        print(line)
+  settings.ini: "[categories]\n[[*]]\ndir = \nname = *\norder = 0\npp = 3\npriority = 0\nscript = Default\n[[lidarr]]\ndir = /tank/media/usenet/lidarr\nname = lidarr\norder = 3\npp = 3\npriority = -100\nscript = Default\n[[radarr]]\ndir = /tank/media/usenet/radarr\nname = radarr\norder = 1\npp = 3\npriority = -100\nscript = Default\n[[sonarr]]\ndir = /tank/media/usenet/sonarr\nname = sonarr\norder = 2\npp = 3\npriority = -100\nscript = Default\n[misc]\ncomplete_dir = /tank/media/usenet/manual\ndirscan_dir = /tank/media/usenet/watch\ndownload_dir = /tank/media/usenet/.incomplete\ndownload_free = 150G\nenable_7zip = 1\nenable_filejoin = 1\nenable_par_cleanup = 1\nenable_tsjoin = 1\nenable_unrar = 1\nhost = ::\nhost_whitelist = endeavour, sabnzbd.lvdar.nl, sabnzbd.downloads.svc\ninet_exposure = 4\nlocal_ranges = 127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10\npermissions = 775\nport = 6336\n[servers]\n[[eweka]]\nconnections = 8\ndisplayname = Eweka\nenable = 1\nhost = news.eweka.nl\nname = eweka\noptional = 0\nport = 563\npriority = 0\nrequired = 0\nssl = 1\nssl_verify = 3\ntimeout = 60\n"
+kind: ConfigMap
+metadata:
+  name: sabnzbd-settings
+  namespace: downloads

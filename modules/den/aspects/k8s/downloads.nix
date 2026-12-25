@@ -38,12 +38,121 @@
     ) >/proc/1/fd/1 2>&1 &
   '';
 
-  # The image's custom-init hook runs after its own settings.json edits, before the daemon starts.
-  # The *arrs remove a torrent once transmission stops it at this ratio.
-  seedScript = ''
+  # configobj as sabnzbd.ini: keys, then [section]/[[subsection]] at increasing depth.
+  toConfigObj = let
+    render = depth: attrs: let
+      sections = lib.filterAttrs (_: builtins.isAttrs) attrs;
+      keys = lib.filterAttrs (_: v: !builtins.isAttrs v) attrs;
+      br = s: lib.concatStrings (lib.replicate depth s);
+    in
+      lib.concatStrings (lib.mapAttrsToList (k: v: "${k} = ${toString v}\n") keys)
+      + lib.concatStrings (lib.mapAttrsToList (k: v: "${br "["}${k}${br "]"}\n${render (depth + 1) v}") sections);
+  in
+    render 1;
+
+  # Ints, not bools: sabnzbd reads 0/1. Keys left out keep their runtime value.
+  sabnzbdSettings = let
+    category = order: name: {
+      inherit name order;
+      pp = 3;
+      script = "Default";
+      dir = "${media.root}/usenet/${name}";
+      priority = -100;
+    };
+  in {
+    misc = {
+      inet_exposure = 4;
+      host = "::";
+      port = ports.sabnzbd;
+      download_dir = "${media.root}/usenet/.incomplete";
+      complete_dir = "${media.root}/usenet/manual";
+      dirscan_dir = "${media.root}/usenet/watch";
+      host_whitelist = "endeavour, sabnzbd.lvdar.nl, sabnzbd.downloads.svc";
+      local_ranges = "127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10";
+      permissions = "775";
+      download_free = "150G";
+      enable_unrar = 1;
+      enable_7zip = 1;
+      enable_filejoin = 1;
+      enable_tsjoin = 1;
+      enable_par_cleanup = 1;
+    };
+    # pp on every category, "*" included: an empty pp turns post-processing off.
+    categories = {
+      "*" = {
+        name = "*";
+        order = 0;
+        pp = 3;
+        script = "Default";
+        priority = 0;
+        dir = "";
+      };
+      radarr = category 1 "radarr";
+      sonarr = category 2 "sonarr";
+      lidarr = category 3 "lidarr";
+    };
+    servers.eweka = {
+      name = "eweka";
+      displayname = "Eweka";
+      host = "news.eweka.nl";
+      port = 563;
+      timeout = 60;
+      connections = 8;
+      ssl = 1;
+      ssl_verify = 3;
+      enable = 1;
+      required = 0;
+      optional = 0;
+      priority = 0;
+    };
+  };
+
+  # Declared settings and secrets win over the runtime file; the merge lands in a temp file first.
+  sabnzbdInit = ''
     #!/bin/bash
-    s=/config/settings.json
-    echo -E "$(jq '."ratio-limit-enabled" = true | ."ratio-limit" = 5' "$s")" >"$s"
+    set -euo pipefail
+    ini=/config/sabnzbd.ini
+    touch "$ini"
+    tmp=$(mktemp)
+    /lsiopy/bin/python3 /nix-sabnzbd/config_merge.py "$ini" /nix-sabnzbd/settings.ini /nix-sabnzbd-secrets/secrets.ini >"$tmp"
+    cat "$tmp" >"$ini"
+    rm "$tmp"
+  '';
+
+  transmissionSettings = {
+    download-dir = "${media.root}/torrents";
+    incomplete-dir-enabled = true;
+    incomplete-dir = "${media.root}/torrents/.incomplete";
+    watch-dir-enabled = true;
+    watch-dir = "${media.root}/torrents/.watch";
+    umask = "002";
+    rpc-bind-address = "0.0.0.0";
+    rpc-port = ports.transmission;
+    rpc-url = "/transmission/";
+    rpc-authentication-required = false;
+    rpc-whitelist-enabled = true;
+    rpc-whitelist = "127.0.0.1,10.42.*";
+    # transmission 4 refuses a Host it does not list: the route's and the *arrs' Service names.
+    rpc-host-whitelist-enabled = true;
+    rpc-host-whitelist = "transmission.lvdar.nl,transmission,transmission.downloads,transmission.downloads.svc,transmission.downloads.svc.cluster.local";
+    blocklist-enabled = true;
+    blocklist-url = "https://github.com/Naunter/BT_BlockLists/raw/master/bt_blocklists.gz";
+    utp-enabled = false;
+    preferred_transports = ["tcp"];
+    encryption = 1;
+    port-forwarding-enabled = false;
+    anti-brute-force-enabled = true;
+    anti-brute-force-threshold = 10;
+    message-level = 3;
+    # The *arrs remove a torrent once transmission stops it at this ratio.
+    ratio-limit-enabled = true;
+    ratio-limit = 5;
+  };
+
+  # The image's custom-init hook runs after its own settings.json edits, before the daemon starts; gluetun's hook sets peer-port afterwards.
+  transmissionInit = ''
+    #!/bin/bash
+    cat /nix-transmission/settings.json >/config/settings.json
   '';
 
   # The Proton peer the old namespace dialled. Hand-synced with the key in proton/private-key.
@@ -75,8 +184,24 @@ in {
     kanidm-provision = lib.recursiveUpdate (import ../services/_netbird-groups.nix "netbird-sabnzbd") (import ../services/_netbird-groups.nix "netbird-transmission");
 
     nixos = {
+      config,
+      pkgs,
+      ...
+    }: let
+      ref = key: config.cosmos.k8s.sopsRef {inherit key;};
+    in {
       cosmos.k8s = {
-        secrets.downloads.gluetun.data.WIREGUARD_PRIVATE_KEY.key = "proton/private-key";
+        secrets.downloads = {
+          gluetun.data.WIREGUARD_PRIVATE_KEY.key = "proton/private-key";
+          sabnzbd-secrets.data."secrets.ini".template = ''
+            [misc]
+            api_key = """${ref "sabnzbd/api-key"}"""
+            [servers]
+            [[eweka]]
+            username = """${ref "sabnzbd/eweka-username"}"""
+            password = """${ref "sabnzbd/eweka-password"}"""
+          '';
+        };
 
         applications.downloads = {
           templates.webApp.sabnzbd = {
@@ -122,7 +247,13 @@ in {
               namespaces.downloads.metadata.labels."pod-security.kubernetes.io/enforce" = "privileged";
 
               configMaps.gluetun-hooks.data."transmission-port.sh" = hookScript;
-              configMaps.transmission-init.data."seed-limits.sh" = seedScript;
+              configMaps.transmission-init.data."settings.sh" = transmissionInit;
+              configMaps.transmission-settings.data."settings.json" = builtins.toJSON transmissionSettings;
+              configMaps.sabnzbd-init.data."merge-settings.sh" = sabnzbdInit;
+              configMaps.sabnzbd-settings.data = {
+                "settings.ini" = toConfigObj sabnzbdSettings;
+                "config_merge.py" = builtins.readFile (pkgs.path + "/nixos/modules/services/networking/sabnzbd/config_merge.py");
+              };
 
               # The Service's http port is the HTTPRoute's; this one is the clients' URL, sabnzbd.downloads.svc:6336.
               services.sabnzbd.spec.ports.sabnzbd = {
@@ -141,7 +272,8 @@ in {
               # A changed hook does not restart the pod on its own.
               deployments.sabnzbd.spec.template.metadata.annotations = {
                 "checksum/hooks" = builtins.hashString "sha256" hookScript;
-                "checksum/transmission-init" = builtins.hashString "sha256" seedScript;
+                "checksum/transmission-init" = builtins.hashString "sha256" (transmissionInit + builtins.toJSON transmissionSettings);
+                "checksum/sabnzbd-settings" = builtins.hashString "sha256" (sabnzbdInit + toConfigObj sabnzbdSettings);
               };
 
               deployments.sabnzbd.spec.template.spec = {
@@ -194,9 +326,6 @@ in {
                   env = {
                     PUID = value (toString transmissionUid);
                     PGID = value (toString media.gid);
-                    WHITELIST = value "127.0.0.1,10.42.*";
-                    # transmission 4 refuses a Host it does not list: the route's and the *arrs' Service names.
-                    HOST_WHITELIST = value "transmission.lvdar.nl,transmission,transmission.downloads,transmission.downloads.svc,transmission.downloads.svc.cluster.local";
                   };
                   volumeMounts = {
                     "/config".name = "transmission-config";
@@ -205,6 +334,25 @@ in {
                       name = "transmission-init";
                       readOnly = true;
                     };
+                    "/nix-transmission" = {
+                      name = "transmission-settings";
+                      readOnly = true;
+                    };
+                  };
+                };
+
+                containers.sabnzbd.volumeMounts = {
+                  "/custom-cont-init.d" = {
+                    name = "sabnzbd-init";
+                    readOnly = true;
+                  };
+                  "/nix-sabnzbd" = {
+                    name = "sabnzbd-settings";
+                    readOnly = true;
+                  };
+                  "/nix-sabnzbd-secrets" = {
+                    name = "sabnzbd-secrets";
+                    readOnly = true;
                   };
                 };
 
@@ -215,6 +363,13 @@ in {
                     name = "transmission-init";
                     defaultMode = 493;
                   };
+                  transmission-settings.configMap.name = "transmission-settings";
+                  sabnzbd-init.configMap = {
+                    name = "sabnzbd-init";
+                    defaultMode = 493;
+                  };
+                  sabnzbd-settings.configMap.name = "sabnzbd-settings";
+                  sabnzbd-secrets.secret.secretName = "sabnzbd-secrets";
                   transmission-config.persistentVolumeClaim.claimName = transmissionConfig.claim;
                   torrents.persistentVolumeClaim.claimName = torrents.claim;
                 };

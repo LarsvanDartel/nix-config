@@ -57,6 +57,7 @@ in {
       k8s.bazarr
       k8s.lingarr
       k8s.seerr
+      k8s.configarr
       services.transcode
       services.prometheus
       services.grafana

@@ -1,0 +1,40 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: bazarr
+  namespace: configarr
+spec:
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          containers:
+            - args:
+                - --plan
+              env:
+                - name: TZ
+                  value: Europe/Amsterdam
+              image: ghcr.io/aldoborrero/configarr:0.6.0
+              name: sync
+              volumeMounts:
+                - mountPath: /config
+                  name: state
+                - mountPath: /config/configarr.yml
+                  name: config
+                  readOnly: true
+                  subPath: configarr.yml
+          enableServiceLinks: false
+          hostUsers: false
+          restartPolicy: OnFailure
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+          volumes:
+            - name: config
+              secret:
+                secretName: bazarr-configarr
+            - emptyDir: {}
+              name: state
+  schedule: 45 * * * *

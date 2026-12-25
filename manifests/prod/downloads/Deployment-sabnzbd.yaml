@@ -14,7 +14,8 @@ spec:
     metadata:
       annotations:
         checksum/hooks: e0ff4ad135b83508300407cab7d7903598bb120a8d59c6ad45de057250a1168b
-        checksum/transmission-init: fe716d0c9ddd60a4e9884ef3f6f51fff73fe7c23b37c1c06a93414c790f68f15
+        checksum/sabnzbd-settings: 12d6ca1a033241a319d787e83b6e8b4b7e9bf4ee70b7c553e42067a01b633835
+        checksum/transmission-init: 50e05bda869154d23fbf1d7a32ff5c7b6d4cbf13193ad874cfdcaa97b0046191
       labels:
         app.kubernetes.io/name: sabnzbd
     spec:
@@ -33,18 +34,23 @@ spec:
             - mountPath: /config
               name: config
               readOnly: false
+            - mountPath: /custom-cont-init.d
+              name: sabnzbd-init
+              readOnly: true
+            - mountPath: /nix-sabnzbd
+              name: sabnzbd-settings
+              readOnly: true
+            - mountPath: /nix-sabnzbd-secrets
+              name: sabnzbd-secrets
+              readOnly: true
             - mountPath: /tank/media/usenet
               name: usenet
               readOnly: false
         - env:
-            - name: HOST_WHITELIST
-              value: transmission.lvdar.nl,transmission,transmission.downloads,transmission.downloads.svc,transmission.downloads.svc.cluster.local
             - name: PGID
               value: "987"
             - name: PUID
               value: "70"
-            - name: WHITELIST
-              value: 127.0.0.1,10.42.*
           image: lscr.io/linuxserver/transmission:4.1.5-r0-ls376
           name: transmission
           volumeMounts:
@@ -52,6 +58,9 @@ spec:
               name: transmission-config
             - mountPath: /custom-cont-init.d
               name: transmission-init
+              readOnly: true
+            - mountPath: /nix-transmission
+              name: transmission-settings
               readOnly: true
             - mountPath: /tank/media/torrents
               name: torrents
@@ -125,6 +134,16 @@ spec:
         - configMap:
             name: gluetun-hooks
           name: hooks
+        - configMap:
+            defaultMode: 493
+            name: sabnzbd-init
+          name: sabnzbd-init
+        - name: sabnzbd-secrets
+          secret:
+            secretName: sabnzbd-secrets
+        - configMap:
+            name: sabnzbd-settings
+          name: sabnzbd-settings
         - name: torrents
           persistentVolumeClaim:
             claimName: transmission-torrents-4f736d7f
@@ -135,6 +154,9 @@ spec:
             defaultMode: 493
             name: transmission-init
           name: transmission-init
+        - configMap:
+            name: transmission-settings
+          name: transmission-settings
         - name: usenet
           persistentVolumeClaim:
             claimName: sabnzbd-usenet-5d1e779d

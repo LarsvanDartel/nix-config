@@ -27,6 +27,14 @@ in {
         group = "media";
       };
 
+      cosmos.k8s.secrets.prowlarr.prowlarr.data.PROWLARR__AUTH__APIKEY = {
+        key = "prowlarr/api-key";
+        generate = {
+          rule = "hex";
+          length = 16;
+        };
+      };
+
       cosmos.k8s.applications.prowlarr = {
         templates.webApp.prowlarr = {
           image = "lscr.io/linuxserver/prowlarr:3.1.0.5799-ls173";
@@ -34,6 +42,7 @@ in {
           hostnames = ["prowlarr.lvdar.nl"];
           # A manual search waits on every indexer, FlareSolverr's 60 s included.
           requestTimeout = "300s";
+          envFrom = ["prowlarr"];
 
           env = {
             PUID = toString uid;

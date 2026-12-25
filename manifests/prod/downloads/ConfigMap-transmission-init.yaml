@@ -1,9 +1,8 @@
 apiVersion: v1
 data:
-  seed-limits.sh: |
+  settings.sh: |
     #!/bin/bash
-    s=/config/settings.json
-    echo -E "$(jq '."ratio-limit-enabled" = true | ."ratio-limit" = 5' "$s")" >"$s"
+    cat /nix-transmission/settings.json >/config/settings.json
 kind: ConfigMap
 metadata:
   name: transmission-init
