@@ -11,7 +11,7 @@
       ref = key: config.cosmos.k8s.sopsRef {inherit key;};
 
       # Reports without changing anything while true.
-      dryRun = true;
+      dryRun = false;
 
       configarr = let
         blockIds = ["lvdar-block-no-release-group" "lvdar-block-executable-lure" "lvdar-block-not-english-original"];

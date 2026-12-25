@@ -14,7 +14,7 @@ spec:
             - args: []
               env:
                 - name: DRY_RUN
-                  value: "true"
+                  value: "false"
                 - name: STOP_ON_ERROR
                   value: "true"
                 - name: TELEMETRY_ENABLED

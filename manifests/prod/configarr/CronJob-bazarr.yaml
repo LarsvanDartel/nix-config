@@ -11,8 +11,7 @@ spec:
       template:
         spec:
           containers:
-            - args:
-                - --plan
+            - args: []
               env:
                 - name: TZ
                   value: Europe/Amsterdam
