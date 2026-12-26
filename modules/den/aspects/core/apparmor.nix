@@ -148,6 +148,8 @@
           ExecStart = lib.mkForce ["${loadPolicies} --add"];
           ExecReload = lib.mkForce ["${loadPolicies} --replace" "${removeUnknown}"];
         };
+        # A switch runs tmpfiles before it reloads policy, so a new path would be denied by the old one.
+        systemd.services.systemd-tmpfiles-resetup.serviceConfig.ExecStartPre = "${config.systemd.package}/bin/systemctl try-reload-or-restart apparmor.service";
       }
     ];
 
