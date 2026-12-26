@@ -64,6 +64,7 @@
             "/persist/var/lib/suwayomi-server/.cache"
             # A live history database that may not open from a file copy; its loss is accepted.
             "/persist/var/lib/home-assistant/home-assistant_v2.db*"
+            "/persist/var/lib/music-assistant/.cache"
           ];
           description = "Patterns excluded from every path above.";
         };

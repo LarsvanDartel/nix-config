@@ -94,7 +94,7 @@ restic restore latest --target /mnt/restore
 
 Then place the rest: `/persist/var/lib/{kanidm,arr,grafana,pds,
 librechat,typstnique,taskchampion-sync-server,nixos,suwayomi-server,
-home-assistant,matter-server,zigbee2mqtt}`,
+home-assistant,matter-server,music-assistant,zigbee2mqtt}`,
 `/persist/var/db/mongodb`, `/persist/var/backup/vaultwarden`, `/persist/home`,
 `/var/backup/postgresql`, `/persist/var/backup/cnpg`, and the `/tank/*` trees.
 

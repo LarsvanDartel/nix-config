@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: music-assistant
+  namespace: music-assistant
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: music-assistant
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: music-assistant
+    spec:
+      containers:
+        - env:
+            - name: HOME
+              value: /tmp
+            - name: TZ
+              value: Europe/Amsterdam
+          image: ghcr.io/music-assistant/server:2.11.2
+          name: music-assistant
+          ports:
+            - containerPort: 8095
+              hostPort: 8095
+              name: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - mountPath: /data
+              name: data
+              readOnly: false
+            - mountPath: /media/music
+              name: music
+              readOnly: true
+      dnsPolicy: ClusterFirstWithHostNet
+      enableServiceLinks: false
+      hostNetwork: true
+      hostUsers: true
+      initContainers:
+        - command:
+            - /app/venv/bin/python
+            - -c
+            - |
+              import json, pathlib
+
+              path = pathlib.Path("/data/settings.json")
+              data = json.loads(path.read_text()) if path.exists() else {}
+              streams = data.setdefault("core", {}).setdefault("streams", {"domain": "streams"})
+              streams.setdefault("values", {})["bind_port"] = 8099
+              new = path.with_suffix(".new")
+              new.write_text(json.dumps(data))
+              new.replace(path)
+          image: ghcr.io/music-assistant/server:2.11.2
+          name: settings
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - mountPath: /data
+              name: data
+      securityContext:
+        runAsGroup: 930
+        runAsUser: 930
+        seccompProfile:
+          type: RuntimeDefault
+        supplementalGroups:
+          - 987
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: music-assistant-data-4c8d424d
+        - name: music
+          persistentVolumeClaim:
+            claimName: music-assistant-music-194bea9a

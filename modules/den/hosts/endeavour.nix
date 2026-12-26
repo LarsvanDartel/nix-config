@@ -91,6 +91,7 @@ in {
       k8s.regexr
       k8s.zigbee2mqtt
       k8s.home-assistant
+      k8s.music-assistant
     ];
 
     nixos = {
