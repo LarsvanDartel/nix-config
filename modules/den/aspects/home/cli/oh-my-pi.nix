@@ -28,9 +28,9 @@
       settings = {
         startup.quiet = true;
         modelRoles = {
-          default = "anthropic/claude-opus-5-5:high";
+          default = "anthropic/claude-opus-5-6";
           smol = "anthropic/claude-haiku-5-5";
-          task = "anthropic/claude-sonnet-5-5";
+          task = "anthropic/claude-sonnet-5-6";
         };
         # Built-in chart guess; smart mode sends every numeric table to the judge model.
         tui.autoGraph = "always";
