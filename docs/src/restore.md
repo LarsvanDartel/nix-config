@@ -93,7 +93,8 @@ restic restore latest --target /mnt/restore
 ```
 
 Then place the rest: `/persist/var/lib/{kanidm,arr,grafana,pds,
-librechat,typstnique,taskchampion-sync-server,nixos,suwayomi-server}`,
+librechat,typstnique,taskchampion-sync-server,nixos,suwayomi-server,
+home-assistant,matter-server,zigbee2mqtt}`,
 `/persist/var/db/mongodb`, `/persist/var/backup/vaultwarden`, `/persist/home`,
 `/var/backup/postgresql`, `/persist/var/backup/cnpg`, and the `/tank/*` trees.
 
@@ -106,7 +107,7 @@ librechat,typstnique,taskchampion-sync-server,nixos,suwayomi-server}`,
   Re-enrol with a setup key from sops; the peer will get a new identity.
 - Not backed up and not meant to be: jellyfin metadata, prometheus, loki, attic's
   NARs (`/fast/atticd`), downloads in progress (`/tank/media/usenet`), spindle
-  checkouts, suwayomi downloads. All re-derive. Both of the first two live on the
+  checkouts, suwayomi downloads, Home Assistant's history database. All but the history re-derive. Both of the first two live on the
   NVMe pool `fast`, which has no redundancy: if it dies, recreate it as in [Hosts](hosts.md#endeavour).
 - **attic's index is in that Postgres dump** but its NARs are not: after the
   replay, empty it while keeping the `cache` row, which holds the signing

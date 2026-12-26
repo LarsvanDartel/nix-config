@@ -89,6 +89,8 @@ in {
       k8s.registry
       k8s.kiwix
       k8s.regexr
+      k8s.zigbee2mqtt
+      k8s.home-assistant
     ];
 
     nixos = {

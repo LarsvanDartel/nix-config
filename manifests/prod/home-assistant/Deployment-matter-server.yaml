@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: matter-server
+  namespace: home-assistant
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: matter-server
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: matter-server
+    spec:
+      containers:
+        - env:
+            - name: BLE_PROXY
+              value: "true"
+            - name: LISTEN_ADDRESS
+              value: 127.0.0.1
+            - name: MATTER_LOG_FORMAT
+              value: plain
+            - name: PRIMARY_INTERFACE
+              value: eno1
+            - name: THREAD_REST_PROBE_PORT
+              value: "8080"
+            - name: TZ
+              value: Europe/Amsterdam
+          image: ghcr.io/matter-js/matterjs-server:1.6.2
+          name: matter-server
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - mountPath: /data
+              name: data
+      dnsPolicy: ClusterFirstWithHostNet
+      enableServiceLinks: false
+      hostNetwork: true
+      hostUsers: true
+      securityContext:
+        runAsGroup: 932
+        runAsUser: 932
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: matter-server-data-a444bd34

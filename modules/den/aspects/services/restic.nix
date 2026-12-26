@@ -62,6 +62,8 @@
             "/persist/var/lib/suwayomi-server/.local/share/Tachidesk/webUI"
             "/persist/var/lib/suwayomi-server/.local/share/Tachidesk/extensions"
             "/persist/var/lib/suwayomi-server/.cache"
+            # A live history database that may not open from a file copy; its loss is accepted.
+            "/persist/var/lib/home-assistant/home-assistant_v2.db*"
           ];
           description = "Patterns excluded from every path above.";
         };

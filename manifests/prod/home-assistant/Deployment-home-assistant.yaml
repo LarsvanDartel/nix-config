@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: home-assistant
+  namespace: home-assistant
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: home-assistant
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        checksum/config: 057492826bb6356b960d4dceb925f1bddc6ffd44f4f0100d3f39a4e62129b839
+      labels:
+        app.kubernetes.io/name: home-assistant
+    spec:
+      containers:
+        - command:
+            - python3
+            - -P
+            - -m
+            - homeassistant
+            - --config
+            - /config
+          env:
+            - name: HOME
+              value: /tmp
+            - name: PYTHONMALLOC
+              value: mimalloc
+            - name: TZ
+              value: Europe/Amsterdam
+          image: ghcr.io/home-assistant/home-assistant:2026.12.3
+          name: home-assistant
+          ports:
+            - containerPort: 8123
+              hostPort: 8123
+              name: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - mountPath: /config
+              name: config
+              readOnly: false
+            - mountPath: /config/configuration.yaml
+              name: settings
+              readOnly: true
+              subPath: configuration.yaml
+      dnsPolicy: ClusterFirstWithHostNet
+      enableServiceLinks: false
+      hostNetwork: true
+      hostUsers: true
+      initContainers:
+        - command:
+            - touch
+            - /config/automations.yaml
+            - /config/scripts.yaml
+            - /config/scenes.yaml
+          image: ghcr.io/home-assistant/home-assistant:2026.12.3
+          name: files
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - mountPath: /config
+              name: config
+      securityContext:
+        runAsGroup: 932
+        runAsUser: 932
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: home-assistant-config-1bc9d721
+        - configMap:
+            name: home-assistant
+          name: settings

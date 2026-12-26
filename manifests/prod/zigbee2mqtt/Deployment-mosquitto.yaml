@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mosquitto
+  namespace: zigbee2mqtt
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mosquitto
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        checksum/config: 2f4e59672379249bd7ea3d6cc1fefea5b2f29774edcd030b795e977c39d92ed7
+      labels:
+        app.kubernetes.io/name: mosquitto
+    spec:
+      containers:
+        - image: eclipse-mosquitto:2.0.23
+          name: mosquitto
+          ports:
+            - containerPort: 1883
+              name: mqtt
+          volumeMounts:
+            - mountPath: /mosquitto/config/mosquitto.conf
+              name: config
+              readOnly: true
+              subPath: mosquitto.conf
+            - mountPath: /mosquitto/data
+              name: data
+            - mountPath: /run/mosquitto
+              name: passwd
+              readOnly: true
+      enableServiceLinks: false
+      hostUsers: false
+      initContainers:
+        - command:
+            - sh
+            - -c
+            - mosquitto_passwd -b -c /run/mosquitto/passwd mqtt "$PASSWORD"
+          env:
+            - name: PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: ZIGBEE2MQTT_CONFIG_MQTT_PASSWORD
+                  name: zigbee2mqtt
+          image: eclipse-mosquitto:2.0.23
+          name: passwd
+          volumeMounts:
+            - mountPath: /run/mosquitto
+              name: passwd
+      securityContext:
+        runAsGroup: 931
+        runAsUser: 931
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - configMap:
+            name: mosquitto
+          name: config
+        - name: data
+          persistentVolumeClaim:
+            claimName: mosquitto-data-24137adf
+        - emptyDir: {}
+          name: passwd

@@ -178,6 +178,7 @@
         "paperless"
         "bin"
         "vault"
+        "hass"
       ];
 
       # Mesh names resolve through endeavour first, gaia as the fallback.
