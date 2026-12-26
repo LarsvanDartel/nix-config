@@ -20,6 +20,22 @@ The mesh as nix-topology draws it ([Topology](hosts.md#topology)):
 - **Test instances** of cluster apps answer on `<name>-k8s.lvdar.nl`, one label under `lvdar.nl` as netbird-proxy requires, behind the NetBird gate `netbird-k8s-test` (kanidm group of the same name, provisioned by `services.k3s`).
 - Smoke check when debugging publishing/ingress: `curl -I` against the public name (probes DNS → edge TLS → netbird-proxy → app).
 
+## The home LAN
+
+The KPN Box (`192.168.2.254`) runs one flat `192.168.2.0/24` for the whole house. Our devices sit together in `192.168.2.96/27` (.96–.127), so they stand out from everyone else's. This is a convention, not isolation.
+
+|address|device|
+|---|---|
+|`.100` `.101` `.102`|voyager, endeavour, pioneer|
+|`.110`|`switch`, the Netgear GS724Tv4|
+|`.111`|`idrac`, endeavour's iDRAC|
+|`.112`|`mr5u`, the SMLIGHT SLZB-MR5U (Zigbee and Thread)|
+|`.120` and up|smart devices on Wi-Fi|
+
+- **Names**: `services.lan-devices` (included on voyager) holds the addresses of the devices that are not hosts. The mesh resolvers answer `<name>.lan.lvdar.nl` for every peer, and voyager also gets the short names, such as `http://switch/`, through `/etc/hosts`. The names resolve everywhere, but the addresses only work at home: NetBird has no route for the home LAN. The addresses are reserved by hand in the KPN Box, by MAC address.
+- **Keep it on `192.168.2.0/24`**: a new range would renumber the whole house, and k3s's `nodeport-addresses` names the current one. Of `10.0.0.0/8`, k3s already uses `10.42.0.0/16` (pods) and `10.43.0.0/16` (services).
+- **Switch**: g1 is the uplink to the house, g7 endeavour, g8 the iDRAC, g24 pioneer. It has a web UI only, no CLI. IGMP snooping stays on with **Block Unknown Multicast Address** disabled: blocking drops IPv6 multicast, and with it router advertisements and Matter. That option needs firmware 6.3.1.19 or newer.
+
 ## SSH
 
 Set by `core.ssh` (`modules/den/aspects/core/ssh.nix`) on every host.

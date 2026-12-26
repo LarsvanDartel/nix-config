@@ -31,6 +31,7 @@
       services.netbird-gewis
       services.eduvpn
       services.fleet-dns
+      services.lan-devices
       # Not node-exporter: a sleeping laptop would sit permanently "target down".
       services.alloy
       services.remote-builder.client
