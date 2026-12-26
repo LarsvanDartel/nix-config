@@ -35,6 +35,11 @@ exclude_follow = ["*"]
 group = "services"
 url = "github:GEHACK/genix"
 
+[inputs.ha-ikea-bilresa]
+group = "services"
+type = "fetch"
+url = "github:Vituhlos/ha-ikea-bilresa/v0.6.1"
+
 [inputs.home-manager]
 group = "system"
 url = "github:nix-community/home-manager"

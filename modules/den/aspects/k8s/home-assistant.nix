@@ -1,5 +1,9 @@
 # k8s.home-assistant — Home Assistant and the Matter server, both on the host network, on endeavour's k3s.
-{den, ...}: let
+{
+  den,
+  inputs,
+  ...
+}: let
   edge = import ./_edge.nix;
   static = import ./_nixidy/static-volume.nix;
 
@@ -10,6 +14,7 @@
   matterData = static.mk "matter-server" "data" matterDir;
   matterLabels."app.kubernetes.io/name" = "matter-server";
   image = "ghcr.io/home-assistant/home-assistant:2026.12.3";
+  domain = "hass.lvdar.nl";
 
   # No `homeassistant:` block: it would lock the location and URLs in the UI, and this repository is public.
   configuration = ''
@@ -17,6 +22,22 @@
     automation: !include automations.yaml
     script: !include scripts.yaml
     scene: !include scenes.yaml
+    auth_oidc:
+      client_id: home-assistant
+      discovery_url: https://auth.lvdar.nl/oauth2/openid/home-assistant/.well-known/openid-configuration
+      display_name: Kanidm
+      id_token_signing_alg: ES256
+      groups_scope: home_assistant_roles
+      claims:
+        groups: home_assistant_roles
+      # Read once, when a first login creates the user.
+      roles:
+        admin: admin
+        user: user
+      features:
+        automatic_person_creation: true
+        # A first login takes over the local account of the same name, without its second factor.
+        automatic_user_linking: true
   '';
 
   # Not `http:` in the YAML: that is imported once as a trial and dropped unless confirmed within 5 minutes.
@@ -51,6 +72,13 @@
     capabilities.drop = ["ALL"];
   };
 in {
+  # Runs inside Home Assistant with all its rights: a fixed release, bumped by hand after reading the diff.
+  tack.inputs.ha-ikea-bilresa = {
+    url = "github:Vituhlos/ha-ikea-bilresa/v0.6.1";
+    type = "fetch";
+    group = "services";
+  };
+
   den.aspects.k8s.home-assistant = {
     includes = [den.aspects.services.k3s];
 
@@ -62,7 +90,48 @@ in {
       };
     };
 
+    kanidm-provision = {
+      groups = {
+        home-assistant-users = {
+          overwriteMembers = false;
+          members = ["lvdar"];
+        };
+        home-assistant-admins.members = ["lvdar"];
+      };
+      oauth2.home-assistant = {
+        displayName = "Home Assistant";
+        public = true;
+        # Matches the local usernames, for the account linking.
+        preferShortUsername = true;
+        originUrl = "https://${domain}/auth/oidc/callback";
+        originLanding = "https://${domain}/auth/oidc/welcome";
+        scopeMaps.home-assistant-users = ["openid" "profile" "email" "home_assistant_roles"];
+        claimMaps.home_assistant_roles = {
+          joinType = "array";
+          valuesByGroup = {
+            home-assistant-users = ["user"];
+            home-assistant-admins = ["admin"];
+          };
+        };
+      };
+    };
+
     nixos = {
+      config,
+      pkgs,
+      ...
+    }: {
+      # Copies, not store links: the pod mounts the image as a volume, where /nix/store is not at the root.
+      cosmos.k8s.images.home-assistant-components = pkgs.dockerTools.streamLayeredImage {
+        name = "home-assistant-components";
+        extraCommands = ''
+          cp -r --no-preserve=mode \
+            ${pkgs.home-assistant-custom-components.auth_oidc}/custom_components/auth_oidc \
+            ${inputs.ha-ikea-bilresa}/custom_components/ikea_bilresa \
+            .
+        '';
+      };
+
       users = {
         users.home-assistant = {
           isSystemUser = true;
@@ -93,7 +162,7 @@ in {
       cosmos.k8s.applications.home-assistant = {lib, ...}: {
         templates.webApp.home-assistant = {
           inherit image port;
-          hostnames = ["hass.lvdar.nl"];
+          hostnames = [domain];
           # The UI is a WebSocket held open; Envoy's 15 s default would cut it.
           requestTimeout = "0s";
           runAs = {
@@ -158,13 +227,22 @@ in {
                   command = ["python3" "-P" "-m" "homeassistant" "--config" "/config"];
                   securityContext = unprivileged;
                   ports.http.hostPort = port;
-                  volumeMounts."/config/configuration.yaml" = {
-                    name = "settings";
-                    subPath = "configuration.yaml";
-                    readOnly = true;
+                  volumeMounts = {
+                    "/config/configuration.yaml" = {
+                      name = "settings";
+                      subPath = "configuration.yaml";
+                      readOnly = true;
+                    };
+                    "/config/custom_components" = {
+                      name = "components";
+                      readOnly = true;
+                    };
                   };
                 };
-                volumes.settings.configMap.name = "home-assistant";
+                volumes = {
+                  settings.configMap.name = "home-assistant";
+                  components.image.reference = config.cosmos.k8s.imageRefs.home-assistant-components;
+                };
               };
             };
 

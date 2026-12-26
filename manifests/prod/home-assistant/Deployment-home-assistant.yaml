@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: f2164ec8cc8a16d9ea1776024fca88f22f8ddab8758fa15b782293de4a161393
+        checksum/config: fff4d2a389b5cc46ddb63414e695b89abd2435cb891981da85025f676989f677
       labels:
         app.kubernetes.io/name: home-assistant
     spec:
@@ -51,6 +51,9 @@ spec:
               name: settings
               readOnly: true
               subPath: configuration.yaml
+            - mountPath: /config/custom_components
+              name: components
+              readOnly: true
       dnsPolicy: ClusterFirstWithHostNet
       enableServiceLinks: false
       hostNetwork: true
@@ -83,6 +86,9 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       volumes:
+        - image:
+            reference: registry.k3s.internal:5500/home-assistant-components:568lnb67n86wikdpr9fgjfal6vx3zx29
+          name: components
         - name: config
           persistentVolumeClaim:
             claimName: home-assistant-config-1bc9d721

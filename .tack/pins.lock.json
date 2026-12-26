@@ -5,6 +5,7 @@
     "disko": "github:nix-community/disko",
     "flake-parts": "github:hercules-ci/flake-parts",
     "genix": "github:GEHACK/genix",
+    "ha-ikea-bilresa": "github:Vituhlos/ha-ikea-bilresa/v0.6.1",
     "home-manager": "github:nix-community/home-manager",
     "impermanence": "github:nix-community/impermanence",
     "import-tree": "github:vic/import-tree",
@@ -109,6 +110,19 @@
     "rev": "a367b1c567e2e68b8ba3b894d4f5f3210d659fd4",
     "narHash": "sha256-jIsWcDp3Hvgqv87S6qw82WIQs6ZbiwzKlgcCoM9YpcM=",
     "lastModified": 1798066799,
+    "public": true
+  },
+  "ha-ikea-bilresa": {
+    "type": "github",
+    "owner": "Vituhlos",
+    "repo": "ha-ikea-bilresa",
+    "rev": "514811a9b1cc1536591c513a1d1d4ef369cc951f",
+    "narHash": "sha256-NEZrbT4AJQnp3QD/nYor0YA+hE8CdIUu+VKxXExTbzQ=",
+    "lastModified": 1792875641,
+    "archive": {
+      "hash": "sha256-Yu9Kaf7yycUXMw73BEPxJgfU1okEvq3a9hzxUwZxs3I=",
+      "outHash": "sha256-7jmqnOVX8onQd2lrNO/AXeg0lwcjVJGzm5Fc4wxcEnE="
+    },
     "public": true
   },
   "home-manager": {
