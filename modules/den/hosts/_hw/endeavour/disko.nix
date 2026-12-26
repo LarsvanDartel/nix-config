@@ -136,7 +136,7 @@
         };
       };
 
-      # Single disk, no redundancy: only data that re-derives (downloads, attic's NARs).
+      # Single disk, no redundancy: only data that re-derives (downloads, attic's NARs, build directories).
       fast = {
         type = "zpool";
         options = {
@@ -178,6 +178,18 @@
               mountpoint = "/var/lib/rancher/k3s/agent";
               sync = "disabled";
               atime = "off";
+            };
+          };
+
+          # nix's build-dir (hosts/endeavour.nix). posixacl: the pool has ACLs off, and builds that call setfacl fail.
+          nix-build = {
+            type = "zfs_fs";
+            options = {
+              mountpoint = "/fast/nix-build";
+              sync = "disabled";
+              atime = "off";
+              acltype = "posixacl";
+              xattr = "sa";
             };
           };
         };

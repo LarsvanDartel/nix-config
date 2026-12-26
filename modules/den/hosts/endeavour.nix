@@ -223,7 +223,11 @@ in {
 
         # Dedup at night, not on write: hashing every added file competes with k3s for the system SSD.
         auto-optimise-store = false;
+
+        build-dir = "/fast/nix-build";
       };
+      # Root-owned 0755: nix refuses a build-dir others can write to. 7d as nix's own rule for its default.
+      systemd.tmpfiles.rules = ["d /fast/nix-build 0755 root root 7d -"];
       nix.optimise = {
         automatic = true;
         # Clear of the nightly backups and transcode's start.
