@@ -220,6 +220,14 @@ in {
       nix.settings = {
         max-jobs = 8;
         cores = 8;
+
+        # Dedup at night, not on write: hashing every added file competes with k3s for the system SSD.
+        auto-optimise-store = false;
+      };
+      nix.optimise = {
+        automatic = true;
+        # Clear of the nightly backups and transcode's start.
+        dates = "05:30";
       };
 
       cosmos.services.netbird.client = {

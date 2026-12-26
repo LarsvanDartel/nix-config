@@ -75,7 +75,7 @@
         max-free = cfg.maxFree;
       };
 
-      # No `nix.optimise.automatic`: auto-optimise-store already dedups on write.
+      # No `nix.optimise.automatic`: auto-optimise-store already dedups on write; hosts/endeavour.nix swaps the two.
       nix.gc = {
         # nh module asserts clean.enable -> !nix.gc.automatic; two collectors
         # on one store is a build failure.
