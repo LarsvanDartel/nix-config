@@ -160,6 +160,9 @@ in {
       # TLS terminates at gaia's netbird-proxy; no local vhosts.
       cosmos.networking.edgeTerminated = true;
 
+      # The Cloudflare tokens are bound to the IPv4 address.
+      cosmos.networking.lanOnlyIPv6 = true;
+
       cosmos.services = {
         attic.dataDir = "/fast/atticd";
         loki.dataDir = "/tank/monitoring/loki";

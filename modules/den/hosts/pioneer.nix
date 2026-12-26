@@ -97,6 +97,9 @@ in {
         })
       ];
 
+      # The Cloudflare tokens are bound to the IPv4 address.
+      cosmos.networking.lanOnlyIPv6 = true;
+
       # Pi 3: parsing ~250 profiles each boot is too slow.
       cosmos.security.apparmor.coverage = "daemons";
 

@@ -3,6 +3,7 @@
   den.aspects.core.networking.nixos = {
     config,
     lib,
+    pkgs,
     ...
   }: let
     inherit (lib.options) mkOption;
@@ -15,6 +16,16 @@
         type = listOf str;
         default = ["9.9.9.9"];
         description = "Global DNS nameservers; a host running unbound resolves through its loopback resolver instead.";
+      };
+
+      lanOnlyIPv6 = mkOption {
+        type = bool;
+        default = false;
+        description = ''
+          Whether to use IPv6 on the LAN and Thread only, never to the internet.
+          The Cloudflare tokens (acme, ddns) are bound to the host's IPv4
+          address, so their API calls fail when they leave over IPv6.
+        '';
       };
 
       edgeTerminated = mkOption {
@@ -46,6 +57,10 @@
       enableIPv6 = true;
       firewall.enable = true;
       nameservers = lib.mkDefault cfg.nameservers;
+      # Metric 1 beats the default route dhcpcd takes from router advertisements (metric 1000 and up).
+      localCommands = lib.mkIf cfg.lanOnlyIPv6 ''
+        ${pkgs.iproute2}/bin/ip -6 route replace unreachable default metric 1
+      '';
     };
   };
 }
