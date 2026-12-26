@@ -50,7 +50,7 @@ To bring the data along, run `install-host` **on the machine being replaced** wi
 
 ## Conventions
 
-- disko creates ZFS datasets only at install. A dataset added to a running host's layout is created by hand before the deploy that mounts it; for endeavour's `fast/k3s-agent`: `zfs create -o mountpoint=/var/lib/rancher/k3s/agent -o sync=disabled -o atime=off fast/k3s-agent`; for `fast/k3s-server`: `zfs create -o mountpoint=/var/lib/rancher/k3s/server -o atime=off fast/k3s-server`; for `fast/nix-build`: `zfs create -o mountpoint=/fast/nix-build -o sync=disabled -o atime=off -o acltype=posixacl -o xattr=sa fast/nix-build`.
+- disko creates ZFS datasets only at install. A dataset added to a running host's layout is created by hand before the deploy that mounts it; for endeavour's `fast/k3s-agent`: `zfs create -o mountpoint=/var/lib/rancher/k3s/agent -o sync=disabled -o atime=off fast/k3s-agent`; for `fast/k3s-server`: `zfs create -o mountpoint=/var/lib/rancher/k3s/server -o atime=off fast/k3s-server`; for `fast/nix-build`: `zfs create -o mountpoint=/fast/nix-build -o sync=disabled -o atime=off fast/nix-build`.
 
 - LUKS layouts read the passphrase from `passwordFile = "/tmp/secret.key"`; install-host uploads it there.
 - The facter report lives at `modules/den/hosts/_facter/<host>.facter.json`.

@@ -191,15 +191,13 @@
             };
           };
 
-          # nix's build-dir (hosts/endeavour.nix). posixacl: the pool has ACLs off, and builds that call setfacl fail.
+          # nix's build-dir (hosts/endeavour.nix). ACLs stay off: nix's sandbox refuses setfacl on any filesystem.
           nix-build = {
             type = "zfs_fs";
             options = {
               mountpoint = "/fast/nix-build";
               sync = "disabled";
               atime = "off";
-              acltype = "posixacl";
-              xattr = "sa";
             };
           };
         };
