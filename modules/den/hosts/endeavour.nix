@@ -128,12 +128,14 @@ in {
         # usermod/groupmod: unconfined pods' entrypoints run them on their own /etc (docs/src/apparmor.md#traps).
         disabledProfiles = ["containerd" "docker" "dockerd" "groupmod" "usermod"];
       };
-      # zfs-share runs exportfs for sharenfs datasets; zfs's profile lacks the nameservice abstraction.
-      # load-key reads the keyfile zfs-decode-key writes (keylocation in _hw/endeavour/disko.nix).
+      # zfs-share runs exportfs, which needs nscd; load-key reads zfs-decode-key's keyfile (_hw/endeavour/disko.nix).
+      # `zfs create` by hand makes its mountpoint on `fast`; at boot zfs-mount runs before the policy loads.
       security.apparmor.includes."local/zfs" = ''
         @{bin}/exportfs rPUx,
         @{run}/nscd/socket rw,
         /run/keys/zfs-tank.key r,
+        /fast/*/ rw,
+        /var/lib/rancher/k3s/*/ rw,
       '';
 
       # The firmware's power meter method needs an IPMI handler that never becomes ready: the probe
