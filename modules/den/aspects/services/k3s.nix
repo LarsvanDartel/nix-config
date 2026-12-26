@@ -3,6 +3,8 @@
   target = import ../k8s/_nixidy/target.nix;
   edge = import ../k8s/_edge.nix;
   argoUrl = "https://argocd.lvdar.nl";
+  serverDir = "/var/lib/rancher/k3s/server";
+  backupDir = "/persist/var/backup/k3s";
 in {
   den.aspects.services.k3s = {
     kanidm-provision = lib.recursiveUpdate (import ./_netbird-groups.nix "netbird-k8s-test") {
@@ -130,7 +132,7 @@ in {
         manifestDir = mkOption {
           type = str;
           readOnly = true;
-          default = "/var/lib/rancher/k3s/server/manifests";
+          default = "${serverDir}/manifests";
           description = "k3s's auto-deploy directory, where sops-nix renders the Secret manifests.";
         };
 
@@ -384,18 +386,58 @@ in {
         networking.firewall.trustedInterfaces = ["cni0" "flannel.1"];
 
         # The node password, not all of /etc/rancher: a bind mount there hides the resolv.conf above.
-        cosmos.system.impermanence.persist.directories = ["/etc/rancher/node" "/var/lib/rancher/k3s/server"];
+        cosmos.system.impermanence.persist.directories = ["/etc/rancher/node"];
 
         systemd.tmpfiles.rules = [
           "d /tank/k8s 0700 root root -"
           "d /tank/k8s-test 0700 root root -"
           "d /persist/var/backup/cnpg 0700 root root -"
+          "d ${backupDir} 0700 root root -"
         ];
 
-        cosmos.services.restic.paths = ["/persist/var/backup/cnpg"];
+        cosmos.services.restic.paths = ["/persist/var/backup/cnpg" backupDir];
 
         systemd.services.k3s = {
-          unitConfig.RequiresMountsFor = ["/var/lib/rancher/k3s/agent" "/tank/k8s" "/tank/media"];
+          unitConfig.RequiresMountsFor = [serverDir "/var/lib/rancher/k3s/agent" "/tank/k8s" "/tank/media"];
+          requires = ["k3s-state-mounted.service"];
+          after = ["k3s-state-mounted.service"];
+        };
+
+        # zfs-mount leaves no mount unit to require, and without the dataset k3s starts a new, empty cluster.
+        # Not AssertPathIsMountPoint: a failed assert never reaches `failed`, so notify-failure stays silent.
+        systemd.services.k3s-state-mounted = {
+          description = "Check that k3s's state dataset is mounted";
+          after = ["zfs-mount.service"];
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "${lib.getExe' pkgs.util-linux "mountpoint"} ${serverDir}";
+          };
+        };
+
+        systemd.services.k3s-backup = {
+          description = "Backup of k3s's database, token and keys";
+          path = [pkgs.sqlite];
+          # After the CNPG dumps at 01:30, before restic at 02:00.
+          startAt = "01:45";
+          serviceConfig = {
+            Type = "oneshot";
+            UMask = "0077";
+          };
+          # VACUUM INTO, not .backup: it reads in one transaction, while .backup restarts on every write k3s makes.
+          script = ''
+            new=${backupDir}/new
+            rm -rf "$new"
+            mkdir -p "$new/db"
+            sqlite3 "file:${serverDir}/db/state.db?mode=rw" "VACUUM INTO '$new/db/state.db'"
+            check=$(sqlite3 "$new/db/state.db" "PRAGMA integrity_check")
+            if [ "$check" != ok ]; then
+              echo "integrity_check: $check" >&2
+              exit 1
+            fi
+            cp -a ${serverDir}/{token,tls,cred} "$new/"
+            rm -rf ${backupDir}/current
+            mv "$new" ${backupDir}/current
+          '';
         };
 
         sops = {

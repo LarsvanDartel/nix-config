@@ -116,7 +116,13 @@ home-assistant,matter-server,music-assistant,zigbee2mqtt}`,
 
 ### The cluster
 
-k3s's state (`/persist/var/lib/rancher/k3s/server`) is not backed up and does not need to be. After `deploy`, k3s starts empty, installs Argo CD and the Secrets from sops, and Argo re-syncs every application from `main`; app data is on the static volumes restored above. CNPG databases come back empty: restore each from its nightly dump in `/persist/var/backup/cnpg/<app>.dump` (`k3s kubectl -n <app> scale deploy/<app> --replicas=0`, then `k3s kubectl -n <app> exec -i <app>-db-1 -- pg_restore -U postgres --clean --if-exists --no-owner --role=<app> -d <app> < /persist/var/backup/cnpg/<app>.dump`, then scale back to 1). `fast/k3s-agent` holds only re-pulled images: recreate it as in [Hosts](hosts.md#endeavour).
+k3s's state is on `fast/k3s-server`, mounted at `/var/lib/rancher/k3s/server`. `k3s-backup` copies it to `/persist/var/backup/k3s/current` every night, and restic takes that offsite. If only the NVMe is lost and the CNPG databases in `/tank/k8s` are intact, put the copy back; the cluster then still knows those databases:
+
+1. Recreate `fast` and its datasets as in [Hosts](hosts.md#endeavour), with `k3s` stopped.
+2. `cp -a /persist/var/backup/k3s/current/. /var/lib/rancher/k3s/server/`
+3. Reboot: that recreates the links k3s and sops-nix keep in `server/manifests`.
+
+Without that copy, or on a new machine, the cluster can start empty. After `deploy`, k3s installs Argo CD and the Secrets from sops, and Argo re-syncs every application from `main`; app data is on the static volumes restored above. CNPG databases then come back empty: restore each from its nightly dump in `/persist/var/backup/cnpg/<app>.dump` (`k3s kubectl -n <app> scale deploy/<app> --replicas=0`, then `k3s kubectl -n <app> exec -i <app>-db-1 -- pg_restore -U postgres --clean --if-exists --no-owner --role=<app> -d <app> < /persist/var/backup/cnpg/<app>.dump`, then scale back to 1). `fast/k3s-agent` holds only re-pulled images: recreate it as in [Hosts](hosts.md#endeavour).
 
 ### 4. Verify before declaring success
 

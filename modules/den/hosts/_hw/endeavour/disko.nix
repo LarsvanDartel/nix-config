@@ -136,7 +136,8 @@
         };
       };
 
-      # Single disk, no redundancy: only data that re-derives (downloads, attic's NARs, build directories).
+      # Single disk, no redundancy: only data that re-derives (downloads, attic's NARs, build directories),
+      # except k3s-server, which services/k3s.nix backs up nightly.
       fast = {
         type = "zpool";
         options = {
@@ -177,6 +178,15 @@
             options = {
               mountpoint = "/var/lib/rancher/k3s/agent";
               sync = "disabled";
+              atime = "off";
+            };
+          };
+
+          # k3s's database, token and keys. sync stays on, unlike the rest of the pool: this is not re-pulled.
+          k3s-server = {
+            type = "zfs_fs";
+            options = {
+              mountpoint = "/var/lib/rancher/k3s/server";
               atime = "off";
             };
           };
