@@ -1,7 +1,0 @@
-{
-  "name": "cpn-ide",
-  "productName": "CPN IDE",
-  "version": "1.24.1031",
-  "private": true,
-  "main": "main.js"
-}
