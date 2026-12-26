@@ -22,6 +22,12 @@ data:
         # A first login takes over the local account of the same name, without its second factor.
         automatic_user_linking: true
   http.json: '{"data":{"pending":null,"stable":{"cors_allowed_origins":["https://cast.home-assistant.io"],"created_at":"2026-12-26T00:00:00+00:00","error":null,"error_message":null,"ip_ban_enabled":true,"login_attempts_threshold":10,"server_port":8123,"ssl_peer_certificate_remote":false,"ssl_profile":"intermediate_v6","trusted_proxies":["10.42.0.0/16","100.64.0.0/10"],"use_x_forwarded_for":true,"use_x_frame_options":true},"yaml_migration_done":true},"key":"http","minor_version":2,"version":3}'
+  system_policies.py: |
+    from .const import CAT_ENTITIES, POLICY_READ, SUBCAT_ALL
+
+    ADMIN_POLICY = {CAT_ENTITIES: True}
+    USER_POLICY = {CAT_ENTITIES: {"area_ids": dict.fromkeys(["kitchen","living_room"], True)}}
+    READ_ONLY_POLICY = {CAT_ENTITIES: {SUBCAT_ALL: {POLICY_READ: True}}}
 kind: ConfigMap
 metadata:
   name: home-assistant

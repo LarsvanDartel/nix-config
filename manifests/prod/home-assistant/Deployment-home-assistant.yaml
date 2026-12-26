@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: fff4d2a389b5cc46ddb63414e695b89abd2435cb891981da85025f676989f677
+        checksum/config: 461ac905ae45e4543d9b1d1b37dc3a38162ac56e8393dd9446a9dcf2568f9bca
       labels:
         app.kubernetes.io/name: home-assistant
     spec:
@@ -54,6 +54,10 @@ spec:
             - mountPath: /config/custom_components
               name: components
               readOnly: true
+            - mountPath: /usr/src/homeassistant/homeassistant/auth/permissions/system_policies.py
+              name: settings
+              readOnly: true
+              subPath: system_policies.py
       dnsPolicy: ClusterFirstWithHostNet
       enableServiceLinks: false
       hostNetwork: true

@@ -40,6 +40,18 @@
         automatic_user_linking: true
   '';
 
+  # Areas everyone but an administrator may see and control. Anything else, or in no area, stays hidden.
+  sharedAreas = ["kitchen" "living_room"];
+
+  # Replaces Home Assistant's own file, as the UI has no per-room rights. Compare it with upstream's on a version bump.
+  policies = ''
+    from .const import CAT_ENTITIES, POLICY_READ, SUBCAT_ALL
+
+    ADMIN_POLICY = {CAT_ENTITIES: True}
+    USER_POLICY = {CAT_ENTITIES: {"area_ids": dict.fromkeys(${builtins.toJSON sharedAreas}, True)}}
+    READ_ONLY_POLICY = {CAT_ENTITIES: {SUBCAT_ALL: {POLICY_READ: True}}}
+  '';
+
   # Not `http:` in the YAML: that is imported once as a trial and dropped unless confirmed within 5 minutes.
   # The whole slot, because Home Assistant does not fill in defaults for a stored one.
   httpStore = builtins.toJSON {
@@ -191,11 +203,12 @@ in {
             configMaps.home-assistant.data = {
               "configuration.yaml" = configuration;
               "http.json" = httpStore;
+              "system_policies.py" = policies;
             };
 
             deployments.home-assistant.spec.template = {
               # A changed config file does not restart the pod on its own.
-              metadata.annotations."checksum/config" = builtins.hashString "sha256" (configuration + httpStore);
+              metadata.annotations."checksum/config" = builtins.hashString "sha256" (configuration + httpStore + policies);
               spec = {
                 # mDNS and Thread's IPv6 do not cross the pod network.
                 hostNetwork = true;
@@ -231,6 +244,11 @@ in {
                     "/config/configuration.yaml" = {
                       name = "settings";
                       subPath = "configuration.yaml";
+                      readOnly = true;
+                    };
+                    "/usr/src/homeassistant/homeassistant/auth/permissions/system_policies.py" = {
+                      name = "settings";
+                      subPath = "system_policies.py";
                       readOnly = true;
                     };
                     "/config/custom_components" = {
