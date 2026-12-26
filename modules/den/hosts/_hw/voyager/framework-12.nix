@@ -16,11 +16,12 @@ in {
   # Not framework-12-13th-gen-intel: it loads pinctrl_tigerlake.
   imports = ["${inputs.nixos-hardware}/framework/12-inch/common"];
 
-  # Wildcat Lake (platform + BE213 Wi-Fi) needs >= 7.1.
+  # Wildcat Lake (platform + BE213 Wi-Fi) needs >= 7.1. Not linuxPackages_latest (7.4): the touchpad
+  # units below are untested there. Raise this to test them, at the latest when nixpkgs drops 7.3.
   boot.kernelPackages =
     lib.warnIf (lib.versionAtLeast pkgs.linuxPackages.kernel.version "7.1")
-    "hosts/_hw/voyager/framework-12.nix: nixpkgs' default kernel is now >= 7.1; delete the linuxPackages_latest override"
-    pkgs.linuxPackages_latest;
+    "hosts/_hw/voyager/framework-12.nix: nixpkgs' default kernel is now >= 7.1; delete the linuxPackages_7_3 override"
+    pkgs.linuxPackages_7_3;
 
   # Tablet-mode switch: soc_button_array needs the pin controller first (FrameworkComputer/linux-docs framework12/nixOS.md).
   boot.initrd.kernelModules =

@@ -242,11 +242,13 @@ in {
       };
 
       boot = {
-        # Landlock ABI v9 (unix-socket rules) for the coding-agent sandbox needs >= 7.1.
+        # Landlock ABI v9 (unix-socket rules) for the coding-agent sandbox needs >= 7.1; zfs 2.4.5 does not support 7.4.
         kernelPackages =
           lib.warnIf (lib.versionAtLeast pkgs.linuxPackages.kernel.version "7.1")
-          "hosts/endeavour.nix: nixpkgs' default kernel is now >= 7.1; delete the linuxPackages_latest override"
-          pkgs.linuxPackages_latest;
+          "hosts/endeavour.nix: nixpkgs' default kernel is now >= 7.1; delete the linuxPackages_7_3 override"
+          lib.warnIf (!pkgs.linuxPackages_latest.${config.boot.zfs.package.kernelModuleAttribute}.meta.broken)
+          "hosts/endeavour.nix: zfs now supports linuxPackages_latest; use it instead of linuxPackages_7_3"
+          pkgs.linuxPackages_7_3;
 
         # The 990 PRO fell off the bus leaving a low-power state (CSTS=0xffffffff, D3cold); keep it in PS0, ASPM off.
         kernelParams = ["nvme_core.default_ps_max_latency_us=0" "pcie_aspm=off"];

@@ -32,6 +32,8 @@ in {
         # main, not release tags: releases lag the resolver fixes this tree needs (lock follows paths).
         url = "github:manic-systems/tack";
         group = "infra";
+        # stylix's base16.nix takes nixpkgs without declaring it; the resolver only passed declared inputs.
+        patches = ["patches/tack/implicit-inputs.patch"];
       };
 
       settings = {

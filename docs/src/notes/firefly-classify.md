@@ -70,8 +70,6 @@ On 2026-12-02, 248 historical transactions were moved to their bank name. The na
 
 ## Importer upgrades
 
-Importer 2.3.6 to 2.3.11 store an incoming transfer between own accounts the wrong way round: savings to checking becomes checking to savings (upstream #13387). `_firefly-importer-eb-transfer-direction.patch` backports the 2.3.12 fix until nixpkgs ships it.
-
 The 2026-12-10 upgrade to 2.3.10 changed Enable Banking's `external_id` from the bank's entry reference (`1373`) to `<account hash>-<entry reference>`. Identifier-based duplicate detection then missed the 30-day re-fetch window, so on 2026-12-11 every transaction from 2026-11-11 to 2026-12-10 was imported a second time. After an importer upgrade whose changelog warns about duplicates, compare Firefly's checking balance with the bank's once the first run is done.
 
 ## Token

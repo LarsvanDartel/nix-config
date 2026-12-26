@@ -54,7 +54,7 @@ spec:
           envFrom:
             - secretRef:
                 name: traccar
-          image: registry.k3s.internal:5500/traccar:ffd52kidr6x3f05jghk3xgqzghi6zllc
+          image: registry.k3s.internal:5500/traccar:jsidx33q00rn43c121gkw2x0klnlhv8d
           name: traccar
           ports:
             - containerPort: 5023
@@ -64,7 +64,7 @@ spec:
             - containerPort: 5055
               name: osmand
           volumeMounts:
-            - mountPath: /nix/store/vk3mbcayq6swlmpzigv14syjppmjj1a0-traccar-6.18.0/override
+            - mountPath: /nix/store/gqhvk3zwdakf3y6gl4flr0waxgh8djdg-traccar-6.18.1/override
               name: override
       enableServiceLinks: false
       hostUsers: false

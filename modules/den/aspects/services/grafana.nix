@@ -145,7 +145,7 @@ in {
             # Without an overrides file the dashboards page's quota banner 501s and logs an error
             # per visit. Empty means the default limit.
             unified_storage.overrides_path =
-              lib.warnIf (grafanaVersion != "13.4.0") ''
+              lib.warnIf (grafanaVersion != "13.4.1") ''
                 modules/den/aspects/services/grafana.nix: nixpkgs' grafana is now ${grafanaVersion}.
                 Check whether /dashboards still requests quotas.grafana.app usage without an overrides file; drop overrides_path or bump this guard.
               ''

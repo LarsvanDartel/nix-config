@@ -1,0 +1,42 @@
+diff --git a/.tack/default.nix b/.tack/default.nix
+--- a/.tack/default.nix
++++ b/.tack/default.nix
+@@ -1386,6 +1386,17 @@
+         }:
+         let
+           raw = import (flakeDir + "/flake.nix");
++          # nix also locks an input for each outputs argument that inputs does not declare
++          rawInputs =
++            (
++              if upLock == null then
++                { }
++              else
++                intersectAttrs (removeAttrs (builtins.functionArgs raw.outputs) [ "self" ]) (
++                  upLock.nodes.${nodeName}.inputs or { }
++                )
++            )
++            // raw.inputs or { };
+ 
+           # project follows onto each side, keep only names that side has
+           # bare follow reaches both; `flake:`/`tack:` reaches just one
+@@ -1393,7 +1404,7 @@
+             dir = flakeDir;
+             inherit omit levelFollows deepFollows;
+           };
+-          flakeLevel = intersectAttrs (raw.inputs or { }) (followNodesForSide {
++          flakeLevel = intersectAttrs rawInputs (followNodesForSide {
+             side = "flake";
+             policy = levelFollows;
+           });
+@@ -1403,10 +1414,10 @@
+             inherit
+               upLock
+               nodeName
++              rawInputs
+               deepFollows
+               omit
+               ;
+-            rawInputs = raw.inputs or { };
+             levelOverrides = flakeLevel;
+             selfFollowed = levelFollows.selfFollowed or [ ];
+             rootInputs = if rootInputs == null then callerNodes else rootInputs;

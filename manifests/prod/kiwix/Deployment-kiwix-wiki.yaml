@@ -25,7 +25,7 @@ spec:
             - /tank/kiwix/library.xml
             - --monitorLibrary
           env: []
-          image: registry.k3s.internal:5500/kiwix:jrsy59rc436mj7xg86ldnibm203lxd2w
+          image: registry.k3s.internal:5500/kiwix:s8h748qpm4sm6p25qj5nimwwqxl7f7pc
           name: kiwix-wiki
           ports:
             - containerPort: 8080

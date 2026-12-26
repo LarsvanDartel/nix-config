@@ -163,6 +163,7 @@ url = "github:nix-community/stylix"
 
 [inputs.tack]
 group = "infra"
+patches = ["patches/tack/implicit-inputs.patch"]
 url = "github:manic-systems/tack"
 
 [inputs.tangled]

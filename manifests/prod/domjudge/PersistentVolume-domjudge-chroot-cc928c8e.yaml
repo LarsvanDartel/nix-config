@@ -1,14 +1,14 @@
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: domjudge-chroot-793291e9
+  name: domjudge-chroot-cc928c8e
 spec:
   accessModes:
     - ReadWriteOnce
   capacity:
     storage: 1Ti
   local:
-    path: /nix/store/sf749xa2ajz67ymg5rjmjy5c61bri16m-domjudge-chroot-store
+    path: /nix/store/3yllxa2jmv223fnxc9q8kyin0fqmvwpm-domjudge-chroot-store
   nodeAffinity:
     required:
       nodeSelectorTerms:

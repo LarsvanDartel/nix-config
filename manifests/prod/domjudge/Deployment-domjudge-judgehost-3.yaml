@@ -59,7 +59,7 @@ spec:
           name: cgroup
         - name: chroot
           persistentVolumeClaim:
-            claimName: domjudge-chroot-793291e9
+            claimName: domjudge-chroot-cc928c8e
         - configMap:
             defaultMode: 493
             name: domjudge-judgehost-start
