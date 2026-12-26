@@ -131,7 +131,8 @@
           systemd.services.attic-watch-store = {
             description = "Upload new store paths to the attic cache";
             wantedBy = ["multi-user.target"];
-            after = ["network-online.target" "netbird.service" "nix-daemon.socket"];
+            # atticd only exists on the server; there a start before it listens fails the deploy.
+            after = ["network-online.target" "netbird.service" "nix-daemon.socket" "atticd.service"];
             wants = ["network-online.target"];
             requires = ["nix-daemon.socket"];
 
@@ -320,6 +321,9 @@
 
           # PrivateUsers hides the static UID from the files it owns in dataDir.
           PrivateUsers = lib.mkForce false;
+
+          # The unit counts as started before it listens; attic-watch-store is ordered after it.
+          ExecStartPost = "${lib.getExe pkgs.curl} --silent --output /dev/null --retry 60 --retry-delay 1 --retry-connrefused http://[::1]:${toString cfg.port}/";
 
           # dataDir must be its own dataset (hosts/_hw/endeavour/disko.nix); unmounted,
           # atticd would silently write to the pool root with the wrong recordsize/sync.
