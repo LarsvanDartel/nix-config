@@ -139,6 +139,7 @@ in {
         extraCommands = ''
           cp -r --no-preserve=mode \
             ${pkgs.home-assistant-custom-components.auth_oidc}/custom_components/auth_oidc \
+            ${pkgs.home-assistant-custom-components.adaptive_lighting}/custom_components/adaptive_lighting \
             ${inputs.ha-ikea-bilresa}/custom_components/ikea_bilresa \
             .
         '';
