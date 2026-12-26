@@ -17,15 +17,34 @@
     automation: !include automations.yaml
     script: !include scripts.yaml
     scene: !include scenes.yaml
-    http:
-      use_x_forwarded_for: true
-      # Pods, and netbird-proxy's mesh address: without the latter every visitor looks like the proxy.
-      trusted_proxies:
-        - 10.42.0.0/16
-        - 100.64.0.0/10
-      ip_ban_enabled: true
-      login_attempts_threshold: 10
   '';
+
+  # Not `http:` in the YAML: that is imported once as a trial and dropped unless confirmed within 5 minutes.
+  # The whole slot, because Home Assistant does not fill in defaults for a stored one.
+  httpStore = builtins.toJSON {
+    version = 3;
+    minor_version = 2;
+    key = "http";
+    data = {
+      stable = {
+        server_port = port;
+        use_x_forwarded_for = true;
+        # Pods, and netbird-proxy's mesh address: without the latter every visitor looks like the proxy.
+        trusted_proxies = ["10.42.0.0/16" "100.64.0.0/10"];
+        ip_ban_enabled = true;
+        login_attempts_threshold = 10;
+        cors_allowed_origins = ["https://cast.home-assistant.io"];
+        ssl_profile = "intermediate_v6";
+        ssl_peer_certificate_remote = false;
+        use_x_frame_options = true;
+        created_at = "2026-12-26T00:00:00+00:00";
+        error = null;
+        error_message = null;
+      };
+      pending = null;
+      yaml_migration_done = true;
+    };
+  };
 
   unprivileged = {
     allowPrivilegeEscalation = false;
@@ -100,11 +119,14 @@ in {
             # hostNetwork is refused under baseline.
             namespaces.home-assistant.metadata.labels."pod-security.kubernetes.io/enforce" = "privileged";
 
-            configMaps.home-assistant.data."configuration.yaml" = configuration;
+            configMaps.home-assistant.data = {
+              "configuration.yaml" = configuration;
+              "http.json" = httpStore;
+            };
 
             deployments.home-assistant.spec.template = {
               # A changed config file does not restart the pod on its own.
-              metadata.annotations."checksum/config" = builtins.hashString "sha256" configuration;
+              metadata.annotations."checksum/config" = builtins.hashString "sha256" (configuration + httpStore);
               spec = {
                 # mDNS and Thread's IPv6 do not cross the pod network.
                 hostNetwork = true;
@@ -112,9 +134,24 @@ in {
                 # A missing include puts Home Assistant in recovery mode.
                 initContainers.files = {
                   inherit image;
-                  command = ["touch" "/config/automations.yaml" "/config/scripts.yaml" "/config/scenes.yaml"];
+                  command = [
+                    "sh"
+                    "-ec"
+                    ''
+                      cd /config
+                      touch automations.yaml scripts.yaml scenes.yaml
+                      mkdir -p .storage
+                      install -m 600 /settings/http.json .storage/http
+                    ''
+                  ];
                   securityContext = unprivileged;
-                  volumeMounts."/config".name = "config";
+                  volumeMounts = {
+                    "/config".name = "config";
+                    "/settings" = {
+                      name = "settings";
+                      readOnly = true;
+                    };
+                  };
                 };
                 containers.home-assistant = {
                   # The image's s6 init needs root.

@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: 057492826bb6356b960d4dceb925f1bddc6ffd44f4f0100d3f39a4e62129b839
+        checksum/config: f2164ec8cc8a16d9ea1776024fca88f22f8ddab8758fa15b782293de4a161393
       labels:
         app.kubernetes.io/name: home-assistant
     spec:
@@ -57,10 +57,13 @@ spec:
       hostUsers: true
       initContainers:
         - command:
-            - touch
-            - /config/automations.yaml
-            - /config/scripts.yaml
-            - /config/scenes.yaml
+            - sh
+            - -ec
+            - |
+              cd /config
+              touch automations.yaml scripts.yaml scenes.yaml
+              mkdir -p .storage
+              install -m 600 /settings/http.json .storage/http
           image: ghcr.io/home-assistant/home-assistant:2026.12.3
           name: files
           securityContext:
@@ -71,6 +74,9 @@ spec:
           volumeMounts:
             - mountPath: /config
               name: config
+            - mountPath: /settings
+              name: settings
+              readOnly: true
       securityContext:
         runAsGroup: 932
         runAsUser: 932
