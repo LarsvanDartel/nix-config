@@ -258,6 +258,13 @@
             @{PROC}/@{pids}/task/@{tid}/stat r,
             owner @{PROC}/@{pid}/oom_score_adj w,
           '';
+          # disko's swapfile path; btrfs creates the file with `btrfs filesystem mkswapfile`.
+          "local/swapon" = ''
+            owner /.swapvol/swapfile rw,
+          '';
+          "local/btrfs" = ''
+            owner /.swapvol/{,swapfile} rw,
+          '';
           # Root's interactive pgrep and which search other users' /proc entries and PATH directories.
           "local/pgrep" = ''
             capability dac_read_search,
