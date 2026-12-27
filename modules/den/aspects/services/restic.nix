@@ -65,6 +65,8 @@
             # A live history database that may not open from a file copy; its loss is accepted.
             "/persist/var/lib/home-assistant/home-assistant_v2.db*"
             "/persist/var/lib/music-assistant/.cache"
+            # Backed up as jellyfin-backup's consistent copy instead (k8s/jellyfin.nix).
+            "/persist/var/lib/jellyfin/data/jellyfin.db*"
           ];
           description = "Patterns excluded from every path above.";
         };

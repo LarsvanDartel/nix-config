@@ -31,6 +31,7 @@
   cacheDir = "/var/cache/jellyfin";
   libraryDir = "${media.root}/library";
   hostStateDir = "/persist/var/lib/jellyfin";
+  backupDir = "/persist/var/backup/jellyfin";
 
   # Where the device plugin mounts the render node: the only one the pod sees.
   renderNode = "/dev/dri/renderD128";
@@ -249,7 +250,29 @@ in {
         groups.jellyfin.gid = gid;
       };
 
-      systemd.tmpfiles.rules = lib.mkIf live ["d ${hostStateDir} 0700 jellyfin jellyfin -"];
+      systemd.tmpfiles.rules = lib.mkIf live [
+        "d ${hostStateDir} 0700 jellyfin jellyfin -"
+        "d ${backupDir} 0700 jellyfin jellyfin -"
+      ];
+
+      # Not metadata/: jellyfin downloads it again. restic.nix excludes the live database; backupDir has a consistent copy.
+      cosmos.services.restic.paths =
+        lib.mkIf live (map (d: "${hostStateDir}/${d}") ["config" "data" "plugins" "root"] ++ [backupDir]);
+
+      systemd.services.jellyfin-backup = lib.mkIf live {
+        description = "sqlite backup of jellyfin's database";
+        # Before restic at 02:00.
+        startAt = "01:45";
+        serviceConfig = {
+          Type = "oneshot";
+          User = "jellyfin";
+          Group = "jellyfin";
+          UMask = "0077";
+        };
+        script = ''
+          ${lib.getExe pkgs.sqlite} ${hostStateDir}/data/jellyfin.db ".backup '${backupDir}/jellyfin.db'"
+        '';
+      };
 
       # Password logins reach jellyfin from the proxy, past nginx; jellyfin-bf bans brute force at the edge.
       # Loki, not the log files: they are 0600 and crowdsec is a DynamicUser that no ACL can name at boot.

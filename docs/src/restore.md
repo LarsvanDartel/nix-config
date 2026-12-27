@@ -94,7 +94,7 @@ restic restore latest --target /mnt/restore
 
 Then place the rest: `/persist/var/lib/{kanidm,arr,grafana,pds,
 librechat,typstnique,taskchampion-sync-server,nixos,suwayomi-server,
-home-assistant,matter-server,music-assistant,zigbee2mqtt}`,
+home-assistant,matter-server,music-assistant,zigbee2mqtt,jellyfin}`,
 `/persist/var/db/mongodb`, `/persist/var/backup/vaultwarden`, `/persist/home`,
 `/var/backup/postgresql`, `/persist/var/backup/cnpg`, and the `/tank/*` trees.
 
@@ -103,6 +103,9 @@ home-assistant,matter-server,music-assistant,zigbee2mqtt}`,
   get owners that no longer match.
 - **Postgres** is a `pg_dumpall`, not a PGDATA copy — replay it:
   `psql -f /var/backup/postgresql/all.sql` (attic lives in here; cluster apps restore from their CNPG dumps, below).
+- **Jellyfin's database** is the copy in `/persist/var/backup/jellyfin/jellyfin.db`: put it in
+  `/persist/var/lib/jellyfin/data/`, owned by `jellyfin`, before the pod starts. The posters under
+  `metadata/` come back with a library scan that replaces images.
 - **NetBird is not backed up** on endeavour (`/persist/var/lib/netbird`).
   Re-enrol with a setup key from sops; the peer will get a new identity.
 - Not backed up and not meant to be: jellyfin metadata, prometheus, loki, attic's
