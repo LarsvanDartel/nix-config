@@ -401,6 +401,12 @@ in {
           unitConfig.RequiresMountsFor = [serverDir "/var/lib/rancher/k3s/agent" "/tank/k8s" "/tank/media"];
           requires = ["k3s-state-mounted.service"];
           after = ["k3s-state-mounted.service"];
+          # SQLite's default is /var/tmp on the system SSD: a write then waits for that disk, wherever the database is.
+          environment.SQLITE_TMPDIR = "/run/k3s-sqlite";
+          serviceConfig = {
+            RuntimeDirectory = "k3s-sqlite";
+            RuntimeDirectoryMode = "0700";
+          };
         };
 
         # zfs-mount leaves no mount unit to require, and without the dataset k3s starts a new, empty cluster.
