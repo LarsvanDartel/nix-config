@@ -66,7 +66,7 @@
                   # Own subvolume, uncompressed: / is wiped each boot, and btrfs swapfiles must be nodatacow and uncompressed.
                   "/swap" = {
                     mountpoint = "/.swapvol";
-                    swap.swapfile.size = "32G";
+                    swap.swapfile.size = "8G";
                   };
                 };
               };
