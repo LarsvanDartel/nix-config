@@ -5,7 +5,7 @@
   relayDomain = "mail-relay.lvdar.nl";
 in {
   den.aspects.services.stalwart = {
-    includes = [den.aspects.services.netbird.client];
+    includes = with den.aspects.services; [netbird.client mail-tlsa];
 
     # Ungated: DAV clients carry their own credentials and can't follow a redirect, and Bulwark's
     # browser side calls JMAP here. Http.allowedEndpoints 404s all but /dav, /jmap and /.well-known.
@@ -477,6 +477,8 @@ in {
           domain = cfg.hostname;
           extraDomainNames = [relayDomain];
           extraLegoRenewFlags = ["--reuse-key"];
+          # Pinned: nixpkgs changing its default replaced the key (docs/src/notes/services-stalwart.md).
+          keyType = "ec384";
           # unbound answers relayDomain as a static mesh zone, which hides its challenge record.
           dnsResolver = "1.1.1.1:53";
           reloadServices = ["stalwart.service"];

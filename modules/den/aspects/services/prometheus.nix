@@ -384,6 +384,31 @@ in {
                     }
                   ];
                 }
+                {
+                  name = "mail";
+                  rules = [
+                    {
+                      alert = "MailTlsaMismatch";
+                      expr = "mail_tlsa_match == 0";
+                      for = "5m";
+                      labels.severity = "critical";
+                      annotations = {
+                        summary = "{{ $labels.hostname }} serves a key its TLSA record does not list";
+                        description = "Senders that check DANE hold back mail. `journalctl -u mail-tlsa` on {{ $labels.instance }} shows the hash to publish at _25._tcp.{{ $labels.hostname }}.";
+                      };
+                    }
+                    {
+                      alert = "MailTlsaUnchecked";
+                      expr = "absent(mail_tlsa_match)";
+                      for = "30m";
+                      labels.severity = "warning";
+                      annotations = {
+                        summary = "The mail server's TLSA record is not being checked";
+                        description = "gaia is down or mail-tlsa has not succeeded since boot. Check `systemctl status mail-tlsa.timer mail-tlsa` there.";
+                      };
+                    }
+                  ];
+                }
               ];
             })
           ];
