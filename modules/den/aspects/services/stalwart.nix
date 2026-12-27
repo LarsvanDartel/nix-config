@@ -472,13 +472,17 @@ in {
         };
 
         # Its key survives renewals so a DANE TLSA record can pin it (docs/src/hosts.md#gaia). A changed lego
-        # flag, keyType or dnsProvider moves lego to a fresh directory and a new key: update the TLSA first.
+        # flag, keyType or dnsProvider moves lego to a fresh directory and a new key: delete the TLSA first.
         security.acme.certs.${cfg.hostname} = {
           domain = cfg.hostname;
           extraDomainNames = [relayDomain];
           extraLegoRenewFlags = ["--reuse-key"];
           # Pinned: nixpkgs changing its default replaced the key (docs/src/notes/services-stalwart.md).
-          keyType = "ec384";
+          keyType = lib.warnIf (config.security.acme.defaults.keyType != "ec384") ''
+            modules/den/aspects/services/stalwart.nix: the default ACME key type is now ${config.security.acme.defaults.keyType}; the mail cert is pinned to ec384.
+            To keep the pin, set the value this guard compares with to the new default. To follow the default, change
+            both, but delete the TLSA record an hour before deploying (docs/src/notes/services-stalwart.md#the-pinned-key-type).
+          '' "ec384";
           # unbound answers relayDomain as a static mesh zone, which hides its challenge record.
           dnsResolver = "1.1.1.1:53";
           reloadServices = ["stalwart.service"];

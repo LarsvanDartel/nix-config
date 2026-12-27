@@ -17,3 +17,14 @@ This bit for real on 2026-12-11: gaia and endeavour both rebooted a few minutes 
 On 2026-12-17 a pins update brought in nixpkgs' new default, `ec384` instead of `ec256`. Lego started over in an empty directory with a new key, while the TLSA record kept the old hash. Senders that check DANE held back their mail until the record was corrected on 2026-12-27; senders that don't check it, such as Amazon, were unaffected.
 
 `services.mail-tlsa` now catches any mismatch, whatever the cause. It reads the key from port 25 rather than from disk, because stalwart keeps serving the old one until it restarts.
+
+A `lib.warnIf` on the pin fails the build when the default moves away from `ec384`. Nothing is broken at that point. Either keep the pin and set the value the guard compares with to the new default, or change both and replace the key as below.
+
+## Replacing the key
+
+Lego creates the new key during the deploy, so its hash can't be published in advance. Without a TLSA record, senders fall back to ordinary TLS and mail keeps flowing, so take the record away first:
+
+1. Delete the `_25._tcp.mail` TLSA record in Cloudflare and wait an hour, its TTL. `MailTlsaMismatch` fires until the last step.
+2. Deploy gaia, and check that stalwart restarted with the new certificate.
+3. Run `systemctl start mail-tlsa` on gaia and publish the `served` hash from `journalctl -u mail-tlsa` as `3 1 1 <hash>`.
+4. Run it again once the record resolves; it should log `match=1`.
