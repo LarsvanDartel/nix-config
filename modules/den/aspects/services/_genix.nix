@@ -8,8 +8,8 @@
   djUrl = "https://judge.lvdar.nl/";
   # The judge languages' docs (k8s/kiwix.nix on endeavour), behind the same kanidm login.
   docsDomain = "devdocs.lvdar.nl";
-  # gaia's public IPv4, the edge for the judge and its kanidm login. The contest firewall pins
-  # it, so a new gaia address must be updated here.
+  # gaia's public IPv4, the edge for the judge and its kanidm login. The contest firewall and
+  # undertow-turn pin it, so a new gaia address must be updated here.
   edgeAddress = "46.225.18.220";
 
   upstream = inputs.genix.nixosConfigurations.teammachine-iso;

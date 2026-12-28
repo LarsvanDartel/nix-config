@@ -19,7 +19,12 @@ spec:
         - env:
             - name: PORT
               value: "3032"
-          image: registry.k3s.internal:5500/undertow:a1d9912a16f6e7a0f431b5a9eab1071fb2fe4ffa
+            - name: TURN_URLS
+              value: turn:turn.lvdar.nl:3480?transport=udp,turn:turn.lvdar.nl:3480?transport=tcp
+          envFrom:
+            - secretRef:
+                name: undertow
+          image: registry.k3s.internal:5500/undertow:dfc7949d6ba63126a8c4b3fe1c83e5e93f114b1f
           name: undertow
           ports:
             - containerPort: 3032

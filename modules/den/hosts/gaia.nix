@@ -26,6 +26,7 @@
       services.holiday-calendar
       services.birthday-calendar
       services.unbound
+      services.undertow-turn
       services.gatus
       services.alloy
       services.restic
