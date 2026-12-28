@@ -1,4 +1,4 @@
-# k8s.home-assistant — Home Assistant and the Matter server, both on the host network, on endeavour's k3s.
+# k8s.home-assistant — Home Assistant and the Matter server in one pod with its own LAN address, on endeavour's k3s.
 {
   den,
   inputs,
@@ -12,7 +12,12 @@
   stateDir = "/persist/var/lib/home-assistant";
   matterDir = "/persist/var/lib/matter-server";
   matterData = static.mk "matter-server" "data" matterDir;
-  matterLabels."app.kubernetes.io/name" = "matter-server";
+  # Both are reserved in the KPN Box; see docs/src/networking.md#the-home-lan.
+  lan = import ./_nixidy/lan-interface.nix {
+    namespace = "home-assistant";
+    address = "192.168.2.104";
+    mac = "02:00:c0:a8:02:68";
+  };
   image = "ghcr.io/home-assistant/home-assistant:2026.12.3";
   domain = "hass.lvdar.nl";
 
@@ -169,20 +174,9 @@ in {
       # The Matter fabric's keys are in matterDir: without them every device has to be paired again.
       cosmos.services.restic.paths = [stateDir matterDir];
 
-      networking.firewall = {
-        interfaces.eno1 = {
-          allowedTCPPorts = [port];
-          # mDNS: how Matter devices and border routers are found.
-          allowedUDPPorts = [5353];
-        };
-        # Sleepy Thread sensors report after conntrack forgot the flow. Don't raise its timeouts instead:
-        # unbound's DNS flows would fill the table.
-        extraCommands = ''
-          ip6tables -A nixos-fw -i eno1 -p udp -s fc00::/7 -j nixos-fw-accept
-        '';
-      };
-
       cosmos.k8s.applications.home-assistant = {lib, ...}: {
+        yamls = [lan.yaml];
+
         templates.webApp.home-assistant = {
           inherit image port;
           hostnames = [domain];
@@ -192,7 +186,7 @@ in {
             uid = id;
             gid = id;
           };
-          # Required with hostNetwork.
+          # A user namespace cannot mount the components' image volume.
           hostUsers = true;
           volumes.config = {
             path = stateDir;
@@ -208,9 +202,6 @@ in {
         resources = lib.mkMerge [
           matterData.resources
           {
-            # hostNetwork is refused under baseline.
-            namespaces.home-assistant.metadata.labels."pod-security.kubernetes.io/enforce" = "privileged";
-
             configMaps.home-assistant.data = {
               "configuration.yaml" = configuration;
               "http.json" = httpStore;
@@ -218,12 +209,12 @@ in {
             };
 
             deployments.home-assistant.spec.template = {
-              # A changed config file does not restart the pod on its own.
-              metadata.annotations."checksum/config" = builtins.hashString "sha256" (configuration + httpStore + policies);
-              spec = {
+              metadata.annotations =
                 # mDNS and Thread's IPv6 do not cross the pod network.
-                hostNetwork = true;
-                dnsPolicy = "ClusterFirstWithHostNet";
+                lan.annotation
+                # A changed config file does not restart the pod on its own.
+                // {"checksum/config" = builtins.hashString "sha256" (configuration + httpStore + policies);};
+              spec = {
                 # A missing include puts Home Assistant in recovery mode.
                 initContainers.files = {
                   inherit image;
@@ -250,7 +241,6 @@ in {
                   # The image's s6 init needs root.
                   command = ["python3" "-P" "-m" "homeassistant" "--config" "/config"];
                   securityContext = unprivileged;
-                  ports.http.hostPort = port;
                   volumeMounts = {
                     "/config/configuration.yaml" = {
                       name = "settings";
@@ -268,45 +258,24 @@ in {
                     };
                   };
                 };
+                # In this pod because its API has no login: only Home Assistant shares its loopback.
+                containers.matter-server = {
+                  image = "ghcr.io/matter-js/matterjs-server:1.6.2";
+                  env = lib.mapAttrs (_: value: {inherit value;}) {
+                    LISTEN_ADDRESS = "127.0.0.1";
+                    PRIMARY_INTERFACE = "lan0";
+                    BLE_PROXY = "true";
+                    THREAD_REST_PROBE_PORT = "8080";
+                    MATTER_LOG_FORMAT = "plain";
+                    TZ = "Europe/Amsterdam";
+                  };
+                  securityContext = unprivileged;
+                  volumeMounts."/data".name = "matter";
+                };
                 volumes = {
+                  matter.persistentVolumeClaim.claimName = matterData.claim;
                   settings.configMap.name = "home-assistant";
                   components.image.reference = config.cosmos.k8s.imageRefs.home-assistant-components;
-                };
-              };
-            };
-
-            deployments.matter-server.spec = {
-              replicas = 0;
-              strategy.type = "Recreate";
-              selector.matchLabels = matterLabels;
-              template = {
-                metadata.labels = matterLabels;
-                spec = {
-                  hostNetwork = true;
-                  dnsPolicy = "ClusterFirstWithHostNet";
-                  hostUsers = true;
-                  enableServiceLinks = false;
-                  securityContext = {
-                    seccompProfile.type = "RuntimeDefault";
-                    # Not the image's 1000: that is `nixos` on the host.
-                    runAsUser = id;
-                    runAsGroup = id;
-                  };
-                  containers.matter-server = {
-                    image = "ghcr.io/matter-js/matterjs-server:1.6.2";
-                    env = lib.mapAttrs (_: value: {inherit value;}) {
-                      # The API has no login; only Home Assistant, on the same host, uses it.
-                      LISTEN_ADDRESS = "127.0.0.1";
-                      PRIMARY_INTERFACE = "eno1";
-                      BLE_PROXY = "true";
-                      THREAD_REST_PROBE_PORT = "8080";
-                      MATTER_LOG_FORMAT = "plain";
-                      TZ = "Europe/Amsterdam";
-                    };
-                    securityContext = unprivileged;
-                    volumeMounts."/data".name = "data";
-                  };
-                  volumes.data.persistentVolumeClaim.claimName = matterData.claim;
                 };
               };
             };

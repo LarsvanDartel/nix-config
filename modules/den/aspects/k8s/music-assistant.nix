@@ -5,19 +5,30 @@
 
   id = 930;
   port = 8095;
-  # Not its default 8097: firefly's NodePort takes that on every address of the host.
   streamPort = 8099;
+  # Reserved in the KPN Box, as is the MAC below; see docs/src/networking.md#the-home-lan.
+  address = "192.168.2.105";
+  lan = import ./_nixidy/lan-interface.nix {
+    namespace = "music-assistant";
+    inherit address;
+    mac = "02:00:c0:a8:02:69";
+  };
   stateDir = "/persist/var/lib/music-assistant";
   image = "ghcr.io/music-assistant/server:2.11.2";
 
-  # The stream port is a setting in the UI only, so it is merged into the stored settings on every start.
+  # Settings of the UI only, merged into the stored ones on every start. Without the addresses it may hand
+  # Cast devices and browsers its pod address, which nothing on the LAN reaches.
   settings = ''
     import json, pathlib
 
     path = pathlib.Path("/data/settings.json")
     data = json.loads(path.read_text()) if path.exists() else {}
-    streams = data.setdefault("core", {}).setdefault("streams", {"domain": "streams"})
-    streams.setdefault("values", {})["bind_port"] = ${toString streamPort}
+    for domain, values in {
+        "streams": {"bind_port": ${toString streamPort}, "publish_ip": "${address}"},
+        "webserver": {"base_url": "http://${address}:${toString port}"},
+    }.items():
+        stored = data.setdefault("core", {}).setdefault(domain, {"domain": domain})
+        stored.setdefault("values", {}).update(values)
     new = path.with_suffix(".new")
     new.write_text(json.dumps(data))
     new.replace(path)
@@ -58,16 +69,9 @@ in {
       # The mobile app cannot pass the NetBird gate, so it connects over the mesh.
       cosmos.services.netbird.client.exposedPorts = [port];
 
-      networking.firewall = {
-        # The Cast devices fetch the audio here.
-        interfaces.eno1.allowedTCPPorts = [streamPort];
-        # voyager only: Home Assistant and Spotify send the browser to the LAN address to sign in.
-        extraCommands = ''
-          iptables -A nixos-fw -i eno1 -p tcp -s 192.168.2.100 --dport ${toString port} -j nixos-fw-accept
-        '';
-      };
-
       cosmos.k8s.applications.music-assistant = {
+        yamls = [lan.yaml];
+
         templates.webApp.music-assistant = {
           inherit image port;
           hostnames = ["music.lvdar.nl"];
@@ -78,8 +82,6 @@ in {
             gid = id;
           };
           supplementalGroups = [media.gid];
-          # Required with hostNetwork.
-          hostUsers = true;
           volumes = {
             data = {
               path = stateDir;
@@ -98,22 +100,29 @@ in {
         };
 
         resources = {
-          # hostNetwork is refused under baseline.
-          namespaces.music-assistant.metadata.labels."pod-security.kubernetes.io/enforce" = "privileged";
-
-          deployments.music-assistant.spec.template.spec = {
+          deployments.music-assistant.spec.template = {
             # Cast devices are found through mDNS, which does not cross the pod network.
-            hostNetwork = true;
-            dnsPolicy = "ClusterFirstWithHostNet";
-            initContainers.settings = {
-              inherit image;
-              command = ["/app/venv/bin/python" "-c" settings];
-              securityContext = unprivileged;
-              volumeMounts."/data".name = "data";
+            metadata.annotations = lan.annotation;
+            spec = {
+              initContainers.settings = {
+                inherit image;
+                command = ["/app/venv/bin/python" "-c" settings];
+                securityContext = unprivileged;
+                volumeMounts."/data".name = "data";
+              };
+              containers.music-assistant.securityContext = unprivileged;
             };
-            containers.music-assistant = {
-              securityContext = unprivileged;
-              ports.http.hostPort = port;
+          };
+
+          # The mobile app, over the mesh.
+          services.music-assistant-host.spec = {
+            type = "NodePort";
+            externalTrafficPolicy = "Local";
+            selector."app.kubernetes.io/name" = "music-assistant";
+            ports.http = {
+              inherit port;
+              targetPort = port;
+              nodePort = port;
             };
           };
         };

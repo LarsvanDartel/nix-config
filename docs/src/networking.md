@@ -28,6 +28,7 @@ The KPN Box (`192.168.2.254`) runs one flat `192.168.2.0/24` for the whole house
 |address|device|
 |---|---|
 |`.100` `.101` `.102`|voyager, endeavour, pioneer|
+|`.104` `.105`|the home-assistant and music-assistant pods on endeavour ([LAN interfaces](kubernetes.md#lan-interfaces)), MAC `02:00:c0:a8:02:68` and `:69`|
 |`.110`|`switch`, the Netgear GS724Tv4|
 |`.111`|`idrac`, endeavour's iDRAC|
 |`.112`|`mr5u`, the SMLIGHT SLZB-MR5U (Zigbee and Thread)|

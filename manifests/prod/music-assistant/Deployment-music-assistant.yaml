@@ -12,6 +12,8 @@ spec:
     type: Recreate
   template:
     metadata:
+      annotations:
+        k8s.v1.cni.cncf.io/networks: lan@lan0
       labels:
         app.kubernetes.io/name: music-assistant
     spec:
@@ -25,7 +27,6 @@ spec:
           name: music-assistant
           ports:
             - containerPort: 8095
-              hostPort: 8095
               name: http
           securityContext:
             allowPrivilegeEscalation: false
@@ -39,10 +40,8 @@ spec:
             - mountPath: /media/music
               name: music
               readOnly: true
-      dnsPolicy: ClusterFirstWithHostNet
       enableServiceLinks: false
-      hostNetwork: true
-      hostUsers: true
+      hostUsers: false
       initContainers:
         - command:
             - /app/venv/bin/python
@@ -52,8 +51,12 @@ spec:
 
               path = pathlib.Path("/data/settings.json")
               data = json.loads(path.read_text()) if path.exists() else {}
-              streams = data.setdefault("core", {}).setdefault("streams", {"domain": "streams"})
-              streams.setdefault("values", {})["bind_port"] = 8099
+              for domain, values in {
+                  "streams": {"bind_port": 8099, "publish_ip": "192.168.2.105"},
+                  "webserver": {"base_url": "http://192.168.2.105:8095"},
+              }.items():
+                  stored = data.setdefault("core", {}).setdefault(domain, {"domain": domain})
+                  stored.setdefault("values", {}).update(values)
               new = path.with_suffix(".new")
               new.write_text(json.dumps(data))
               new.replace(path)

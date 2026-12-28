@@ -1,0 +1,7 @@
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: lan
+  namespace: home-assistant
+spec:
+  config: '{"cniVersion":"1.0.0","name":"lan","plugins":[{"ipam":{"addresses":[{"address":"192.168.2.104/24"}],"routes":[{"dst":"224.0.0.0/4"}],"type":"static"},"mac":"02:00:c0:a8:02:68","master":"eno1","mode":"bridge","type":"macvlan"},{"sysctl":{"net.ipv6.conf.IFNAME.accept_ra":"2","net.ipv6.conf.IFNAME.accept_ra_defrtr":"0","net.ipv6.conf.IFNAME.accept_ra_rt_info_max_plen":"64"},"type":"tuning"}]}'

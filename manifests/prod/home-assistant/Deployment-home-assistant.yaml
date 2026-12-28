@@ -14,6 +14,7 @@ spec:
     metadata:
       annotations:
         checksum/config: 461ac905ae45e4543d9b1d1b37dc3a38162ac56e8393dd9446a9dcf2568f9bca
+        k8s.v1.cni.cncf.io/networks: lan@lan0
       labels:
         app.kubernetes.io/name: home-assistant
     spec:
@@ -36,7 +37,6 @@ spec:
           name: home-assistant
           ports:
             - containerPort: 8123
-              hostPort: 8123
               name: http
           securityContext:
             allowPrivilegeEscalation: false
@@ -58,9 +58,30 @@ spec:
               name: settings
               readOnly: true
               subPath: system_policies.py
-      dnsPolicy: ClusterFirstWithHostNet
+        - env:
+            - name: BLE_PROXY
+              value: "true"
+            - name: LISTEN_ADDRESS
+              value: 127.0.0.1
+            - name: MATTER_LOG_FORMAT
+              value: plain
+            - name: PRIMARY_INTERFACE
+              value: lan0
+            - name: THREAD_REST_PROBE_PORT
+              value: "8080"
+            - name: TZ
+              value: Europe/Amsterdam
+          image: ghcr.io/matter-js/matterjs-server:1.6.2
+          name: matter-server
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - mountPath: /data
+              name: matter
       enableServiceLinks: false
-      hostNetwork: true
       hostUsers: true
       initContainers:
         - command:
@@ -96,6 +117,9 @@ spec:
         - name: config
           persistentVolumeClaim:
             claimName: home-assistant-config-1bc9d721
+        - name: matter
+          persistentVolumeClaim:
+            claimName: matter-server-data-a444bd34
         - configMap:
             name: home-assistant
           name: settings

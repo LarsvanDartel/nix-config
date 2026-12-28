@@ -76,6 +76,19 @@ in {
         };
       };
 
+      # The CRD behind k8s/_nixidy/lan-interface.nix.
+      cosmos.k8s.applications.multus = {
+        namespace = "kube-system";
+        createNamespace = false;
+        annotations."argocd.argoproj.io/sync-wave" = "10";
+        yamls = [
+          (builtins.readFile (pkgs.fetchurl {
+            url = "https://raw.githubusercontent.com/k8snetworkplumbingwg/network-attachment-definition-client/v1.7.7/artifacts/networks-crd.yaml";
+            hash = "sha256-LIOYfLw0wW57SZISN8ORUQCOkjkwTvLccWO5KTHvGIA=";
+          }))
+        ];
+      };
+
       # What the chart cannot hold: k3s installs it before the Gateway API and Prometheus CRDs exist.
       cosmos.k8s.applications.hubble = {
         namespace = "kube-system";
