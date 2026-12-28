@@ -1,0 +1,29 @@
+--- a/webbluetooth-firefox-extension/polyfill.js
++++ b/webbluetooth-firefox-extension/polyfill.js
+@@ -1,6 +1,8 @@
+ // webbluetooth-firefox-extension/polyfill.js
+ 
+-if (!navigator.bluetooth) {
++// A function scope: function declarations in a plain block become globals of
++// the page, whose own `let` or `const` of the same name then throws.
++if (!navigator.bluetooth) (() => {
+     console.log("WebBluetooth API not found, injecting secure polyfill.");
+ 
+     const STANDARD_GATT_SERVICES = {
+@@ -662,4 +664,4 @@
+             }) : [];
+         }
+     };
+-}
++})();
+--- a/webbluetooth-firefox-extension/manifest.json
++++ b/webbluetooth-firefox-extension/manifest.json
+@@ -1,7 +1,7 @@
+ {
+   "manifest_version": 3,
+   "name": "WebBluetooth for Firefox",
+-  "version": "1.1.1",
++  "version": "1.1.2",
+   "description": "Enables the Web Bluetooth API in Firefox on Linux, bridging the browser to Bluetooth hardware via a native messaging host.",
+   "permissions": [
+     "nativeMessaging",

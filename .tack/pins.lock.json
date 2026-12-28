@@ -518,8 +518,8 @@
     "narHash": "sha256-BeZE42rhe4V2TLEmO5pwd4Y5Ry+C77Y0jzFg/DUyBz0=",
     "lastModified": 1788007254,
     "patched": {
-      "path": "/nix/store/ylyn1d8vkwjg5wn0wcbn2v6gg5f5wmzf-source",
-      "narHash": "sha256-QYwflOSVLdJQeDtP/bhCxPo76hHJOW7GQSzG9m0vPQ0=",
+      "path": "/nix/store/sxcmjllapplqkc3cb0p5925b30sffb00-source",
+      "narHash": "sha256-Id9kSPTaBTHsoWUtIEoixCn/i0NoASYl1TBY6TxaNqQ=",
       "lastModified": 1788007254,
       "patches": [
         {
@@ -531,9 +531,14 @@
           "source": "patches/web-bluetooth-firefox/advertisement-event-shape.patch",
           "file": "patches/web-bluetooth-firefox/advertisement-event-shape.patch",
           "sha256": "d39a90253841b8fd0b4c45d2964f326a6ad5d5f1aa3dc2c5a207745edbdc30cb"
+        },
+        {
+          "source": "patches/web-bluetooth-firefox/polyfill-scope.patch",
+          "file": "patches/web-bluetooth-firefox/polyfill-scope.patch",
+          "sha256": "2b1774c198d64489665bafa1b1fe1473313b0a3b9d4c60aad1e02edec57fd154"
         }
       ],
-      "diff": "fe38664b24c6edd043eb2543700921895d110fae2d360b7c2b201754d394cc9f"
+      "diff": "56862532d68883e6883a881377dd8d7ef74e8c31029e80486925aa431bceb850"
     }
   },
   "zen-browser": {

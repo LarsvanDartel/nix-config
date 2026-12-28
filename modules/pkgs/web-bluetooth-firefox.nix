@@ -6,6 +6,7 @@
     patches = [
       "patches/web-bluetooth-firefox/pause-scan-on-connect.patch"
       "patches/web-bluetooth-firefox/advertisement-event-shape.patch"
+      "patches/web-bluetooth-firefox/polyfill-scope.patch"
     ];
     group = "desktop";
   };
@@ -75,7 +76,7 @@
           })
       ) {};
 
-      # Rebuilt to put advertisement fields on the event, as the spec expects, not under `detail`.
+      # Rebuilt for its patches: advertisement fields on the event as the spec expects, and no globals in pages.
       # Unsigned: Zen defaults xpinstall.signatures.required to false.
       web-bluetooth-firefox-extension = final.callPackage (
         {
@@ -87,7 +88,7 @@
             pname = "web-bluetooth-firefox-extension";
             # Upstream is 1.1; bumped because Firefox will not replace an
             # installed extension with the same id at the same version.
-            version = "1.1.1";
+            version = "1.1.2";
 
             inherit (final.web-bluetooth-firefox-host) src;
 

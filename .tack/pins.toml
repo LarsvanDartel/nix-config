@@ -197,7 +197,7 @@ url = "knot:did:plc:nmkqw2d6qov4smqqvovwmwof"
 
 [inputs.web-bluetooth-firefox]
 group = "desktop"
-patches = ["patches/web-bluetooth-firefox/pause-scan-on-connect.patch", "patches/web-bluetooth-firefox/advertisement-event-shape.patch"]
+patches = ["patches/web-bluetooth-firefox/pause-scan-on-connect.patch", "patches/web-bluetooth-firefox/advertisement-event-shape.patch", "patches/web-bluetooth-firefox/polyfill-scope.patch"]
 type = "fetch"
 url = "github:rfvx/web-bluetooth-firefox-linux"
 
