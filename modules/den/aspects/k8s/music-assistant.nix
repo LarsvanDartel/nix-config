@@ -55,6 +55,9 @@ in {
 
       cosmos.services.restic.paths = [stateDir];
 
+      # The mobile app cannot pass the NetBird gate, so it connects over the mesh.
+      cosmos.services.netbird.client.exposedPorts = [port];
+
       networking.firewall = {
         # The Cast devices fetch the audio here.
         interfaces.eno1.allowedTCPPorts = [streamPort];
