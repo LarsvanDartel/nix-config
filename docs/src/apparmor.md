@@ -50,6 +50,7 @@
 - **Store-path attachment reaches nix builds.** A store binary run inside a build sandbox attaches its profile like anywhere else. Enforce would then fail builds that write `/build` or their own output.
   - `git`, `systemd-hwdb` and `update-mime-database` are excluded.
   - nginx's config check runs a copy of the binary, so the profile doesn't attach. logrotate's check is allowed `/build/logrotate.conf`.
+  - endeavour disables `sfdisk`, `mkfs-fat` and `mtools`: builds of disk images run them on their own output, which the profiles refuse.
   - Emulated aarch64 builds on endeavour run qemu inside kmod and udevadm's profiles; `services/remote-builder.nix` adds a `base-strict.d/binfmt` drop-in for it.
 - **Profiles core never loads:**
   - `systemd`, `systemd-user` and `sd*` are full-system policy.

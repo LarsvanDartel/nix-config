@@ -128,7 +128,7 @@ in {
         profiles = import ./_apparmor/endeavour.nix;
         # docker stays unconfined (docs/src/apparmor.md#pieces); these profiles only half-attach to it.
         # usermod/groupmod: unconfined pods' entrypoints run them on their own /etc (docs/src/apparmor.md#traps).
-        disabledProfiles = ["containerd" "docker" "dockerd" "groupmod" "usermod"];
+        disabledProfiles = ["containerd" "docker" "dockerd" "groupmod" "mkfs-fat" "mtools" "sfdisk" "usermod"];
       };
       # zfs-share runs exportfs, which needs nscd; load-key reads zfs-decode-key's keyfile (_hw/endeavour/disko.nix).
       # `zfs create` by hand makes its mountpoint on `fast`; at boot zfs-mount runs before the policy loads.
