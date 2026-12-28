@@ -45,7 +45,30 @@ in {
         zen
       ];
 
-      homeManager = {lib, ...}: {
+      homeManager = {
+        lib,
+        pkgs,
+        ...
+      }: {
+        # Without a password: nobody types one at login, so any other keyring asks for it at every start.
+        home.activation.keyring = let
+          keyring = pkgs.writeText "default-keyring" ''
+            [keyring]
+            display-name=Default keyring
+            ctime=0
+            mtime=0
+            lock-on-idle=false
+            lock-after=false
+          '';
+        in
+          lib.hm.dag.entryAfter ["writeBoundary"] ''
+            dir=$HOME/.local/share/keyrings
+            if [[ ! -e $dir/default ]]; then
+              run install -d -m 700 "$dir"
+              run install -m 600 ${keyring} "$dir/Default_keyring.keyring"
+              run install -m 600 ${pkgs.writeText "default-keyring-name" "Default_keyring"} "$dir/default"
+            fi
+          '';
         cosmos.desktops = {
           dashboard = {
             url = "http://192.168.2.104:8123/telstar-screen/main?kiosk";
