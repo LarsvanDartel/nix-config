@@ -5,6 +5,22 @@ data:
     automation: !include automations.yaml
     script: !include scripts.yaml
     scene: !include scenes.yaml
+    rest_command:
+      telstar_sleep:
+        url: "http://192.168.2.103:8929/{{ state }}"
+        method: post
+    frontend:
+      extra_module_url:
+        - /local/kiosk.js
+    lovelace:
+      dashboards:
+        telstar-screen:
+          mode: yaml
+          filename: telstar-screen.yaml
+          title: telstar
+          icon: mdi:monitor
+          show_in_sidebar: false
+          require_admin: true
     auth_oidc:
       client_id: home-assistant
       discovery_url: https://auth.lvdar.nl/oauth2/openid/home-assistant/.well-known/openid-configuration
@@ -22,12 +38,23 @@ data:
         # A first login takes over the local account of the same name, without its second factor.
         automatic_user_linking: true
   http.json: '{"data":{"pending":null,"stable":{"cors_allowed_origins":["https://cast.home-assistant.io"],"created_at":"2026-12-26T00:00:00+00:00","error":null,"error_message":null,"ip_ban_enabled":true,"login_attempts_threshold":10,"server_port":8123,"ssl_peer_certificate_remote":false,"ssl_profile":"intermediate_v6","trusted_proxies":["10.42.0.0/16","100.64.0.0/10"],"use_x_forwarded_for":true,"use_x_frame_options":true},"yaml_migration_done":true},"key":"http","minor_version":2,"version":3}'
+  kiosk.js: |
+    if (new URLSearchParams(location.search).has("kiosk")) sessionStorage.setItem("kiosk", "1");
+    if (sessionStorage.getItem("kiosk")) {
+      setInterval(() => {
+        const app = document.querySelector("home-assistant");
+        if (app?.hass?.kioskMode !== false) return;
+        window.dispatchEvent(new CustomEvent("hass-kiosk-mode", { detail: { enable: true } }));
+        app.dispatchEvent(new CustomEvent("hass-suspend-when-hidden", { detail: { suspend: false } }));
+      }, 1000);
+    }
   system_policies.py: |
     from .const import CAT_ENTITIES, POLICY_READ, SUBCAT_ALL
 
     ADMIN_POLICY = {CAT_ENTITIES: True}
     USER_POLICY = {CAT_ENTITIES: {"area_ids": dict.fromkeys(["kitchen","living_room"], True)}}
     READ_ONLY_POLICY = {CAT_ENTITIES: {SUBCAT_ALL: {POLICY_READ: True}}}
+  telstar-screen.yaml: '{"views":[{"cards":[{"cards":[{"card":{"content":"<center><img src=\"{{ state_attr(''media_player.telstar'', ''entity_picture'') }}\" height=\"800\"></center>\n\n# <center>{{ state_attr(''media_player.telstar'', ''media_title'') }}</center>\n## <center>{{ state_attr(''media_player.telstar'', ''media_artist'') }}</center>\n","text_only":true,"type":"markdown"},"conditions":[{"condition":"state","entity":"media_player.telstar","state":"playing"}],"type":"conditional"},{"card":{"cards":[{"clock_size":"large","double_tap_action":{"action":"none"},"hold_action":{"action":"none"},"tap_action":{"action":"none"},"time_format":"24","type":"clock"},{"double_tap_action":{"action":"none"},"entity":"weather.home","forecast_type":"daily","hold_action":{"action":"none"},"tap_action":{"action":"none"},"type":"weather-forecast"},{"double_tap_action":{"action":"none"},"entity":"light.kajplats_e27_ws_g95_clear_806lm","hold_action":{"action":"none"},"icon_tap_action":{"action":"none"},"name":"Main lamp","tap_action":{"action":"none"},"type":"tile"},{"double_tap_action":{"action":"none"},"entity":"light.kajplats_e27_ws_g60_clear_470lm","hold_action":{"action":"none"},"icon_tap_action":{"action":"none"},"name":"Desk lamp","tap_action":{"action":"none"},"type":"tile"},{"double_tap_action":{"action":"none"},"entity":"binary_sensor.myggbett_door_window_sensor","hold_action":{"action":"none"},"icon_tap_action":{"action":"none"},"name":"Door","tap_action":{"action":"none"},"type":"tile"},{"double_tap_action":{"action":"none"},"entity":"sensor.p1_meter_power","hold_action":{"action":"none"},"icon_tap_action":{"action":"none"},"name":"House power","tap_action":{"action":"none"},"type":"tile"}],"columns":2,"square":false,"type":"grid"},"conditions":[{"condition":"state","entity":"media_player.telstar","state_not":"playing"}],"type":"conditional"}],"type":"vertical-stack"}],"path":"main","title":"telstar","type":"panel"}]}'
 kind: ConfigMap
 metadata:
   name: home-assistant

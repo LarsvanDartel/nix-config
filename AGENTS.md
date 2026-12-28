@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-lvdar's NixOS fleet config for four hosts (`voyager`, `endeavour`, `gaia`, `pioneer`), built on the dendritic pattern (`flake-parts` + `import-tree ./modules`). Hosts are assembled from composable aspects via [den](https://github.com/denful/den).
+lvdar's NixOS fleet config for five hosts (`voyager`, `endeavour`, `gaia`, `pioneer`, `telstar`), built on the dendritic pattern (`flake-parts` + `import-tree ./modules`). Hosts are assembled from composable aspects via [den](https://github.com/denful/den).
 
 ## Docs
 
@@ -9,7 +9,7 @@ The handbook is the mdBook in `docs/` (`nix build .#docs`). Read the relevant pa
 |page|topics|
 |---|---|
 |[`introduction.md`](docs/src/introduction.md)|what the repo is, where to start|
-|[`hosts.md`](docs/src/hosts.md)|the four hosts and their roles, the topology diagrams, host facts, facter/disko/impermanence|
+|[`hosts.md`](docs/src/hosts.md)|the five hosts and their roles, the topology diagrams, host facts, facter/disko/impermanence|
 |[`architecture.md`](docs/src/architecture.md)|evaluation flow, den composition model, key directories, `_`-prefixed files, cross-host data (facts, quirks, literals)|
 |[`pins.md`](docs/src/pins.md)|tack pins instead of flake inputs, `tack.inputs`, `write-tack`, groups, all_follow, tags, patches, keyless builds|
 |[`deployment.md`](docs/src/deployment.md)|manual deploy-rs from voyager, DeployBehind/NixpkgsStale alerts, vulnix CVE scans and the whitelist, knot, the blog bypass|

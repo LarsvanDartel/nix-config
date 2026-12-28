@@ -5,7 +5,8 @@
   lib,
   ...
 }: let
-  hosts = lib.mergeAttrsList (lib.attrValues den.hosts);
+  # The phone reaches them over the mesh only.
+  hosts = lib.filterAttrs (_: h: h.meshAddress != null) (lib.mergeAttrsList (lib.attrValues den.hosts));
   # Hand-synced with cosmos.services.netbird.dnsDomain, as in den/schema.nix.
   meshName = name: "${name}.nb.lvdar.nl";
   userOf = h: (lib.head (lib.attrValues h.users)).userName;

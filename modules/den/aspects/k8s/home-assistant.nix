@@ -27,6 +27,22 @@
     automation: !include automations.yaml
     script: !include scripts.yaml
     scene: !include scenes.yaml
+    rest_command:
+      telstar_sleep:
+        url: "http://192.168.2.103:8929/{{ state }}"
+        method: post
+    frontend:
+      extra_module_url:
+        - /local/kiosk.js
+    lovelace:
+      dashboards:
+        telstar-screen:
+          mode: yaml
+          filename: telstar-screen.yaml
+          title: telstar
+          icon: mdi:monitor
+          show_in_sidebar: false
+          require_admin: true
     auth_oidc:
       client_id: home-assistant
       discovery_url: https://auth.lvdar.nl/oauth2/openid/home-assistant/.well-known/openid-configuration
@@ -44,6 +60,98 @@
         # A first login takes over the local account of the same name, without its second factor.
         automatic_user_linking: true
   '';
+
+  # `?kiosk` hides the header and sidebar in that tab and keeps it connected while hidden; Home Assistant has only these events.
+  kiosk = ''
+    if (new URLSearchParams(location.search).has("kiosk")) sessionStorage.setItem("kiosk", "1");
+    if (sessionStorage.getItem("kiosk")) {
+      setInterval(() => {
+        const app = document.querySelector("home-assistant");
+        if (app?.hass?.kioskMode !== false) return;
+        window.dispatchEvent(new CustomEvent("hass-kiosk-mode", { detail: { enable: true } }));
+        app.dispatchEvent(new CustomEvent("hass-suspend-when-hidden", { detail: { suspend: false } }));
+      }, 1000);
+    }
+  '';
+
+  # telstar's screensaver: the album cover while its player plays, else the bedroom. Nothing reacts to the click that wakes the desktop.
+  telstarScreen = let
+    player = "media_player.telstar";
+    none = {action = "none";};
+    still = {
+      tap_action = none;
+      hold_action = none;
+      double_tap_action = none;
+    };
+    tile = entity: extra:
+      still
+      // {
+        type = "tile";
+        icon_tap_action = none;
+        inherit entity;
+      }
+      // extra;
+    whilePlaying = condition: card: {
+      type = "conditional";
+      conditions = [
+        ({
+            condition = "state";
+            entity = player;
+          }
+          // condition)
+      ];
+      inherit card;
+    };
+  in
+    builtins.toJSON {
+      views = [
+        {
+          title = "telstar";
+          path = "main";
+          type = "panel";
+          cards = [
+            {
+              type = "vertical-stack";
+              cards = [
+                (whilePlaying {state = "playing";} {
+                  type = "markdown";
+                  text_only = true;
+                  content = ''
+                    <center><img src="{{ state_attr('${player}', 'entity_picture') }}" height="800"></center>
+
+                    # <center>{{ state_attr('${player}', 'media_title') }}</center>
+                    ## <center>{{ state_attr('${player}', 'media_artist') }}</center>
+                  '';
+                })
+                (whilePlaying {state_not = "playing";} {
+                  type = "grid";
+                  columns = 2;
+                  square = false;
+                  cards = [
+                    (still
+                      // {
+                        type = "clock";
+                        clock_size = "large";
+                        time_format = "24";
+                      })
+                    (still
+                      // {
+                        type = "weather-forecast";
+                        entity = "weather.home";
+                        forecast_type = "daily";
+                      })
+                    (tile "light.kajplats_e27_ws_g95_clear_806lm" {name = "Main lamp";})
+                    (tile "light.kajplats_e27_ws_g60_clear_470lm" {name = "Desk lamp";})
+                    (tile "binary_sensor.myggbett_door_window_sensor" {name = "Door";})
+                    (tile "sensor.p1_meter_power" {name = "House power";})
+                  ];
+                })
+              ];
+            }
+          ];
+        }
+      ];
+    };
 
   # Areas everyone but an administrator may see and control. Anything else, or in no area, stays hidden.
   sharedAreas = ["kitchen" "living_room"];
@@ -214,6 +322,8 @@ in {
           {
             configMaps.home-assistant.data = {
               "configuration.yaml" = configuration;
+              "kiosk.js" = kiosk;
+              "telstar-screen.yaml" = telstarScreen;
               "http.json" = httpStore;
               "system_policies.py" = policies;
             };
@@ -223,7 +333,7 @@ in {
                 # mDNS and Thread's IPv6 do not cross the pod network.
                 lan.annotation
                 # A changed config file does not restart the pod on its own.
-                // {"checksum/config" = builtins.hashString "sha256" (configuration + httpStore + policies);};
+                // {"checksum/config" = builtins.hashString "sha256" (configuration + httpStore + policies + kiosk + telstarScreen);};
               spec = {
                 # A missing include puts Home Assistant in recovery mode.
                 initContainers.files = {
@@ -255,6 +365,16 @@ in {
                     "/config/configuration.yaml" = {
                       name = "settings";
                       subPath = "configuration.yaml";
+                      readOnly = true;
+                    };
+                    "/config/telstar-screen.yaml" = {
+                      name = "settings";
+                      subPath = "telstar-screen.yaml";
+                      readOnly = true;
+                    };
+                    "/config/www/kiosk.js" = {
+                      name = "settings";
+                      subPath = "kiosk.js";
                       readOnly = true;
                     };
                     "/usr/src/homeassistant/homeassistant/auth/permissions/system_policies.py" = {

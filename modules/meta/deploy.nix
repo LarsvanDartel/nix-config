@@ -1,12 +1,12 @@
-# deploy — deploy-rs nodes for the servers, deployed by hand from voyager with magic rollback.
+# deploy — deploy-rs nodes for the hosts with the `deploy` fact, deployed by hand from voyager with magic rollback.
 {
   inputs,
   config,
   lib,
   ...
 }: let
-  servers = lib.filterAttrs (_: host: host.server) (lib.mergeAttrsList (lib.attrValues config.den.hosts));
-  defaultTargets = lib.concatMapStringsSep " " (name: ".#${name}") (lib.attrNames (lib.filterAttrs (_: host: host.deployByDefault) servers));
+  deployed = lib.filterAttrs (_: host: host.deploy) (lib.mergeAttrsList (lib.attrValues config.den.hosts));
+  defaultTargets = lib.concatMapStringsSep " " (name: ".#${name}") (lib.attrNames (lib.filterAttrs (_: host: host.deployByDefault) deployed));
 in {
   tack.inputs.deploy-rs = {
     url = "github:serokell/deploy-rs";
@@ -36,14 +36,14 @@ in {
         path = inputs.deploy-rs.lib.${host.system}.activate.nixos config.flake.nixosConfigurations.${name};
       };
     })
-    servers;
+    deployed;
 
   # Only deployByDefault servers: pioneer's aarch64 closure would make every `nix flake check` slow.
   flake.checks =
     lib.mapAttrs
     (system: deployLib:
       deployLib.deployChecks (config.flake.deploy
-        // {nodes = lib.filterAttrs (name: _: servers.${name}.deployByDefault) config.flake.deploy.nodes;}))
+        // {nodes = lib.filterAttrs (name: _: deployed.${name}.deployByDefault) config.flake.deploy.nodes;}))
     inputs.deploy-rs.lib;
 
   # deploy-rs from the lock: the nodes' `activate` comes from this input and must match the CLI.

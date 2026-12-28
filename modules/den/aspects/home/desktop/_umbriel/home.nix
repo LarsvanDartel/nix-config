@@ -13,13 +13,14 @@
   };
   umbriel = "${osConfig.programs.umbriel.package}/bin/umbriel";
   modes = config.cosmos.desktops.common.styling.modes;
+  toml = pkgs.formats.toml {};
 
   # Same colour roles as niri's; the config includes the session mode's file (home.theme).
   colorsFor = mode: let
     c = lib.mapAttrs (_: v: "${v}FF") modes.rendered.${mode}.lib.stylix.colors.withHashtag;
     accent = c.${cosmosStyling.accent};
   in
-    (pkgs.formats.toml {}).generate "umbriel-colors-${mode}.toml" {
+    toml.generate "umbriel-colors-${mode}.toml" {
       colors = {
         background = c.base00;
         text_primary = c.base05;
@@ -114,7 +115,7 @@
     # Every output holds a fixed 1..9. No wildcard section exists, so this lists the panel, USB-C/MST
     # and DisplayLink (evdi) connectors; layout stays with shikane, as `workspaces` alone sets no state.
     output = lib.genAttrs (
-      ["eDP-1"] ++ lib.concatMap (p: map (i: "${p}-${toString i}") (lib.range 1 8)) ["DP" "DVI-I"]
+      ["eDP-1"] ++ lib.concatMap (p: map (i: "${p}-${toString i}") (lib.range 1 8)) ["DP" "DVI-I" "HDMI-A"]
     ) (_: {workspaces = 9;});
 
     # As noctalia's Umbriel settings page, except corners and shadows, which follow niri's:
@@ -283,14 +284,23 @@
       // workspaceBinds;
   };
 in {
-  # No general.autostart: noctalia's unit starts with graphical-session.target, which umbriel-session.target binds.
-  xdg.configFile."umbriel/config.toml".source = (pkgs.formats.toml {}).generate "umbriel-config.toml" settings;
+  options.cosmos.desktops.umbriel.settings = lib.mkOption {
+    inherit (toml) type;
+    description = "Umbriel's config.toml. Hosts and other aspects add to it.";
+  };
 
-  cosmos.desktops.common.styling.modes = {
-    files."umbriel.toml" = colorsFor;
-    # The include is watched, but through a link that never changes.
-    onSwitch = ''
-      ${umbriel} msg config-reload >/dev/null 2>&1 || true
-    '';
+  config = {
+    cosmos.desktops.umbriel = {inherit settings;};
+
+    # No general.autostart: noctalia's unit starts with graphical-session.target, which umbriel-session.target binds.
+    xdg.configFile."umbriel/config.toml".source = toml.generate "umbriel-config.toml" config.cosmos.desktops.umbriel.settings;
+
+    cosmos.desktops.common.styling.modes = {
+      files."umbriel.toml" = colorsFor;
+      # The include is watched, but through a link that never changes.
+      onSwitch = ''
+        ${umbriel} msg config-reload >/dev/null 2>&1 || true
+      '';
+    };
   };
 }

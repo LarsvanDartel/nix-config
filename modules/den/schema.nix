@@ -26,6 +26,13 @@
             description = "Headless server: gets roles.server.";
           };
 
+          deploy = lib.mkOption {
+            type = lib.types.bool;
+            default = config.server;
+            defaultText = "server";
+            description = "Whether deploy-rs has a node for this host; set on a desktop that is not switched locally.";
+          };
+
           # Hand-synced with cosmos.services.netbird.dnsDomain: reading it from a
           # nixosConfiguration would evaluate the host just to deploy it.
           deployAddress = lib.mkOption {
@@ -37,7 +44,7 @@
           deployByDefault = lib.mkOption {
             type = lib.types.bool;
             default = true;
-            description = "Whether a bare `deploy` includes this server; false still leaves it a node (`deploy .#<host>`).";
+            description = "Whether a bare `deploy` includes this host; false still leaves it a node (`deploy .#<host>`).";
           };
 
           # Pinned in every host's known_hosts (core.ssh) and in endeavour's builder authorization.

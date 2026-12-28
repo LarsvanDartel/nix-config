@@ -13,7 +13,7 @@ nix build .#topology.x86_64-linux.config.output   # the nix-topology diagrams al
 
 nix build .#nixosConfigurations.<host>.config.system.build.toplevel   # build without switching
 nh os switch                 # local voyager switch (also: nh os boot / nh os test)
-deploy                       # in the dev shell: endeavour + gaia (magic rollback); `deploy .#pioneer` for the Pi, `deploy .` for all
+deploy                       # in the dev shell: endeavour + gaia (magic rollback); `deploy .#pioneer` or `.#telstar` for a Pi, `deploy .` for all
 nix run .#update-blocklists  # refresh vendored unbound blocklists, then commit
 nix run .#vulnix-fleet [-- <host>…]   # CVE scan of each host's runtime closure (see Deployment → Vulnerability scans)
 nix run .#tmux              # wrapped programs carry their own config: also .#yazi .#oh-my-posh .#zathura .#foot
@@ -21,6 +21,7 @@ nix run .#tmux              # wrapped programs carry their own config: also .#ya
 sudo nix run nixpkgs#nixos-facter -- -o modules/den/hosts/_facter/<host>.facter.json   # on the host
 
 nix build .#installer-iso    # cosmos installer ISO (see Installing a host)
+nix build .#telstar-image    # telstar's disk image for its first boot (see Hosts → telstar)
 nix build .#termux-ssh       # panther's Termux SSH bundle (see Networking & SSH → The phone)
 nix run .#install-host -- keygen <host> <dir>                                 # new SSH host key + post-quantum sops age key
 nix run .#install-host -- install <host> <ip> --host-key <key> --age-key <key> [--copy-persist …]   # nixos-anywhere install

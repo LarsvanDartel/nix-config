@@ -6,6 +6,7 @@
   ...
 }: let
   hosts = lib.mergeAttrsList (lib.attrValues config.den.hosts);
+  meshHosts = lib.filterAttrs (_: host: host.meshAddress != null) hosts;
   nixos = name: config.flake.nixosConfigurations.${name}.config;
   meshInterface = name: (nixos name).services.netbird.clients.default.interface;
   edge = nixos "gaia";
@@ -35,8 +36,8 @@ in {
 
           netbird = mkSwitch "NetBird mesh" {
             info = "${edge.cosmos.services.netbird.dnsDomain}, control plane on gaia";
-            interfaceGroups = [(lib.attrNames hosts)];
-            connections = lib.mapAttrs (name: _: mkConnection name (meshInterface name)) hosts;
+            interfaceGroups = [(lib.attrNames meshHosts)];
+            connections = lib.mapAttrs (name: _: mkConnection name (meshInterface name)) meshHosts;
           };
 
           idrac = mkDevice "iDRAC" {
@@ -48,15 +49,18 @@ in {
           gaia.deviceIcon = "devices.cloud-server";
           voyager.deviceIcon = "devices.laptop";
           pioneer.hardware.info = "Raspberry Pi 3";
+          telstar.hardware.info = "Raspberry Pi 400";
         }
 
         (lib.mapAttrs (name: host: {
             hardware.info = lib.mkIf ((smbios name) ? product) "${(smbios name).manufacturer} ${(smbios name).product}";
-            interfaces.${meshInterface name} = {
-              network = "netbird";
-              virtual = true;
-              type = "wireguard";
-              addresses = [host.meshAddress];
+            interfaces = lib.optionalAttrs (host.meshAddress != null) {
+              ${meshInterface name} = {
+                network = "netbird";
+                virtual = true;
+                type = "wireguard";
+                addresses = [host.meshAddress];
+              };
             };
           })
           hosts)

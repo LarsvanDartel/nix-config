@@ -12,7 +12,7 @@
   - The rev is pinned. On a bump, `--replace-fail` fails loudly if upstream moved the `@{bin}`/`@{lib}` lines.
 - **Coverage** (`cosmos.security.apparmor.coverage`):
   - `installed` (endeavour, gaia) loads `core/_apparmor/common.nix` plus the host's `hosts/_apparmor/<host>.nix`.
-  - `daemons` (pioneer) loads only `core/_apparmor/daemons.nix`: running daemons and the privilege boundary. Parsing ~250 profiles is too slow on a Pi 3.
+  - `daemons` (pioneer, telstar) loads only `core/_apparmor/daemons.nix`: running daemons and the privilege boundary. Parsing ~250 profiles is too slow on a Pi 3.
 - **Hand-written profiles** for services apparmor.d doesn't cover. Each one sits next to its service:
   - `nginx` in `services/nginx.nix`;
   - `netbird-proxy` in `services/netbird/default.nix`;

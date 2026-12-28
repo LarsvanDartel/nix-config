@@ -2,6 +2,7 @@
 {lib, ...}: let
   # Hand-synced with the reservations in the KPN Box; see docs/src/networking.md#the-home-lan.
   devices = {
+    telstar = "192.168.2.103";
     switch = "192.168.2.110";
     idrac = "192.168.2.111";
     mr5u = "192.168.2.112";

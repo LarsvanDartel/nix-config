@@ -27,15 +27,16 @@ The KPN Box (`192.168.2.254`) runs one flat `192.168.2.0/24` for the whole house
 
 |address|device|
 |---|---|
-|`.100` `.101` `.102`|voyager, endeavour, pioneer|
+|`.100` `.101` `.102` `.103`|voyager, endeavour, pioneer, telstar|
 |`.104` `.105`|the home-assistant and music-assistant pods on endeavour ([LAN interfaces](kubernetes.md#lan-interfaces)), MAC `02:00:c0:a8:02:68` and `:69`|
 |`.110`|`switch`, the Netgear GS724Tv4|
 |`.111`|`idrac`, endeavour's iDRAC|
 |`.112`|`mr5u`, the SMLIGHT SLZB-MR5U (Zigbee and Thread)|
 |`.120` and up|smart devices on Wi-Fi|
 
-- **Names**: `services.lan-devices` (included on voyager) holds the addresses of the devices that are not hosts. The mesh resolvers answer `<name>.lan.lvdar.nl` for every peer, and voyager also gets the short names, such as `http://switch/`, through `/etc/hosts`. The names resolve everywhere, but the addresses only work at home: NetBird has no route for the home LAN. The addresses are reserved by hand in the KPN Box, by MAC address.
+- **Names**: `services.lan-devices` (included on voyager) holds the addresses of the devices that are not in the mesh, telstar included. The mesh resolvers answer `<name>.lan.lvdar.nl` for every peer, and voyager also gets the short names, such as `http://switch/`, through `/etc/hosts`. The names resolve everywhere, but the addresses only work at home: NetBird has no route for the home LAN. The addresses are reserved by hand in the KPN Box, by MAC address.
 - **Keep it on `192.168.2.0/24`**: a new range would renumber the whole house, and k3s's `nodeport-addresses` names the current one. Of `10.0.0.0/8`, k3s already uses `10.42.0.0/16` (pods) and `10.43.0.0/16` (services).
+- **telstar's ports**: Music Assistant reaches the player on TCP 8928 and Home Assistant reports sleep mode on TCP 8929. The firewall opens each only to the LAN address of that app's pod (`.105` and `.104`).
 - **Switch**: g1 is the uplink to the house, g7 endeavour, g8 the iDRAC, g24 pioneer. It has a web UI only, no CLI. IGMP snooping stays on with **Block Unknown Multicast Address** disabled: blocking drops IPv6 multicast, and with it router advertisements and Matter. That option needs firmware 6.3.1.19 or newer.
 
 ## SSH

@@ -246,9 +246,9 @@
     "type": "git",
     "url": "ssh://git@github.com/LarsvanDartel/nix-secrets.git",
     "ref": "HEAD",
-    "rev": "8d4e1bf418df019b34728db65c4788d0d24c9b53",
-    "narHash": "sha256-+2PXH1fFCtsJBZ0S09FWiBo1JzAIE6Tby4nFVf9YB3s=",
-    "lastModified": 1798482891
+    "rev": "3276135e84d0c019581743a1e643831e22cffb3a",
+    "narHash": "sha256-qfRiYKp74hQoQnFFY1+wUveO2WpKdGWeofE8U92bZqQ=",
+    "lastModified": 1798489467
   },
   "nix-topology": {
     "type": "github",
