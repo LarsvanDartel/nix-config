@@ -12,6 +12,8 @@
           modules = [
             "${inputs.nixpkgs}/nixos/modules/installer/sd-card/sd-image.nix"
             ({config, ...}: {
+              # As in the installed system: a difference makes the first deploy reload the unmounted unit, and fail.
+              fileSystems."/boot/firmware".options = lib.mkForce ["nofail" "noauto"];
               sdImage = {
                 # The vendor's overlays and U-Boot barely fit the default 30 MiB.
                 firmwareSize = 128;
