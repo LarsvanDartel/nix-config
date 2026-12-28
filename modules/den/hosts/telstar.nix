@@ -110,6 +110,8 @@ in {
       };
 
       boot = {
+        # The SSD's adapter: usb-storage leaves it to uas, so without this the root disk never appears.
+        initrd.availableKernelModules = ["uas"];
         # The vendor kernel is not in the binary cache.
         kernelPackages = pkgs.linuxPackages;
         # U-Boot takes the kernel's own device tree, which mainline's display and Bluetooth drivers expect.
