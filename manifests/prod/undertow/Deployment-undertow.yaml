@@ -19,7 +19,7 @@ spec:
         - env:
             - name: PORT
               value: "3032"
-          image: registry.k3s.internal:5500/undertow:8b3821dd0dd8970caac95fbd1b28bfb020db64f0
+          image: registry.k3s.internal:5500/undertow:bc7a8953788937cca6e53448317140bb6f66ea6e
           name: undertow
           ports:
             - containerPort: 3032
