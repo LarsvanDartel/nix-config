@@ -50,6 +50,8 @@
               After = ["graphical-session.target" "pipewire.service"];
             };
             Service = {
+              # Not the default output, which can be another device. PipeWire uses that one until the speaker connects.
+              Environment = ["PIPEWIRE_NODE=bluez_output.${lib.replaceStrings [":"] ["_"] speaker}.1"];
               # Software volume: the hardware volume would be that of the output in use before the speaker connects.
               ExecStart = lib.escapeShellArgs [
                 (lib.getExe' pkgs.sendspin "sendspin")
