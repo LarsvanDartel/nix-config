@@ -2,13 +2,14 @@
 rec {
   api = "http://domjudge-domserver/api/v4";
 
-  # Ids must stay distinct: the id is the judgedaemon's -n, pinning its runs to CPU <id>.
+  # Distinct, as each id is the judgedaemon's -n, pinning its runs to CPU <id>. The last cores, so their offline
+  # siblings are the highest CPUs: Cilium logs no event from a CPU above an offline one.
+  judgehostIds = [32 33 34 35];
   # CPU n + 36 is CPU n's hyperthread sibling (2 sockets x 18 cores x 2).
-  judgehostIds = [0 1 2 3];
   judgehostSibling = id: id + 36;
   # The kubelet's reserved CPUs and every CPU but judgehostIds and their siblings; update together with judgehostIds.
-  judgeCpus = "0-3";
-  otherCpus = "4-35,40-71";
+  judgeCpus = "32-35";
+  otherCpus = "0-31,36-67";
   # The base clock holds ±1.5% under any load where turbo varies ±8%;
   # languages.nix's time factors are fitted at this clock.
   judgeKHz = 2100000;
