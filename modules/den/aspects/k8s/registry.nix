@@ -20,6 +20,7 @@
     site = "did:plc:bg5zheycdntqjciim7utj4p2";
     tile-traccar = "did:plc:becwtf6zuchk6brq4ffzelxc";
     typstnique = "did:plc:6a3m23qfarmtw43jgrzvwbcy";
+    undertow = "did:plc:purgmveb25strpy4u2dgdbi2";
   };
   # lvdar is the kanidm browser login (preferred_username).
   reader = {
