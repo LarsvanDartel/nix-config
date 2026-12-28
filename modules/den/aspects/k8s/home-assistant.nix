@@ -276,7 +276,7 @@ in {
             };
 
             deployments.matter-server.spec = {
-              replicas = 1;
+              replicas = 0;
               strategy.type = "Recreate";
               selector.matchLabels = matterLabels;
               template = {
