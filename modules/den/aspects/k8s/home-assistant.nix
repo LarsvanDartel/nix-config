@@ -133,6 +133,16 @@ in {
       pkgs,
       ...
     }: {
+      # A wrong password answers 200, so only Home Assistant's own log shows it.
+      imports = [
+        (import ./_crowdsec.nix {
+          namespace = "home-assistant";
+          container = "home-assistant";
+          collection = "crowdsecurity/home-assistant";
+          type = "home-assistant";
+        })
+      ];
+
       # Copies, not store links: the pod mounts the image as a volume, where /nix/store is not at the root.
       cosmos.k8s.images.home-assistant-components = pkgs.dockerTools.streamLayeredImage {
         name = "home-assistant-components";

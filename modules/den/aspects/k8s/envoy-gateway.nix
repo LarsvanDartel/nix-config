@@ -7,6 +7,16 @@ in {
   den.aspects.k8s.envoy-gateway = {
     includes = [den.aspects.services.k3s];
 
+    # Every published k8s app's requests, so scans are banned at gaia's edge.
+    nixos.imports = [
+      (import ./_crowdsec.nix {
+        inherit namespace;
+        container = "envoy";
+        collection = "yanis-kouidri/envoy";
+        type = "envoy";
+      })
+    ];
+
     nixos.cosmos.k8s.applications = {
       envoy-gateway = {lib, ...}: {
         inherit namespace;

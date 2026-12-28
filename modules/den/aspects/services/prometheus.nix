@@ -290,6 +290,17 @@ in {
                         description = "No lines for 3 hours: rotated away, wrong path, or lost permission.";
                       };
                     }
+                    {
+                      # Only Envoy: gatus probes through it every minute, while the apps' logs go quiet.
+                      alert = "CrowdsecNotReadingEnvoy";
+                      expr = ''sum(rate(cs_lokisource_hits_total{acquis_type="envoy"}[30m])) == 0 or absent(cs_lokisource_hits_total{acquis_type="envoy"})'';
+                      for = "30m";
+                      labels.severity = "warning";
+                      annotations = {
+                        summary = "crowdsec stopped reading Envoy's access log";
+                        description = "Scans of the k3s apps go unbanned: check Loki, Alloy and crowdsec on endeavour.";
+                      };
+                    }
                   ];
                 }
                 {

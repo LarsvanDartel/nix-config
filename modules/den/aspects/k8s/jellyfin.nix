@@ -121,7 +121,16 @@ in {
       # Host pkgs, for the fetchPnpmDeps override above.
       jellarr = pkgs.callPackage "${inputs.jellarr}/nix/package.nix" {};
     in {
-      imports = [inputs.jellarr.nixosModules.default];
+      imports = [
+        inputs.jellarr.nixosModules.default
+        # Password logins reach jellyfin from the proxy, past nginx; jellyfin-bf bans brute force at the edge.
+        (import ./_crowdsec.nix {
+          namespace = "jellyfin";
+          container = "jellyfin";
+          collection = "LePresidente/jellyfin";
+          type = "jellyfin";
+        })
+      ];
 
       cosmos.k8s.applications.jellyfin = {lib, ...}: {
         helm.releases.jellyfin = {
@@ -272,25 +281,6 @@ in {
         script = ''
           ${lib.getExe pkgs.sqlite} ${hostStateDir}/data/jellyfin.db ".backup '${backupDir}/jellyfin.db'"
         '';
-      };
-
-      # Password logins reach jellyfin from the proxy, past nginx; jellyfin-bf bans brute force at the edge.
-      # Loki, not the log files: they are 0600 and crowdsec is a DynamicUser that no ACL can name at boot.
-      services.crowdsec = lib.mkIf config.services.crowdsec.enable {
-        hub.collections = ["LePresidente/jellyfin"];
-        settings.acquisitions = [
-          {
-            source = "loki";
-            url = "http://127.0.0.1:${toString config.cosmos.services.loki.port}";
-            query = ''{namespace="jellyfin",container="jellyfin"}'';
-            wait_for_ready = "120s";
-            labels.type = "jellyfin";
-          }
-        ];
-      };
-      systemd.services.crowdsec = lib.mkIf config.services.crowdsec.enable {
-        after = ["loki.service"];
-        wants = ["loki.service"];
       };
 
       # No bootstrap: it stops the host's jellyfin.service and writes its database; the key is already in the migrated one.

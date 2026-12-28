@@ -69,12 +69,6 @@ in {
         description = "Never ban these, whatever they do.";
       };
 
-      whitelistIps = mkOption {
-        type = listOf str;
-        default = [];
-        description = "Individual addresses to never ban — a home connection, say.";
-      };
-
       whitelistFqdns = mkOption {
         type = listOf str;
         # home.lvdar.nl is the home connection (services.ddns); cluster pods leave through it too.
@@ -125,7 +119,6 @@ in {
               description = "Addresses that must never be banned";
               whitelist = {
                 reason = "local and mesh traffic";
-                ip = cfg.whitelistIps;
                 cidr = cfg.whitelistCidrs;
               };
             }
@@ -302,6 +295,20 @@ in {
               client.credentials_path = "/var/lib/crowdsec/local_api_credentials.yaml";
               server.online_client.credentials_path = "/var/lib/crowdsec/online_api_credentials.yaml";
             };
+
+            # 4 h more for every decision the address got in the last 7 days (the database's retention), up to a week.
+            profiles = map (scope: {
+              name = "${lib.toLower scope}_escalating_ban";
+              filters = ["Alert.Remediation == true && Alert.GetScope() == '${scope}'"];
+              decisions = [
+                {
+                  type = "ban";
+                  duration = "4h";
+                }
+              ];
+              duration_expr = "Sprintf('%dh', min(168, (GetDecisionsCount(Alert.GetValue()) + 1) * 4))";
+              on_success = "break";
+            }) ["Ip" "Range"];
 
             # The enroll key is not optional: netbird-proxy's access logs never reach disk, so published
             # services rely on the community blocklist it enables plus remote agents.
