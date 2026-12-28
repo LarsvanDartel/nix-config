@@ -162,7 +162,8 @@ in {
             fi
             name=''${rel#*/}
             if [ ! -e "$name" ] || [ -e "$name.aria2" ]; then
-              aria2c --follow-metalink=mem --continue=true --check-integrity=true --file-allocation=none \
+              # aria2 ignores SSL_CERT_FILE and looks in a path the image does not have.
+              aria2c --ca-certificate="$SSL_CERT_FILE" --follow-metalink=mem --continue=true --check-integrity=true --file-allocation=none \
                 --auto-file-renaming=false --summary-interval=0 --console-log-level=warn \
                 "https://download.kiwix.org/zim/$rel.meta4"
             fi
