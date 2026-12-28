@@ -368,6 +368,29 @@ in {
                         description = "Alloy's remote-write or kube-state-metrics stopped; check the monitoring namespace.";
                       };
                     }
+                    {
+                      alert = "KubePolicyDrop";
+                      expr = ''
+                        sum by (source_namespace, destination_namespace) (rate(hubble_policy_verdicts_total{action="dropped"}[10m])) > 0
+                      '';
+                      for = "10m";
+                      labels.severity = "warning";
+                      annotations = {
+                        summary = "Network policy drops traffic: {{ or $labels.source_namespace \"outside\" }} to {{ or $labels.destination_namespace \"outside\" }}";
+                        description = "For 10 minutes. `hubble observe --verdict DROPPED` shows the ports; the allowed connections are in cosmos.k8s.isolation.";
+                      };
+                    }
+                    {
+                      # Without Hubble's metrics KubePolicyDrop stays silent.
+                      alert = "HubbleMetricsAbsent";
+                      expr = "absent(hubble_flows_processed_total)";
+                      for = "15m";
+                      labels.severity = "warning";
+                      annotations = {
+                        summary = "No Hubble metrics from endeavour's k3s";
+                        description = "The Cilium agent or Alloy's scrape of it stopped: `k3s kubectl -n kube-system get pods -l k8s-app=cilium` on endeavour.";
+                      };
+                    }
                   ];
                 }
                 {

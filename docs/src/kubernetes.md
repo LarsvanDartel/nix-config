@@ -44,7 +44,7 @@ flowchart LR
 
 - **HTTP**: every app has a ClusterIP Service and an `HTTPRoute` on Gateway `edge` (namespace `envoy-gateway-system`, listener `http`, port 8080). Envoy cuts a request after 15 s (a 504 in the app's UI); a route with slow requests (streams, uploads, the *arrs' interactive searches) sets `timeouts.request`, through `requestTimeout` on a `webApp`. Envoy's Service is NodePort **8120** with `externalTrafficPolicy: Local`, set through the `EnvoyProxy` resource. A k8s app's `netbird-service` targets `_edge.targets` (port 8120) and keeps the Host header.
 - **NodePorts** bind only to mesh and LAN addresses (`nodeport-addresses=100.64.0.0/10,192.168.2.0/24`), range `1024-32767`, always set explicitly. They carry L4 (minecraft) and host helpers on an app's old port. A NodePort shadows a host listener on the same port on those addresses: the registry is on 5500 because kavita holds 5000. One reached over the mesh must be `externalTrafficPolicy: Local`, and k3s runs without its network policy controller (Cilium enforces policies instead): NetBird's forward filter drops a mesh packet whose ACL mark kube-proxy or kube-router changed ([notes](notes/kubernetes.md#platform-choices)).
-- **Pod network**: Cilium, with kube-proxy kept ([why](notes/kubernetes.md#pod-network)). containerd reads `/etc/cni/net.d/00-multus.conf`: Multus calls Cilium for every pod and adds further interfaces only where a pod's annotation asks for them. `policyAuditMode` is on, so a policy violation is logged with the verdict `AUDIT` and not blocked. Hubble records the flows: `kubectl -n kube-system port-forward svc/hubble-relay 4245:80`, then `hubble observe` in the dev shell. Dropped and audited flows are also in `/run/cilium/hubble/events*.log` on endeavour, in RAM.
+- **Pod network**: Cilium, with kube-proxy kept ([why](notes/kubernetes.md#pod-network)). containerd reads `/etc/cni/net.d/00-multus.conf`: Multus calls Cilium for every pod and adds further interfaces only where a pod's annotation asks for them. `policyAuditMode` is on, so a policy violation is logged with the verdict `AUDIT` and not blocked. Hubble records the flows. `hubble.lvdar.nl` (behind the NetBird gate) draws them per namespace, the Grafana dashboard "Cluster network" counts them by verdict, and on the command line: `kubectl -n kube-system port-forward svc/hubble-relay 4245:80`, then `hubble observe` in the dev shell. Dropped and audited flows are also in `/run/cilium/hubble/events*.log` on endeavour, in RAM.
 - **Client IP**: a `ClientTrafficPolicy` trusts one `X-Forwarded-For` hop, netbird-proxy; only mesh and LAN reach 8120. Apps trust `10.42.0.0/16`.
 - **State stays in place**: static `local` PVs (storageClass `static`, `Retain`, node affinity `endeavour`) on the existing paths, so restic and sanoid are unchanged. Media and download paths are mounted at the same path in the container, because the arr apps and download clients store absolute paths. CNPG uses k3s's local-path provisioner under `/tank/k8s`.
 - **Host helpers** of an app stay in its k8s aspect's `nixos` block and reach the app through a helper NodePort on its old port, or through its files.
@@ -63,7 +63,7 @@ flowchart LR
 |---|---|
 |10|`prometheus-operator-crds`|
 |20|`envoy-gateway`, `cnpg`, `gpu`, `kube-state-metrics`|
-|30|`edge`, `cluster-config` (PriorityClass `critical-apps`), `alloy` (+ the argocd ServiceMonitor), `argocd` (Argo's HTTPRoute)|
+|30|`edge`, `cluster-config` (PriorityClass `critical-apps`), `alloy` (+ the argocd ServiceMonitor), `argocd` (Argo's HTTPRoute), `hubble` (its HTTPRoute and ServiceMonitor)|
 |20|also `registry` (the apps' images are pulled from it)|
 |40|shared services (flaresolverr)|
 |50|apps (the default)|
@@ -74,7 +74,7 @@ flowchart LR
 |---|---|
 |immich, paperless, vaultwarden, librechat, opencloud, jellyfin, home-assistant|the app's native OIDC/SSO (existing kanidm clients)|
 |microbin|Envoy OIDC on the catch-all route; public read routes open|
-|suwayomi, prowlarr, radarr, sonarr, lidarr, bazarr, lingarr, sabnzbd, zigbee2mqtt, music-assistant|the NetBird gate|
+|suwayomi, prowlarr, radarr, sonarr, lidarr, bazarr, lingarr, sabnzbd, zigbee2mqtt, music-assistant, hubble|the NetBird gate|
 |Argo CD|its own OIDC login against kanidm (group `argocd-admins`)|
 |seerr, pds, taskchampion, tino, typstnique, undertow, site, regexr, minecraft-packs|their own auth, or none (public)|
 |kiwix (devdocs, wiki)|Envoy OIDC per hostname, one kanidm client each; kanidm's scope map is the group gate|
@@ -151,7 +151,7 @@ The rendered manifests contain the tag, so every `write-tack` that moves an inpu
   | applications | `Shift-R` / `Shift-Z` | Argo refresh / sync |
   | `:pg` (CNPG clusters) | `i` / `l` / `p` / `Shift-R` | status / logs / psql / rolling restart |
 - **Logs and metrics**: Loki `{job="kubernetes", namespace="X"}`; cluster metrics are in the host's Prometheus with the usual labels.
-- **Alerts** (Prometheus group `kubernetes`): `KubePodNotReady`, `KubeContainerRestarting`, `ArgoAppOutOfSync`, `ArgoAppUnhealthy`, `KubeMetricsAbsent`. A reboot's crash burst while the CNPG databases start does not alert (restarts must continue for 15 minutes), nor do the pods the kubelet killed at shutdown or a ReplicaSet already replaced (such as a GPU pod rejected while the device plugin re-registers after a k3s restart); those stay listed as `Failed`/`Completed` until the controller manager deletes the oldest once there are more than 100 (`terminated-pod-gc-threshold` in `services/k3s.nix`; the upstream default is 12,500). That count includes finished CronJob pods, so a failed job's logs last until about a reboot's worth of newer pods has piled up.
+- **Alerts** (Prometheus group `kubernetes`): `KubePodNotReady`, `KubeContainerRestarting`, `ArgoAppOutOfSync`, `ArgoAppUnhealthy`, `KubeMetricsAbsent`, `KubePolicyDrop` (a network policy has blocked traffic for 10 minutes), `HubbleMetricsAbsent`. A reboot's crash burst while the CNPG databases start does not alert (restarts must continue for 15 minutes), nor do the pods the kubelet killed at shutdown or a ReplicaSet already replaced (such as a GPU pod rejected while the device plugin re-registers after a k3s restart); those stay listed as `Failed`/`Completed` until the controller manager deletes the oldest once there are more than 100 (`terminated-pod-gc-threshold` in `services/k3s.nix`; the upstream default is 12,500). That count includes finished CronJob pods, so a failed job's logs last until about a reboot's worth of newer pods has piled up.
 - **Database dumps**: each CNPG app's `<app>-db-dump` CronJob writes `/persist/var/backup/cnpg/<app>.dump` at 01:30, which restic backs up.
 
 ## What stays on NixOS

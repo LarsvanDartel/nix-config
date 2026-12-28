@@ -1,7 +1,16 @@
 # k8s.cilium — Cilium, the pod network, with Multus for pods that need a LAN interface, on endeavour's k3s.
-{den, ...}: {
+{den, ...}: let
+  edge = import ./_edge.nix;
+in {
   den.aspects.k8s.cilium = {
     includes = [den.aspects.services.k3s];
+
+    # Gated: Hubble's UI has no login and shows every flow in the cluster.
+    netbird-service = {host, ...}: {
+      hubble.targets = edge.targets {inherit host;};
+    };
+
+    kanidm-provision = import ../services/_netbird-groups.nix "netbird-hubble";
 
     nixos = {pkgs, ...}: {
       # Installed by k3s, not Argo CD, whose own pods need the network first.
@@ -63,6 +72,35 @@
               allowList = [''{"verdict":["DROPPED","AUDIT"]}''];
               fileMaxSizeMb = 50;
             };
+          };
+        };
+      };
+
+      # What the chart cannot hold: k3s installs it before the Gateway API and Prometheus CRDs exist.
+      cosmos.k8s.applications.hubble = {
+        namespace = "kube-system";
+        createNamespace = false;
+        annotations."argocd.argoproj.io/sync-wave" = "30";
+        resources = {
+          httpRoutes.hubble.spec = {
+            parentRefs = [edge.parentRef];
+            hostnames = ["hubble.lvdar.nl"];
+            rules = [
+              {
+                backendRefs = [
+                  {
+                    name = "hubble-ui";
+                    port = 80;
+                  }
+                ];
+                # The UI streams flows over one request; Envoy's 15 s default would cut it.
+                timeouts.request = "0s";
+              }
+            ];
+          };
+          serviceMonitors.hubble.spec = {
+            selector.matchLabels.k8s-app = "hubble";
+            endpoints = [{port = "hubble-metrics";}];
           };
         };
       };

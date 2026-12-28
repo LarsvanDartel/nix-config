@@ -509,6 +509,31 @@ in {
     ];
   };
 
+  "network.json" = dashboard {
+    title = "Cluster network";
+    uid = "network";
+    panels = [
+      (timeseries {
+        title = "Flows, by verdict";
+        unit = "ops";
+        w = 24;
+        queries = [(q "sum by (verdict) (rate(hubble_flows_processed_total[5m]))" "{{verdict}}")];
+      })
+      (timeseries {
+        title = "Would be blocked (audit mode)";
+        unit = "ops";
+        description = "Policy violations let through because Cilium's policyAuditMode is on. An empty name is outside the cluster.";
+        queries = [(q ''sum by (source_namespace, destination_namespace) (rate(hubble_policy_verdicts_total{action="audit"}[5m]))'' "{{source_namespace}} → {{destination_namespace}}")];
+      })
+      (timeseries {
+        title = "Blocked";
+        unit = "ops";
+        description = "KubePolicyDrop fires after 10 minutes of these. An empty name is outside the cluster.";
+        queries = [(q ''sum by (source_namespace, destination_namespace) (rate(hubble_policy_verdicts_total{action="dropped"}[5m]))'' "{{source_namespace}} → {{destination_namespace}}")];
+      })
+    ];
+  };
+
   "hardware.json" = dashboard {
     title = "endeavour hardware";
     uid = "hardware";
