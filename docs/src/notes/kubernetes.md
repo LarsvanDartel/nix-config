@@ -67,10 +67,20 @@ Group gating stays in kanidm: without the client's scope map, kanidm issues no t
 |tech|note|
 |---|---|
 |k3s native nix-snapshotter|a future path for nixpkgs-built images|
-|Gateway API TCPRoute/UDPRoute, Cilium|L4 stays on NodePorts; flannel suffices on one node|
+|Gateway API TCPRoute/UDPRoute|L4 stays on NodePorts|
 |OpenEBS zfs-localpv|static PVs on existing paths are simpler|
 |External Secrets generators|only if app-internal secrets should be generated in-cluster later|
 |KubeVirt, Kata/gVisor, Kyverno, Spegel, VictoriaMetrics|not needed on one node|
+
+## Pod network
+
+Cilium replaced flannel for its network policies (per namespace, with an audit mode) and for Hubble, which shows who talks to whom. Around it:
+
+- **kube-proxy stays.** `kubeProxyReplacement`, `bpf.masquerade`, the host firewall and WireGuard each handle packets in BPF programs on the node's interfaces. kube-proxy replacement would then take a NodePort packet before NetBird's forward filter sees it, and the mesh ACL would no longer decide who reaches which NodePort.
+- **`devices` names `eno1`.** Without it Cilium detects its interfaces itself and also attaches a program to `wt0`, even with kube-proxy kept. `bpftool net show dev wt0` must list no program.
+- **k3s installs it, not Argo CD.** Argo's own pods need a pod network first. The install job runs on the host network (`bootstrap`). For the same reason the chart's ServiceMonitors stay off: their CRD comes from Argo.
+- **Multus without its DaemonSet.** Its binary and the CNI plugins come from nixpkgs, linked into `/opt/cni/bin`. With flannel off, k3s leaves containerd's CNI paths at their defaults, `/etc/cni/net.d` and `/opt/cni/bin`.
+- **unbound answers from the address it was asked on** (`interface-automatic`). Pods query the node's LAN address, but the route back to a pod prefers `cilium_host`'s address, and a resolver drops an answer from an address it did not ask.
 
 ## Platform choices
 
@@ -81,7 +91,7 @@ Group gating stays in kanidm: without the client's scope map, kanidm issues no t
 - **pds** reads secrets only from its environment, so `pds/env` is split into one sops key per variable (`pds/{jwt-secret,admin-password,plc-rotation-key}`). A pds test instance keeps `PDS_HOSTNAME=pds.lvdar.nl`, its DID's domain, and must never be written to: it holds the same rotation key and would fork the repository. The image has no `pdsadmin` (upstream's is a host script fetching subcommands at run time); administration is the `com.atproto.admin.*` XRPC with `admin` and `pds/admin-password` as basic auth, e.g. `curl -u admin:… -X POST -H 'Content-Type: application/json' -d '{"useCount":1}' https://pds.lvdar.nl/xrpc/com.atproto.server.createInviteCode`.
 - **Static volumes**: a PV's `local.path` and a PVC's `volumeName` are immutable, and the test-to-live switch changes the path. Both carry a hash of the path in their name, so the switch creates new ones and Argo prunes the old pair; the data stays (`Retain`).
 - **Database dumps** all land in `/persist/var/backup/cnpg/<app>.dump`: one directory exists before any app does, and a local PV needs its path to exist. The dump job runs as root in its user namespace to write the root-only directory.
-- **Mesh traffic to NodePorts**: NetBird marks a packet its ACL allows with `0x1bd20` in prerouting and its forward filter drops anything from `wt0` without exactly that mark. kube-router's network policy rules clear bit `0x10000` and set `0x20000`, and kube-proxy's masquerade sets `0x4000`, so a NodePort reached over the mesh needs k3s's network policy controller off (`--disable-network-policy`) and `externalTrafficPolicy: Local`. The mesh ACL then still decides who reaches which NodePort. The cost is that NetworkPolicy objects do nothing, so flaresolverr is shielded only by being ClusterIP.
+- **Mesh traffic to NodePorts**: NetBird marks a packet its ACL allows with `0x1bd20` in prerouting and its forward filter drops anything from `wt0` without exactly that mark. kube-router's network policy rules clear bit `0x10000` and set `0x20000`, and kube-proxy's masquerade sets `0x4000`, so a NodePort reached over the mesh needs k3s's network policy controller off (`--disable-network-policy`) and `externalTrafficPolicy: Local`. The mesh ACL then still decides who reaches which NodePort.
 - **AppArmor**: k3s's containerd loads `cri-containerd.apparmor.d` itself, so core's `aa-remove-unknown` keeps it, as it keeps podman's `containers-default-*`. apparmor.d's `containerd` profile was already disabled on endeavour; `containerd-shim-runc-v2` is in no coverage list.
 
 ## Custom code

@@ -209,8 +209,10 @@ in {
             "--kube-proxy-arg=nodeport-addresses=100.64.0.0/10,192.168.2.0/24"
             "--resolv-conf=/etc/rancher/k3s/resolv.conf"
             "--secrets-encryption"
-            # NetBird's forward filter needs its exact ACL mark, and kube-router's netpol marks clear a bit of it;
-            # for the same reason a NodePort reached over the mesh is externalTrafficPolicy Local (no masquerade mark).
+            # k8s.cilium is the pod network.
+            "--flannel-backend=none"
+            # Cilium enforces policies. NetBird's forward filter needs its exact ACL mark, which kube-router's netpol marks
+            # change; so does kube-proxy's masquerade: a NodePort reached over the mesh is externalTrafficPolicy Local.
             "--disable-network-policy"
             "--tls-san=endeavour.nb.lvdar.nl"
             # Each restart leaves its pods Failed/Succeeded; above 100 the oldest are deleted (upstream default 12500).
@@ -345,8 +347,8 @@ in {
         # The API server, for kubectl from voyager over the mesh.
         cosmos.services.netbird.client.exposedPorts = [6443];
 
-        # CoreDNS forwards to unbound on cni0; the host's resolv.conf names 127.0.0.1, unreachable from a pod.
-        environment.etc."rancher/k3s/resolv.conf".text = "nameserver 10.42.0.1\n";
+        # The node's LAN address, reserved in the KPN Box; the host's resolv.conf names 127.0.0.1, unreachable from a pod.
+        environment.etc."rancher/k3s/resolv.conf".text = "nameserver 192.168.2.101\n";
 
         systemd.services.k8s-registry-seed = lib.mkIf (cfg.images != {}) {
           description = "Push the config-built images to the k3s registry";
@@ -382,8 +384,6 @@ in {
               cfg.images)}
           '';
         };
-
-        networking.firewall.trustedInterfaces = ["cni0" "flannel.1"];
 
         # The node password, not all of /etc/rancher: a bind mount there hides the resolv.conf above.
         cosmos.system.impermanence.persist.directories = ["/etc/rancher/node"];

@@ -27,7 +27,7 @@ in {
     ...
   }:
     lib.mkIf (system == "x86_64-linux") {
-      make-shells.default.packages = [inputs'.nixidy.packages.default];
+      make-shells.default.packages = [inputs'.nixidy.packages.default pkgs.hubble];
 
       # Fails when manifests/prod is stale: run `nixidy switch .#prod` in the dev shell.
       # SopsSecrets are encrypted at switch time, so only their file set is compared.

@@ -81,6 +81,7 @@ in {
       k8s.vaultwarden
       k8s.domjudge
       services.k3s
+      k8s.cilium
       k8s.envoy-gateway
       k8s.cnpg
       k8s.sops-secrets
