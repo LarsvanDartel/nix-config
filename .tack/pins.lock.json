@@ -498,9 +498,9 @@
     "type": "git",
     "url": "https://knot.lvdar.nl/did:plc:purgmveb25strpy4u2dgdbi2",
     "ref": "HEAD",
-    "rev": "ca01f526f44c470ab212287c500e403353705638",
-    "narHash": "sha256-HA7s5v8BFy3QQk3zL79emfS1pOdOmp4k7MbgQ2fGIts=",
-    "lastModified": 1798485956
+    "rev": "20de04253545063a9938801b0060534e3890f851",
+    "narHash": "sha256-IMyy1cWdOiVCkkJxMjs5g/PxrAJFTW8FXqFnAtiPOqc=",
+    "lastModified": 1798492660
   },
   "wallpapers": {
     "type": "git",

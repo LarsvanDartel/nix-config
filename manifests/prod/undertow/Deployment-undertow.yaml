@@ -24,7 +24,7 @@ spec:
           envFrom:
             - secretRef:
                 name: undertow
-          image: registry.k3s.internal:5500/undertow:ca01f526f44c470ab212287c500e403353705638
+          image: registry.k3s.internal:5500/undertow:20de04253545063a9938801b0060534e3890f851
           name: undertow
           ports:
             - containerPort: 3032
