@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: undertow
+  namespace: undertow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: undertow
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: undertow
+    spec:
+      containers:
+        - env:
+            - name: PORT
+              value: "3032"
+          image: registry.k3s.internal:5500/undertow:d5c42e01a9fec1fde8bf07ed116ff0d786fa1a75
+          name: undertow
+          ports:
+            - containerPort: 3032
+              name: http
+          volumeMounts: []
+      enableServiceLinks: false
+      hostUsers: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      volumes: []

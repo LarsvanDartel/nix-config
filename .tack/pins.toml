@@ -185,6 +185,11 @@ group = "own"
 type = "fetch"
 url = "knot:did:plc:6a3m23qfarmtw43jgrzvwbcy"
 
+[inputs.undertow]
+group = "own"
+type = "fetch"
+url = "knot:did:plc:purgmveb25strpy4u2dgdbi2"
+
 [inputs.wallpapers]
 group = "own"
 type = "fetch"

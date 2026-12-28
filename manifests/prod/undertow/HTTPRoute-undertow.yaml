@@ -1,0 +1,17 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: undertow
+  namespace: undertow
+spec:
+  hostnames:
+    - undertow.lvdar.nl
+  parentRefs:
+    - name: edge
+      namespace: envoy-gateway-system
+  rules:
+    - backendRefs:
+        - name: undertow
+          port: 80
+      timeouts:
+        request: 0s

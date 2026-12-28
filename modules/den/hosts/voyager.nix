@@ -123,6 +123,10 @@
                 url = "git@knot.lvdar.nl:did:plc:6a3m23qfarmtw43jgrzvwbcy";
                 checks = ["nix flake check" "nix build"];
               };
+              undertow = {
+                url = "git@knot.lvdar.nl:did:plc:purgmveb25strpy4u2dgdbi2";
+                checks = ["nix flake check" "nix build .#image"];
+              };
               tile-traccar = {
                 url = "git@knot.lvdar.nl:did:plc:becwtf6zuchk6brq4ffzelxc";
                 checks = ["nix build .#image"];
