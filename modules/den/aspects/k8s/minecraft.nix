@@ -86,6 +86,13 @@ in {
           };
         };
 
+        isolation.minecraft = {
+          mesh.tcp = [25565];
+          mesh.udp = [24454];
+          kubeApi = true;
+          internet = true;
+        };
+
         applications.minecraft = {lib, ...}: {
           # mc-router owns the replica count; Argo must not scale it back.
           ignoreDifferences.StatefulSet = {

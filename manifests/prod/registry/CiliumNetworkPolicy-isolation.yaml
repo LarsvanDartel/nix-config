@@ -1,0 +1,44 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: isolation
+  namespace: registry
+spec:
+  egress:
+    - toEndpoints:
+        - {}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: TCP
+            - port: "53"
+              protocol: UDP
+    - toCIDR:
+        - 46.225.18.220/32
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints:
+        - {}
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/name: envoy
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "5000"
+              protocol: TCP
+    - fromCIDR:
+        - 100.64.0.0/10
+        - 192.168.2.0/24
+      toPorts:
+        - ports:
+            - port: "5000"
+              protocol: TCP

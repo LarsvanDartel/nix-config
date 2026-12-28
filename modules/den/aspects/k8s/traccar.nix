@@ -188,6 +188,14 @@ in {
           tile.data.password.key = "tile/password";
         };
 
+        isolation.traccar = {
+          edge = [port];
+          mesh.tcp = [5023 5055];
+          postgres = true;
+          mail = true;
+          internet = true;
+        };
+
         applications.traccar = {lib, ...}: {
           templates.webApp.traccar = {
             image = config.cosmos.k8s.imageRefs.traccar;

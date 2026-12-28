@@ -1,0 +1,138 @@
+# isolation — renders cosmos.k8s.isolation into one default-deny CiliumNetworkPolicy per namespace, as application name -> YAML.
+{
+  lib,
+  isolation,
+}: let
+  inherit (lib) attrValues concatMap filter mapAttrs mapAttrsToList optional;
+
+  entries = attrValues isolation;
+  namespaces = map (e: e.namespace) entries;
+  unknown = lib.unique (filter (ns: !(builtins.elem ns namespaces)) (concatMap (e: builtins.attrNames e.to) entries));
+
+  # Container ports: Cilium translates a ClusterIP before it applies policy.
+  ports = protocol:
+    map (port: {
+      port = toString port;
+      inherit protocol;
+    });
+  toPorts = tcp: udp: [{ports = ports "TCP" tcp ++ ports "UDP" udp;}];
+
+  inNamespace = ns: extra: [{matchLabels = {"k8s:io.kubernetes.pod.namespace" = ns;} // extra;}];
+  # Not the entity `cluster`, which includes the host.
+  everyPod = [
+    {
+      matchExpressions = [
+        {
+          key = "k8s:io.kubernetes.pod.namespace";
+          operator = "Exists";
+        }
+      ];
+    }
+  ];
+
+  publicInternet = [
+    {
+      cidr = "0.0.0.0/0";
+      except = [
+        "10.0.0.0/8"
+        "100.64.0.0/10"
+        "127.0.0.0/8"
+        "169.254.0.0/16"
+        "172.16.0.0/12"
+        "192.168.0.0/16"
+      ];
+    }
+  ];
+  meshAndLan = ["100.64.0.0/10" "192.168.2.0/24"];
+
+  ingress = e: let
+    clients = filter (c: c.to ? ${e.namespace}) entries;
+  in
+    [{fromEndpoints = [{}];}]
+    ++ optional (e.edge != []) {
+      fromEndpoints = inNamespace "envoy-gateway-system" {"k8s:app.kubernetes.io/name" = "envoy";};
+      toPorts = toPorts e.edge [];
+    }
+    ++ optional (e.mesh.tcp != [] || e.mesh.udp != []) {
+      fromCIDR = meshAndLan;
+      toPorts = toPorts e.mesh.tcp e.mesh.udp;
+    }
+    ++ optional (e.scrape != []) {
+      fromEndpoints = inNamespace "monitoring" {};
+      toPorts = toPorts e.scrape [];
+    }
+    ++ lib.optionals e.postgres [
+      {
+        fromEndpoints = inNamespace "monitoring" {};
+        toPorts = toPorts [9187] [];
+      }
+      {
+        fromEndpoints = inNamespace "cnpg-system" {};
+        toPorts = toPorts [8000] [];
+      }
+    ]
+    ++ map (c: {
+      fromEndpoints = inNamespace c.namespace {};
+      toPorts = toPorts c.to.${e.namespace} [];
+    })
+    clients;
+
+  egress = e:
+    [
+      {toEndpoints = [{}];}
+      {
+        toEndpoints = inNamespace "kube-system" {"k8s:k8s-app" = "kube-dns";};
+        toPorts = toPorts [53] [53];
+      }
+    ]
+    ++ mapAttrsToList (ns: tcp: {
+      toEndpoints = inNamespace ns {};
+      toPorts = toPorts tcp [];
+    })
+    e.to
+    ++ optional e.internet {toCIDRSet = publicInternet;}
+    # gaia's public address: the fleet's own names and kanidm.
+    ++ optional e.gaia {
+      toCIDR = ["46.225.18.220/32"];
+      toPorts = toPorts [443] [];
+    }
+    # gaia's mesh address: its mail relay.
+    ++ optional e.mail {
+      toCIDR = ["100.68.38.155/32"];
+      toPorts = toPorts [2525] [];
+    }
+    ++ optional (e.kubeApi || e.postgres) {
+      toEntities = ["host" "kube-apiserver"];
+      toPorts = toPorts [6443] [];
+    }
+    ++ optional e.cluster {toEndpoints = everyPod;}
+    ++ optional (e.host != []) {
+      toEntities = ["host"];
+      toPorts = toPorts e.host [];
+    }
+    ++ mapAttrsToList (address: tcp: {
+      toCIDR = ["${address}/32"];
+      toPorts = toPorts tcp [];
+    })
+    e.lan;
+in {
+  inherit namespaces;
+
+  policies = lib.throwIf (unknown != []) "cosmos.k8s.isolation: `to` names namespaces without an entry: ${lib.concatStringsSep ", " unknown}" (
+    mapAttrs (_: e:
+      builtins.toJSON {
+        apiVersion = "cilium.io/v2";
+        kind = "CiliumNetworkPolicy";
+        metadata = {
+          name = "isolation";
+          inherit (e) namespace;
+        };
+        spec = {
+          endpointSelector = {};
+          ingress = ingress e;
+          egress = egress e;
+        };
+      })
+    isolation
+  );
+}

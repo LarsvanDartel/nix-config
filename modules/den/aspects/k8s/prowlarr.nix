@@ -35,6 +35,17 @@ in {
         };
       };
 
+      cosmos.k8s.isolation.prowlarr = {
+        edge = [port];
+        to = {
+          sonarr = [8989];
+          radarr = [7878];
+          lidarr = [8686];
+          flaresolverr = [8191];
+        };
+        internet = true;
+      };
+
       cosmos.k8s.applications.prowlarr = {
         templates.webApp.prowlarr = {
           image = "lscr.io/linuxserver/prowlarr:3.1.0.5799-ls173";

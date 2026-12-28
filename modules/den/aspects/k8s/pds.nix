@@ -59,6 +59,11 @@ in {
           PDS_PLC_ROTATION_KEY_K256_PRIVATE_KEY_HEX.key = "pds/plc-rotation-key";
         };
 
+        isolation.pds = {
+          edge = [port];
+          internet = true;
+        };
+
         applications.pds = {
           templates.webApp.pds = {
             image = "ghcr.io/bluesky-social/pds:0.4.600";

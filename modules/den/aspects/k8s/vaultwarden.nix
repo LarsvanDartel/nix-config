@@ -56,6 +56,12 @@ in {
           key = "vaultwarden/oauth-client-secret";
         };
 
+        isolation.vaultwarden = {
+          edge = [port];
+          mail = true;
+          internet = true;
+        };
+
         applications.vaultwarden = {
           templates.webApp.vaultwarden = {
             image = "vaultwarden/server:1.37.5";

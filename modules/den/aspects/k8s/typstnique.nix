@@ -39,6 +39,8 @@ in {
         ciImages.typstnique = pinRev "typstnique";
 
         # The image sets only its LEPTOS_* paths.
+        isolation.typstnique.edge = [port];
+
         applications.typstnique.resources.deployments.typstnique.spec.template.spec.containers.typstnique.workingDir = dataDir;
         applications.typstnique.templates.webApp.typstnique = {
           image = config.cosmos.k8s.imageRefs.typstnique;

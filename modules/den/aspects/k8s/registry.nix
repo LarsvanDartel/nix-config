@@ -194,6 +194,12 @@ in {
           };
         };
 
+        isolation.registry = {
+          edge = [port];
+          mesh.tcp = [port];
+          gaia = true;
+        };
+
         applications.registry = {lib, ...}: {
           # Before the apps (50): their images are pulled from here.
           annotations."argocd.argoproj.io/sync-wave" = "20";

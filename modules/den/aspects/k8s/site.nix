@@ -49,6 +49,11 @@ in {
       cosmos.k8s = {
         ciImages.site = pinRev "site";
 
+        isolation.site = {
+          edge = [port];
+          internet = true;
+        };
+
         applications.site.templates.webApp.site = {
           image = config.cosmos.k8s.imageRefs.site;
           inherit port env;

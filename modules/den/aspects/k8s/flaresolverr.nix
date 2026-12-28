@@ -3,6 +3,8 @@
   den.aspects.k8s.flaresolverr = {
     includes = [den.aspects.services.k3s];
 
+    nixos.cosmos.k8s.isolation.flaresolverr.internet = true;
+
     nixos.cosmos.k8s.applications.flaresolverr = {
       # Controller layer: the consumers (wave 50) need the Service at start.
       annotations."argocd.argoproj.io/sync-wave" = "40";

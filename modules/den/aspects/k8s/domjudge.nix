@@ -222,6 +222,11 @@ in {
           config.Env = ["SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt"];
         };
 
+        isolation.domjudge = {
+          edge = [4182];
+          internet = true;
+        };
+
         applications.domjudge.resources = lib.mkMerge (
           [
             db.resources

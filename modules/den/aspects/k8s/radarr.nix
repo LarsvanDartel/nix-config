@@ -29,6 +29,15 @@ in {
         };
       };
 
+      isolation.radarr = {
+        edge = [port];
+        to = {
+          downloads = [6336 9091];
+          prowlarr = [9696];
+        };
+        internet = true;
+      };
+
       applications.radarr = {
         templates.webApp.radarr = {
           image = "lscr.io/linuxserver/radarr:7.0.3.10918-ls331";

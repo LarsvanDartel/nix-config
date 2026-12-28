@@ -22,6 +22,15 @@ in {
     kanidm-provision = import ../services/_netbird-groups.nix "netbird-bazarr";
 
     nixos = {
+      cosmos.k8s.isolation.bazarr = {
+        edge = [port];
+        to = {
+          sonarr = [8989];
+          radarr = [7878];
+        };
+        internet = true;
+      };
+
       cosmos.k8s.applications.bazarr.templates.webApp.bazarr = {
         image = "lscr.io/linuxserver/bazarr:v1.6.3-ls377";
         inherit port;

@@ -203,6 +203,11 @@ in {
           '';
         };
 
+        isolation.downloads = {
+          edge = [6336 9091];
+          internet = true;
+        };
+
         applications.downloads = {
           templates.webApp.sabnzbd = {
             image = "lscr.io/linuxserver/sabnzbd:5.2.0-ls288";

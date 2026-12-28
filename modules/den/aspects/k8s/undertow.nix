@@ -32,6 +32,8 @@ in {
           file = "common";
         };
 
+        isolation.undertow.edge = [port];
+
         applications.undertow.templates.webApp.undertow = {
           image = config.cosmos.k8s.imageRefs.undertow;
           inherit port;

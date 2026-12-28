@@ -37,6 +37,8 @@ in {
         # Tagged with the pinned modpacks commit, so players sync exactly the revision the servers run.
         ciImages.minecraft-packs = pinRev "modpacks";
 
+        isolation.minecraft-packs.edge = [port];
+
         applications.minecraft-packs.templates.webApp.minecraft-packs = {
           image = config.cosmos.k8s.imageRefs.minecraft-packs;
           inherit port;

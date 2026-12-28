@@ -84,6 +84,12 @@ in {
           };
         };
 
+        isolation.paperless = {
+          edge = [port];
+          postgres = true;
+          internet = true;
+        };
+
         applications.paperless = {
           templates.webApp.paperless = {
             image = "ghcr.io/paperless-ngx/paperless-ngx:3.5.1";

@@ -17,6 +17,14 @@ in {
       })
     ];
 
+    nixos.cosmos.k8s.isolation.envoy-gateway = {
+      inherit namespace;
+      mesh.tcp = [8080];
+      kubeApi = true;
+      gaia = true;
+      cluster = true;
+    };
+
     nixos.cosmos.k8s.applications = {
       envoy-gateway = {lib, ...}: {
         inherit namespace;

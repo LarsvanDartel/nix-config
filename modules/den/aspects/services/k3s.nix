@@ -55,7 +55,7 @@ in {
     }: let
       inherit (lib.options) mkOption;
       inherit (lib.attrsets) mapAttrs;
-      inherit (lib.types) attrsOf bool deferredModule enum functionTo nullOr package str submodule;
+      inherit (lib.types) attrsOf bool deferredModule enum functionTo listOf nullOr package port str submodule;
 
       cfg = config.cosmos.k8s;
       commonSecrets = config.cosmos.security.sops.commonFile;
@@ -105,6 +105,49 @@ in {
           };
         };
       };
+
+      portsOption = description:
+        mkOption {
+          type = listOf port;
+          default = [];
+          inherit description;
+        };
+      flagOption = description:
+        mkOption {
+          type = bool;
+          default = false;
+          inherit description;
+        };
+      # Ports are container ports, not a Service's.
+      isolationType = submodule ({name, ...}: {
+        options = {
+          namespace = mkOption {
+            type = str;
+            default = name;
+          };
+          edge = portsOption "Ports Envoy may reach.";
+          mesh.tcp = portsOption "TCP ports behind a NodePort, open to the mesh and the home LAN.";
+          mesh.udp = portsOption "The same for UDP.";
+          scrape = portsOption "Metrics ports Alloy may reach.";
+          postgres = flagOption "The namespace has a CNPG cluster: Alloy and the operator may reach it, and it may reach the API server.";
+          to = mkOption {
+            type = attrsOf (listOf port);
+            default = {};
+            description = "Destination namespace → its ports. The destination's own policy opens them for this namespace.";
+          };
+          internet = flagOption "Any public address; never the mesh, the LAN or the host.";
+          gaia = flagOption "gaia's public HTTPS: the fleet's own names and kanidm. Implied by `internet`.";
+          mail = flagOption "The mail relay on gaia, over the mesh.";
+          kubeApi = flagOption "The Kubernetes API server.";
+          cluster = flagOption "Every pod on every port; for controllers.";
+          host = portsOption "Ports on endeavour itself.";
+          lan = mkOption {
+            type = attrsOf (listOf port);
+            default = {};
+            description = "Address on the home LAN → its ports.";
+          };
+        };
+      });
     in {
       options.cosmos.k8s = {
         applications = mkOption {
@@ -117,6 +160,12 @@ in {
           type = attrsOf (attrsOf secretType);
           default = {};
           description = "Kubernetes Secrets by namespace and name, rendered as SopsSecrets in the application of the same name.";
+        };
+
+        isolation = mkOption {
+          type = attrsOf isolationType;
+          default = {};
+          description = "Which traffic may cross a namespace's boundary, by application name; everything else is denied. Rendered as a CiliumNetworkPolicy in that application. A connection between apps is declared on the client, in `to`.";
         };
 
         sopsRef = mkOption {
@@ -325,6 +374,12 @@ in {
         };
 
         # The chart is k3s's, so Argo's own route is a nixidy application of its own.
+        cosmos.k8s.isolation.argocd = {
+          edge = [8080];
+          scrape = [8082];
+          kubeApi = true;
+          gaia = true;
+        };
         cosmos.k8s.applications.argocd = {
           createNamespace = false;
           annotations."argocd.argoproj.io/sync-wave" = "30";

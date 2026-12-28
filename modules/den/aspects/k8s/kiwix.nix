@@ -233,6 +233,11 @@ in {
           };
         };
 
+        isolation.kiwix = {
+          edge = [port];
+          internet = true;
+        };
+
         applications.kiwix = {
           templates.webApp = {
             kiwix-docs = {

@@ -691,6 +691,18 @@
           bazarr-configarr.data."configarr.yml".template = builtins.toJSON bazarrConfig;
         };
 
+        isolation.configarr = {
+          to = {
+            sonarr = [8989];
+            radarr = [7878];
+            lidarr = [8686];
+            prowlarr = [9696];
+            seerr = [4055];
+            bazarr = [6767];
+          };
+          internet = true;
+        };
+
         applications.configarr.resources.cronJobs = {
           configarr.spec = job {
             schedule = "15 * * * *";

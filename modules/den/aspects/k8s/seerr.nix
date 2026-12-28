@@ -42,6 +42,17 @@ in {
           };
         };
 
+        isolation.seerr = {
+          edge = [port];
+          to = {
+            sonarr = [8989];
+            radarr = [7878];
+            jellyfin = [8096];
+          };
+          mail = true;
+          internet = true;
+        };
+
         applications.seerr.templates.webApp.seerr = {
           image = config.cosmos.k8s.imageRefs.seerr;
           inherit port;

@@ -39,6 +39,11 @@ in {
         };
       };
 
+      cosmos.k8s.isolation.sops-secrets = {
+        namespace = "sops-secrets-operator";
+        kubeApi = true;
+      };
+
       cosmos.k8s.applications.sops-secrets = {lib, ...}: {
         namespace = "sops-secrets-operator";
         annotations."argocd.argoproj.io/sync-wave" = "20";

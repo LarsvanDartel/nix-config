@@ -269,6 +269,13 @@ in {
           };
         };
 
+        isolation.firefly = {
+          edge = [4180];
+          postgres = true;
+          gaia = true;
+          mail = true;
+        };
+
         applications.firefly = {lib, ...}: {
           templates.webApp.firefly = {
             inherit image port;

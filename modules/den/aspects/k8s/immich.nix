@@ -114,6 +114,12 @@ in {
         };
       };
 
+      cosmos.k8s.isolation.immich = {
+        edge = [2283];
+        postgres = true;
+        internet = true;
+      };
+
       cosmos.k8s.applications.immich = {lib, ...}: {
         helm.releases.immich = {
           chart = lib.helm.downloadHelmChart charts.immich;

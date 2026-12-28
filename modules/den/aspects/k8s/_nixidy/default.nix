@@ -74,34 +74,42 @@ in {
     secrets = endeavour.cosmos.k8s.secrets;
     apps = endeavour.cosmos.k8s.applications;
     unknown = builtins.attrNames (builtins.removeAttrs secrets (builtins.attrNames apps));
+    isolation = import ./isolation.nix {
+      inherit lib;
+      inherit (endeavour.cosmos.k8s) isolation;
+    };
+    unknownIsolation = builtins.attrNames (builtins.removeAttrs isolation.policies (builtins.attrNames apps));
   in
     lib.throwIf (unknown != []) "cosmos.k8s.secrets.${builtins.head unknown}: ${builtins.head unknown} must be an application name (its Secrets are rendered into that application)"
     (lib.throwIf (secrets != {} && !(apps ? "sops-secrets")) "cosmos.k8s.secrets are set but the sops-secrets application is not"
-      (lib.mapAttrs (name: m: {
-          imports = [
-            m
-            ({config, ...}: {
-              resources = lib.mkIf config.createNamespace {
-                namespaces.${config.namespace}.metadata.labels."pod-security.kubernetes.io/enforce" = lib.mkDefault "baseline";
-              };
-            })
-            {resources.sopsSecrets = sopsSecretsFor name secrets;}
-          ];
-          namespace = lib.mkDefault name;
-          createNamespace = lib.mkDefault true;
-          annotations."argocd.argoproj.io/sync-wave" = lib.mkDefault "50";
-          # Server-side: client-side apply's last-applied annotation overflows on the large CRDs.
-          syncPolicy = {
-            syncOptions.serverSideApply = lib.mkDefault true;
-            retry = lib.mkDefault {
-              limit = 5;
-              backoff = {
-                duration = "30s";
-                factor = 2;
-                maxDuration = "5m";
+      (lib.throwIf (unknownIsolation != []) "cosmos.k8s.isolation.${builtins.head unknownIsolation}: not an application name (its policy is rendered into that application)"
+        (lib.mapAttrs (name: m: {
+            imports = [
+              m
+              ({config, ...}: {
+                # A new app without an entry would be reachable by every pod.
+                resources = lib.mkIf (lib.throwIf (config.createNamespace && !(builtins.elem config.namespace isolation.namespaces)) "application ${name}: namespace ${config.namespace} has no cosmos.k8s.isolation entry" config.createNamespace) {
+                  namespaces.${config.namespace}.metadata.labels."pod-security.kubernetes.io/enforce" = lib.mkDefault "baseline";
+                };
+              })
+              {resources.sopsSecrets = sopsSecretsFor name secrets;}
+              {yamls = lib.optional (isolation.policies ? ${name}) isolation.policies.${name};}
+            ];
+            namespace = lib.mkDefault name;
+            createNamespace = lib.mkDefault true;
+            annotations."argocd.argoproj.io/sync-wave" = lib.mkDefault "50";
+            # Server-side: client-side apply's last-applied annotation overflows on the large CRDs.
+            syncPolicy = {
+              syncOptions.serverSideApply = lib.mkDefault true;
+              retry = lib.mkDefault {
+                limit = 5;
+                backoff = {
+                  duration = "30s";
+                  factor = 2;
+                  maxDuration = "5m";
+                };
               };
             };
-          };
-        })
-        apps));
+          })
+          apps)));
 }

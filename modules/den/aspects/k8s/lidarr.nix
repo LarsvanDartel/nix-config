@@ -29,6 +29,15 @@ in {
         };
       };
 
+      isolation.lidarr = {
+        edge = [port];
+        to = {
+          downloads = [6336 9091];
+          prowlarr = [9696];
+        };
+        internet = true;
+      };
+
       applications.lidarr.templates.webApp.lidarr = {
         image = "lscr.io/linuxserver/lidarr:3.1.6.5079-ls53";
         inherit port;

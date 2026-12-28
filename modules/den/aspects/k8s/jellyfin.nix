@@ -132,6 +132,12 @@ in {
         })
       ];
 
+      cosmos.k8s.isolation.jellyfin = {
+        edge = [port];
+        mesh.tcp = [port];
+        internet = true;
+      };
+
       cosmos.k8s.applications.jellyfin = {lib, ...}: {
         helm.releases.jellyfin = {
           chart = lib.helm.downloadHelmChart charts.jellyfin;

@@ -69,6 +69,13 @@ in {
       # The mobile app cannot pass the NetBird gate, so it connects over the mesh.
       cosmos.services.netbird.client.exposedPorts = [port];
 
+      cosmos.k8s.isolation.music-assistant = {
+        edge = [port];
+        mesh.tcp = [port];
+        to.home-assistant = [8123];
+        internet = true;
+      };
+
       cosmos.k8s.applications.music-assistant = {
         yamls = [lan.yaml];
 

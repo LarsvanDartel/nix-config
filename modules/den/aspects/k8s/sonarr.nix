@@ -29,6 +29,15 @@ in {
         };
       };
 
+      isolation.sonarr = {
+        edge = [port];
+        to = {
+          downloads = [6336 9091];
+          prowlarr = [9696];
+        };
+        internet = true;
+      };
+
       applications.sonarr = {
         templates.webApp.sonarr = {
           # The v5 line, as the host ran: its database is past what v4 accepts.

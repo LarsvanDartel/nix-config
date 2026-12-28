@@ -53,6 +53,11 @@ in {
           };
         };
 
+        isolation.zigbee2mqtt = {
+          edge = [8080];
+          lan."192.168.2.112" = [6638];
+        };
+
         applications.zigbee2mqtt = {lib, ...}: {
           templates.webApp.zigbee2mqtt = {
             image = "ghcr.io/koenkk/zigbee2mqtt:2.14.4";

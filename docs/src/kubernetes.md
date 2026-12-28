@@ -21,11 +21,11 @@ flowchart LR
 
 |where|what|
 |---|---|
-|`services/k3s.nix`|k3s itself, the `cosmos.k8s.*` options, Argo CD (a k3s auto-deploy chart) with its kanidm login and route, the kanidm login to the API server (client `kubernetes`), the root Application `apps`, the `cosmos.k8s.secrets` option (SopsSecret rendering), and the image registry's mirror and seed unit (`cosmos.k8s.images`)|
+|`services/k3s.nix`|k3s itself, the `cosmos.k8s.*` options, Argo CD (a k3s auto-deploy chart) with its kanidm login and route, the kanidm login to the API server (client `kubernetes`), the root Application `apps`, the `cosmos.k8s.secrets` (SopsSecret rendering) and `cosmos.k8s.isolation` ([Network isolation](#network-isolation)) options, and the image registry's mirror and seed unit (`cosmos.k8s.images`)|
 |`k8s/cilium.nix`|the pod network: Cilium (a k3s auto-deploy chart), the Multus CNI config that calls it, Hubble|
 |`k8s/registry.nix`|zot, the OCI registry for config-built images and the apps' CI pushes ([Images](#images-built-from-the-flake)), public at `registry.lvdar.nl`; nothing is anonymous. Its web UI and search sign in with the htpasswd accounts or through kanidm (client `registry`, group `registry-users`; `lvdar` reads via the `reader` policy); the session cookie keys are the `session-keys.json` secret key|
 |`k8s/*.nix`|one aspect per application set: the platform (`envoy-gateway`, `cnpg`, `gpu`, `monitoring`, `cluster-config`) and, later, each app. Each sets `cosmos.k8s.applications.<name>` to a nixidy application module|
-|`k8s/_nixidy/`|the nixidy environment: target (`target.nix`), chart pins (`charts.nix`), typed CRDs, the `webApp` template (`web-app.nix`), a pod's own LAN address (`lan-interface.nix`), node facts (`node.nix`)|
+|`k8s/_nixidy/`|the nixidy environment: target (`target.nix`), chart pins (`charts.nix`), typed CRDs, the `webApp` template (`web-app.nix`), a pod's own LAN address (`lan-interface.nix`), the network policies (`isolation.nix`), node facts (`node.nix`)|
 |`k8s/_edge.nix`|the gateway port and the `netbird-service`/`kanidm-provision` shapes of k8s apps|
 |`modules/meta/nixidy.nix`|`nixidyEnvs.x86_64-linux.prod`, the `nixidy` CLI in the dev shell, `checks.k8s-manifests`|
 |`manifests/prod/`|the rendered manifests Argo applies; generated, never edited|
@@ -56,6 +56,29 @@ flowchart LR
 - **CrowdSec**: `k8s/_crowdsec.nix` feeds a container's logs from Loki to endeavour's crowdsec agent, and gaia's bouncers enforce the bans: 4 hours, plus 4 for every earlier ban in the last week, up to a week. Envoy's access log covers scans of every app behind the gateway; Home Assistant's and Jellyfin's own logs cover their password logins. An app that takes passwords itself and logs the client address imports the module with its [hub](https://app.crowdsec.net/hub) collection. `CrowdsecNotReadingEnvoy` fires when Envoy's lines stop arriving.
 - **Smart home**: `k8s/home-assistant.nix` runs Home Assistant (`hass.lvdar.nl`, and `http://192.168.2.104:8123` at home) and the Matter server in one pod with a [LAN interface](#lan-interfaces), because mDNS and Thread's IPv6 do not cross the pod network. The Matter server's API has no login, so it listens on the pod's `127.0.0.1:5580` only. Home Assistant's HTTP settings (trusted proxies, the ban after 10 failed logins) are written into its storage on every start, so a change to them in the UI lasts until the next restart; YAML for them is deprecated and dropped after five minutes. Its three custom integrations come from an image built from the flake, mounted read-only at `/config/custom_components` instead of installed with HACS: `auth_oidc` (from nixpkgs), the kanidm login, `adaptive_lighting` (from nixpkgs), brightness and colour that follow the time of day, set up in the UI, and `ikea_bilresa` (the pin `ha-ikea-bilresa`, a fixed release because it runs with all of Home Assistant's rights), live dimming with the IKEA scroll wheel, set up in the UI. Group `home-assistant-users` may log in and `home-assistant-admins` makes an administrator, but the role is read only when a first login creates the user, and removing someone from the group does not end their sessions: delete the user in Home Assistant too. A first kanidm login takes over the local account with the same username, skipping its second factor. The local password login stays, and is the only one that works on the LAN address. Everyone but an administrator sees and controls only the devices in the `sharedAreas` of `k8s/home-assistant.nix`; Home Assistant has no setting for this, so a replacement for its `system_policies.py` is mounted over the original. Devices in other areas or in none are hidden, but their names and, through a hand-written template request, their states can still be read. To add a person, as `idm_admin`: `kanidm person create <name> "<Display Name>"`, `kanidm group add-members home-assistant-users <name>` and `kanidm person credential create-reset-token <name>`, which prints the link where they set their password. `k8s/zigbee2mqtt.nix` runs Zigbee2MQTT and its Mosquitto broker (`mosquitto.zigbee2mqtt.svc:1883`, user `mqtt`). Both use the MR5U ([the home LAN](networking.md#the-home-lan)): radio 1 is the Zigbee coordinator on channel 25 (`:6638`), radio 2 the Thread border router on channel 15 (REST API on `:8080`). Never change either channel after pairing. In Home Assistant, skip the MR5U's `zigbee_firmware_2` update: it takes radio 2 out of border router mode and Thread goes down until **Mode > Radio 2 > Thread+OTBR running on device** is set again. To pair a Thread device without a phone, use voyager's Bluetooth: run `kubectl -n home-assistant port-forward deploy/home-assistant 5580` and `nix run nixpkgs#python3Packages.matter-ble-proxy -- --server ws://localhost:5580/ble`, then **Commission node > Commission new Thread device** at `http://localhost:5580`, with the device within two metres.
 - **Music**: `k8s/music-assistant.nix` runs Music Assistant (`music.lvdar.nl`, behind the NetBird gate and its own login) with a [LAN interface](#lan-interfaces), because Cast devices are found through mDNS. It plays Spotify and `/tank/media/library/music` (read-only, at `/media/music`) on the Cast devices in the house, which fetch the audio from port 8099 on its LAN address. An init container writes that port, the address and the UI's URL into its settings on every start: left to itself it may publish its pod address. Signing in from Home Assistant or to Spotify sends the browser to `http://192.168.2.105:8095`, which the whole home LAN can reach. The mobile app cannot pass the NetBird gate, so NodePort 8095 opens it on the mesh: with NetBird connected, point the app at `endeavour.nb.lvdar.nl`, port 8095, TLS off. Pairing Spotify's player uses a random TCP port on the same LAN address.
+
+### Network isolation
+
+Every namespace has one CiliumNetworkPolicy, `isolation`, that denies whatever is not listed, both ways. Pods of one namespace talk freely; everything across its boundary is declared in the app's aspect under `cosmos.k8s.isolation.<application>` (option descriptions in `services/k3s.nix`):
+
+```nix
+cosmos.k8s.isolation.seerr = {
+  edge = [port];              # Envoy may reach it
+  to.sonarr = [8989];         # seerr may reach sonarr, which opens that port for seerr
+  mail = true;                # gaia's mail relay
+  internet = true;            # public addresses only
+};
+```
+
+- **Ports are container ports**, not a Service's: Cilium translates a ClusterIP before it applies policy.
+- **A connection between apps is declared once, on the client.** The server's side is derived from it.
+- **New apps fail closed**: evaluation throws when an application's namespace has no entry, or when `to` names a namespace without one.
+- **`kube-system` has no policy** (Cilium, CoreDNS, the storage provisioner), endeavour itself always reaches its pods (kubelet, host timers), and `lan0` is [not policed](#lan-interfaces).
+- **Audit mode**: while `policyAuditMode` in `k8s/cilium.nix` is `true`, a violation passes and is logged with the verdict `AUDIT`. This lists them:
+
+  ```bash
+  ssh -p 2222 root@endeavour.nb.lvdar.nl 'cat /run/cilium/hubble/events*.log' | jq -r '.flow | select(.verdict=="AUDIT") | [.traffic_direction, (.source.namespace // .IP.source), (.destination.namespace // .IP.destination), (.l4.TCP.destination_port // .l4.UDP.destination_port // "-")] | @tsv' | sort | uniq -c | sort -rn
+  ```
 
 ### LAN interfaces
 
@@ -118,7 +141,7 @@ An app built from the flake ([Images](#images-built-from-the-flake)) skips the t
 
 1. Quirks: `netbird-service = _edge.testService "X";` per HTTP domain, and for apps with a kanidm client `kanidm-provision = _edge.testOrigin { client = "X"; urls = <the client's originUrl with domains → testDomain>; };`.
 2. `cosmos.k8s.applications.X`: the upstream chart, or `templates.webApp.X`. Hostnames, external URLs and redirects are the real domains in `live` and `_edge.testDomain` in `test`. Volumes are the prod path in `live` and `/tank/k8s-test/X/<volume>` in `test`; media is the prod path in both, read-only in test. Secrets come from `envFrom`/`secretKeyRef` on Secret `X`.
-3. `cosmos.k8s.secrets.X.X.data` maps the sops keys.
+3. `cosmos.k8s.secrets.X.X.data` maps the sops keys, and `cosmos.k8s.isolation.X` lists the traffic that may cross the namespace's boundary ([Network isolation](#network-isolation)).
 4. Ownership: `stat -c '%u %g' <prod path>` on endeavour is the uid/gid to run as (`runAs`, or `PUID`/`PGID` on linuxserver images); pin it and keep the host's `users.users.X` declaring that uid, so NixOS never hands it to another user; add `supplementalGroups = [987]` (`media`) for `/tank/media`. An image that cannot run as an arbitrary uid keeps the app on NixOS.
 5. Include `k8s.X` in endeavour.
 6. After the pods start: `journalctl -b -g 'apparmor="DENIED"'` on endeavour. A pod binary that matches a host AppArmor profile runs under it ([AppArmor](apparmor.md#traps)); add a denied profile to endeavour's `disabledProfiles`.

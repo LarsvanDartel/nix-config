@@ -92,6 +92,8 @@ in {
           };
         };
 
+        isolation.regexr.edge = [port];
+
         applications.regexr.templates.webApp.regexr = {
           image = config.cosmos.k8s.imageRefs.regexr;
           inherit port;

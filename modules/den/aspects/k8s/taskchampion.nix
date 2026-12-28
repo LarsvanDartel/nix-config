@@ -31,6 +31,11 @@ in {
         file = "common";
       };
 
+      isolation.taskchampion = {
+        edge = [8080];
+        mesh.tcp = [8080];
+      };
+
       applications.taskchampion = {lib, ...}: {
         helm.releases.taskchampion-sync-server = {
           chart = lib.helm.downloadHelmChart charts.taskchampion;

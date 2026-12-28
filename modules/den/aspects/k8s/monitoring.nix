@@ -12,6 +12,14 @@ in {
       lokiUrl = "http://${nodeAddress}:${toString config.cosmos.services.alloy.lokiPort}/loki/api/v1/push";
       prometheusUrl = "http://${nodeAddress}:${toString config.cosmos.services.prometheus.port}/api/v1/write";
     in {
+      cosmos.k8s.isolation.alloy = {
+        inherit namespace;
+        kubeApi = true;
+        cluster = true;
+        # Prometheus, Loki and Hubble's metrics.
+        host = [config.cosmos.services.prometheus.port config.cosmos.services.alloy.lokiPort 9965];
+      };
+
       cosmos.k8s.applications = {
         # Before every chart with a ServiceMonitor or PodMonitor.
         prometheus-operator-crds = {lib, ...}: {

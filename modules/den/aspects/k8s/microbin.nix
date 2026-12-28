@@ -75,6 +75,8 @@ in {
           };
         };
 
+        isolation.microbin.edge = [port];
+
         applications.microbin = {lib, ...}: {
           templates.webApp.microbin = {
             image = "danielszabo99/microbin:2.1.4";

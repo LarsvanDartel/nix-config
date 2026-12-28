@@ -222,6 +222,12 @@ in {
       };
 
       # No Secret: opencloud.yaml on the config volume carries every key.
+      cosmos.k8s.isolation.opencloud = {
+        edge = [9200 9300 9980];
+        gaia = true;
+        mail = true;
+      };
+
       cosmos.k8s.applications.opencloud = {
         templates.webApp.opencloud = {
           # Rolling, as deployed: opencloud-production trails it, and OpenCloud cannot downgrade an install.

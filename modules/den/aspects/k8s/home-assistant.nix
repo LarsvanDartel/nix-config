@@ -174,6 +174,16 @@ in {
       # The Matter fabric's keys are in matterDir: without them every device has to be paired again.
       cosmos.services.restic.paths = [stateDir matterDir];
 
+      cosmos.k8s.isolation.home-assistant = {
+        edge = [port];
+        to = {
+          zigbee2mqtt = [1883];
+          traccar = [8082];
+          music-assistant = [8095];
+        };
+        internet = true;
+      };
+
       cosmos.k8s.applications.home-assistant = {lib, ...}: {
         yamls = [lan.yaml];
 

@@ -40,6 +40,12 @@ in {
           };
         };
 
+        isolation.suwayomi = {
+          edge = [port];
+          to.flaresolverr = [8191];
+          internet = true;
+        };
+
         applications.suwayomi = {
           templates.webApp.suwayomi = {
             image = "ghcr.io/suwayomi/suwayomi-server:v2.4.2373-stable";

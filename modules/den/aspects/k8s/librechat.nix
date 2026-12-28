@@ -108,6 +108,11 @@ in {
           OPENROUTER_KEY.key = "openrouter/api-key";
         };
 
+        isolation.librechat = {
+          edge = [port];
+          internet = true;
+        };
+
         applications.librechat = {
           templates.webApp.librechat = {
             image = "ghcr.io/librechat-ai/librechat:v0.8.9";

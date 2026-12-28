@@ -146,6 +146,11 @@ in {
         # add each new committee bucket to the key's access map.
         secrets.tino.watcher.data.TINO_API_KEY.key = "gewis-minutes-watcher/tino-api-key";
 
+        isolation.tino = {
+          edge = [port];
+          internet = true;
+        };
+
         applications.tino = {lib, ...}: {
           templates.webApp.tino = {
             image = config.cosmos.k8s.imageRefs.tino;

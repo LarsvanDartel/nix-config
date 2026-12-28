@@ -38,6 +38,15 @@ in {
           SONARR_API_KEY.key = "sonarr/api-key";
         };
 
+        isolation.lingarr = {
+          edge = [port];
+          to = {
+            sonarr = [8989];
+            radarr = [7878];
+          };
+          internet = true;
+        };
+
         applications.lingarr.templates.webApp.lingarr = {
           image = "ghcr.io/lingarr-translate/lingarr:1.5.0";
           inherit port;
