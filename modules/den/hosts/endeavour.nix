@@ -183,7 +183,10 @@ in {
 
         tangled = {
           stateDir = "/tank/knot";
-          spindle.stateDir = "/tank/spindle";
+          spindle = {
+            stateDir = "/tank/spindle";
+            overlayDir = "/fast/spindle";
+          };
         };
 
         # Hardcodes the knot's on-disk layout and a DID: the first thing to

@@ -202,6 +202,19 @@
             };
           };
 
+          # The CI guests' disks (services/tangled.nix), thrown away per run. direct=disabled: qemu opens them with
+          # O_DIRECT, and zfs fails such a write when the guest changes the page meanwhile.
+          spindle = {
+            type = "zfs_fs";
+            options = {
+              mountpoint = "/fast/spindle";
+              recordsize = "16K";
+              direct = "disabled";
+              sync = "disabled";
+              atime = "off";
+            };
+          };
+
           # nix's build-dir (hosts/endeavour.nix). ACLs stay off: nix's sandbox refuses setfacl on any filesystem.
           nix-build = {
             type = "zfs_fs";

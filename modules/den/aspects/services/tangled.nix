@@ -272,9 +272,15 @@ in {
           type = str;
           example = "/srv/spindle";
           description = ''
-            Repository checkouts only; VM images and overlays stay on the SSD.
+            Repository checkouts only; the guests' disks go to overlayDir.
             Not in persist.directories: see docs/src/notes/services-tangled.md#state-directories.
           '';
+        };
+
+        overlayDir = mkOption {
+          type = str;
+          example = "/fast/spindle";
+          description = "Mount point for the guests' disks: heavy random writes, thrown away per run.";
         };
 
         workflowTimeout = mkOption {
@@ -290,6 +296,11 @@ in {
 
           # An empty imageDir fails every workflow silently; interpolating the derivation keeps the image a GC root.
           "L+ ${config.services.tangled.spindle.pipelines.microvm.imageDir}/nixos - - - - ${guestImage}"
+        ];
+
+        # Unmounted, the guests' disks would fill the root filesystem.
+        systemd.services.spindle.serviceConfig.ExecStartPre = [
+          "${pkgs.util-linux}/bin/mountpoint ${sCfg.overlayDir}"
         ];
 
         sops.secrets = {
@@ -328,7 +339,7 @@ in {
           };
 
           pipelines.microvm = {
-            # imageDir and overlayDir stay at their SSD defaults: VM boots and overlays are random I/O.
+            inherit (sCfg) overlayDir;
             # Totals are maxJobCount guests' worth, so a further workflow queues instead of overcommitting.
             limits.total = let
               jobs = config.services.tangled.spindle.server.maxJobCount;
