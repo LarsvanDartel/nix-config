@@ -8,6 +8,9 @@
         description = "Bluetooth address of the speaker. Pair and trust it once by hand, with bluetoothctl.";
       };
 
+      # Else a player whose speaker is the default output for a moment follows the default from then on.
+      config.services.pipewire.wireplumber.extraConfig."60-sendspin"."wireplumber.settings"."linking.follow-default-target" = false;
+
       config.networking.firewall = {
         allowedUDPPorts = [5353];
         # Music Assistant's pod connects to the player, which lets any server play without pairing.
