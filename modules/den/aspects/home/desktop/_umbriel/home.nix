@@ -213,6 +213,8 @@
         "Alt+Shift+Return" = "spawn calculator";
         "Mod+Tab" = noctalia "panel-toggle launcher";
         "Mod+B" = noctalia "panel-toggle launcher '/rbw '";
+        "Mod+X" = noctalia "panel-toggle launcher '/r '";
+        "Mod+Shift+X" = noctalia ''panel-toggle launcher "/r $(wl-paste -n -t text | head -n1)"'';
         "Mod+Escape" = noctalia "panel-toggle session";
         "Mod+Shift+Escape" = noctalia "session lock";
         "Mod+V" = noctalia "panel-toggle clipboard";

@@ -73,6 +73,7 @@ in {
         "alexander/screen-toolkit"
         "lvdar/netbird"
         "vinnyduke/rbw-launcher"
+        "zyrex/run-path" # `/r <command>` runs it detached, output discarded
       ];
     };
     plugin_settings."lvdar/netbird" = {

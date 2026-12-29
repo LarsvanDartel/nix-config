@@ -186,6 +186,9 @@
           "Mod+V".spawn-sh = noctalia "panel-toggle clipboard";
           # The trailing space leaves the cursor after rbw-launcher's prefix.
           "Mod+B".spawn-sh = noctalia "panel-toggle launcher '/rbw '";
+          "Mod+X".spawn-sh = noctalia "panel-toggle launcher '/r '";
+          # First line only: the launcher would run a multi-line paste without showing all of it.
+          "Mod+Shift+X".spawn-sh = noctalia ''panel-toggle launcher "/r $(wl-paste -n -t text | head -n1)"'';
           "Mod+S".screenshot = _: {};
           "Mod+Shift+S".screenshot-window = _: {};
 
