@@ -1,4 +1,4 @@
-# home.dashboard — a web page as Umbriel's screensaver: fullscreen on the last workspace, shown when idle, screen off at night and in sleep mode.
+# home.dashboard — a web page as Umbriel's screensaver: fullscreen on the last workspace, shown at login and when idle, screen off in sleep mode.
 {...}: {
   den.aspects.home.dashboard.homeManager = {
     config,
@@ -12,20 +12,21 @@
 
     screensaver = pkgs.writeShellApplication {
       name = "screensaver";
-      runtimeInputs = [osConfig.programs.umbriel.package pkgs.coreutils];
+      runtimeInputs = [osConfig.programs.umbriel.package osConfig.systemd.package pkgs.coreutils];
       text = ''
         idle=$XDG_RUNTIME_DIR/screensaver-idle
         sleep=$XDG_RUNTIME_DIR/screensaver-sleep
 
         power() {
-          local now
-          now=$(date +%H:%M)
-          if [[ -e $sleep || $now < "${cfg.night.end}" || ! $now < "${cfg.night.start}" ]]; then
+          if [[ -e $sleep ]]; then
             umbriel msg dpms-off
           else
             umbriel msg dpms-on
           fi
         }
+
+        # Through swayidle, so that input brings the desktop back.
+        idle-now() { systemctl --user kill --kill-whom=main --signal=USR1 swayidle.service; }
 
         case $1 in
           idle)
@@ -39,15 +40,26 @@
             umbriel msg dpms-on
             umbriel msg workspace-focus-last
             ;;
-          # At the edges of the night, for a screen that is already idle.
-          tick) [[ ! -e $idle ]] || power ;;
           sleep-on)
+            # Home Assistant repeats the state when the player reconnects.
+            [[ ! -e $sleep ]] || exit 0
             touch "$sleep"
-            [[ ! -e $idle ]] || power
+            if [[ -e $idle ]]; then power; else idle-now; fi
             ;;
           sleep-off)
             rm -f "$sleep"
             [[ ! -e $idle ]] || power
+            ;;
+          # At login, once the page has its window.
+          start)
+            for _ in {1..60}; do
+              if [[ $(umbriel windows) == *chrome-* ]]; then
+                idle-now
+                exit 0
+              fi
+              sleep 1
+            done
+            exit 1
             ;;
         esac
       '';
@@ -86,18 +98,6 @@
         type = lib.types.nullOr lib.types.port;
         default = null;
         description = "TCP port on which Home Assistant reports sleep mode; the host opens it to that machine only.";
-      };
-      night = {
-        start = lib.mkOption {
-          type = lib.types.str;
-          default = "23:30";
-          description = "From this time (HH:MM, before midnight) an idle screen is switched off.";
-        };
-        end = lib.mkOption {
-          type = lib.types.str;
-          default = "07:00";
-          description = "From this time (HH:MM) an idle screen shows the page again.";
-        };
       };
     };
 
@@ -150,12 +150,19 @@
             Install.WantedBy = ["graphical-session.target"];
           };
 
-          screensaver-tick = {
-            Unit.Description = "Switch an idle screen off for the night, or on again";
+          screensaver-start = {
+            Unit = {
+              Description = "Show the dashboard at login";
+              PartOf = ["graphical-session.target"];
+              After = ["graphical-session.target" "swayidle.service" "dashboard.service"];
+            };
             Service = {
               Type = "oneshot";
-              ExecStart = "${lib.getExe screensaver} tick";
+              # Else every switch would start it again.
+              RemainAfterExit = true;
+              ExecStart = "${lib.getExe screensaver} start";
             };
+            Install.WantedBy = ["graphical-session.target"];
           };
 
           "screensaver-sleep@" = lib.mkIf (cfg.sleepPort != null) {
@@ -178,12 +185,6 @@
             MaxConnections = 4;
           };
           Install.WantedBy = ["sockets.target"];
-        };
-
-        timers.screensaver-tick = {
-          Unit.Description = "Edges of the night for an idle screen";
-          Timer.OnCalendar = [cfg.night.start cfg.night.end];
-          Install.WantedBy = ["timers.target"];
         };
       };
     };
