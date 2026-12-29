@@ -296,15 +296,8 @@ in {
 
       cosmos.system.impermanence.device = "/dev/disk/by-label/nixos";
 
-      # The host's postgres (attic) is enabled by several aspects; none owns its state dir.
-      cosmos.system.impermanence.persist.directories = [
-        {
-          directory = "/var/lib/postgresql";
-          user = "postgres";
-          group = "postgres";
-          mode = "0750";
-        }
-      ];
+      # Only attic's database may live here: the dataset has sync off (_hw/endeavour/disko.nix).
+      services.postgresql.dataDir = "/fast/postgresql/${config.services.postgresql.package.psqlSchema}";
 
       cosmos.services = {
         # The fleet resolver: gives every peer oisd ad-blocking.

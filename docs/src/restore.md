@@ -112,7 +112,8 @@ home-assistant,matter-server,music-assistant,zigbee2mqtt,jellyfin}`,
   NARs (`/fast/atticd`), downloads in progress (`/tank/media/usenet`), spindle
   checkouts, suwayomi downloads, Home Assistant's history database. All but the history re-derive. Both of the first two live on the
   NVMe pool `fast`, which has no redundancy: if it dies, recreate it as in [Hosts](hosts.md#endeavour).
-- **attic's index is in that Postgres dump** but its NARs are not: after the
+- **attic's index is in that Postgres dump** (its data directory is on `fast` too: create the empty
+  one as in [Installing](install.md) before postgres starts) but its NARs are not: after the
   replay, empty it while keeping the `cache` row, which holds the signing
   keypair: `psql -d atticd -c 'TRUNCATE object, nar, chunkref, chunk'`.
   Otherwise atticd serves narinfos for NARs that no longer exist.

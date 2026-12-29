@@ -136,7 +136,7 @@
         };
       };
 
-      # Single disk, no redundancy: only data that re-derives (downloads, attic's NARs, build directories),
+      # Single disk, no redundancy: only data that re-derives (downloads, attic's NARs and index, build directories),
       # except k3s-server, which services/k3s.nix backs up nightly.
       fast = {
         type = "zpool";
@@ -169,6 +169,17 @@
               mountpoint = "/fast/atticd";
               recordsize = "1M";
               sync = "disabled";
+            };
+          };
+
+          # attic's index. sync=disabled is only safe on atticd's own pool: a crash then takes both back to the same moment.
+          postgresql = {
+            type = "zfs_fs";
+            options = {
+              mountpoint = "/fast/postgresql";
+              recordsize = "16K";
+              sync = "disabled";
+              atime = "off";
             };
           };
 
