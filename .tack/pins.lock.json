@@ -400,9 +400,9 @@
     "type": "git",
     "url": "https://tangled.org/lvdar.nl/site",
     "ref": "HEAD",
-    "rev": "6704f6cfb9cbf3a2841e9a0e66dd036ca7baa093",
-    "narHash": "sha256-B6llSOjNZGi8+z9rbq90bCWYNJsNSjTBlIgqmXr6qxg=",
-    "lastModified": 1797750870
+    "rev": "023ac5b794a9bb68f3e2aff49dfdb38fce6d0ea6",
+    "narHash": "sha256-DBQB8qpsgWQCiyK7eG/gnfVjEKLvXA5TcnLZ8iH8Weo=",
+    "lastModified": 1798552222
   },
   "sops-nix": {
     "type": "github",
