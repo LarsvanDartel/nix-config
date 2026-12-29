@@ -272,7 +272,8 @@
             api-endpoint = "http://${config.networking.hostName}.${dnsDomain}:${toString cfg.port}/";
 
             # Not sqlite: its single writer times out the pool under concurrent uploads and watch-store then drops paths.
-            database.url = "postgresql://${user}@localhost/${user}?host=/run/postgresql";
+            # synchronous_commit=off: builds saturate the system SSD, and waiting for each commit there exhausts the pool.
+            database.url = "postgresql://${user}@localhost/${user}?host=/run/postgresql&options[synchronous_commit]=off";
 
             storage = {
               type = "local";
