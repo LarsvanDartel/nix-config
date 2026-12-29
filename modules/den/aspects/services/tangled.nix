@@ -294,6 +294,9 @@ in {
         systemd.tmpfiles.rules = [
           "d ${sCfg.stateDir} 0750 root root - -"
 
+          # A crash leaves the guests' disks behind. Keep the `!` (boot only): a switch would delete those in use.
+          "D! ${sCfg.overlayDir} 0755 root root - -"
+
           # An empty imageDir fails every workflow silently; interpolating the derivation keeps the image a GC root.
           "L+ ${config.services.tangled.spindle.pipelines.microvm.imageDir}/nixos - - - - ${guestImage}"
         ];
