@@ -45,6 +45,7 @@
         home.minecraft
         home.farmer-was-replaced
         home.geforce-now
+        home.undertow
         home.tino
         home.kanidm
         home.kubectl
