@@ -84,7 +84,8 @@
               peak: "{{ 0 if trigger.id == 'start' else [this.attributes.get('peak', 0) | float(0), states('sensor.bedroom_air_co2') | float] | max }}"
     frontend:
       extra_module_url:
-        - /local/kiosk.js
+        # /local is cached for a month; the hash makes a changed script a new URL.
+        - /local/kiosk.js?v=${builtins.hashString "sha256" kiosk}
     lovelace:
       dashboards:
         telstar-screen:
