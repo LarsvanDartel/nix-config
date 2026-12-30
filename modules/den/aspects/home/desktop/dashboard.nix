@@ -12,7 +12,7 @@
 
     screensaver = pkgs.writeShellApplication {
       name = "screensaver";
-      runtimeInputs = [osConfig.programs.umbriel.package osConfig.systemd.package pkgs.coreutils];
+      runtimeInputs = [osConfig.programs.umbriel.package osConfig.systemd.package pkgs.coreutils pkgs.jq];
       text = ''
         idle=$XDG_RUNTIME_DIR/screensaver-idle
         sleep=$XDG_RUNTIME_DIR/screensaver-sleep
@@ -32,6 +32,9 @@
           idle)
             touch "$idle"
             umbriel msg workspace-switch --index ${toString workspace}
+            # The window opens unfocused, and the bar stays above a fullscreen window until it has focus.
+            window=$(umbriel windows --json | jq -r 'map(select(.app_id | startswith("chrome-"))) | .[0].id // empty')
+            [[ -z $window ]] || umbriel msg window-focus "$window"
             umbriel msg cursor-hide
             power
             ;;
