@@ -31,6 +31,57 @@
       telstar_sleep:
         url: "http://192.168.2.103:8929/{{ state }}"
         method: post
+    template:
+      - sensor:
+          - name: Bedroom absolute humidity
+            unique_id: bedroom_absolute_humidity
+            unit_of_measurement: g/m³
+            device_class: absolute_humidity
+            state_class: measurement
+            availability: "{{ has_value('sensor.bedroom_sensor_temperature') and has_value('sensor.bedroom_sensor_humidity') }}"
+            state: >
+              {% set t = states('sensor.bedroom_sensor_temperature') | float %}
+              {% set rh = states('sensor.bedroom_sensor_humidity') | float %}
+              {{ (216.7 * (rh / 100 * 6.112 * e ** (17.62 * t / (243.12 + t))) / (273.15 + t)) | round(1) }}
+          - name: Outdoor absolute humidity
+            unique_id: outdoor_absolute_humidity
+            unit_of_measurement: g/m³
+            device_class: absolute_humidity
+            state_class: measurement
+            availability: "{{ is_number(state_attr('weather.home', 'temperature')) and is_number(state_attr('weather.home', 'humidity')) }}"
+            state: >
+              {% set t = state_attr('weather.home', 'temperature') | float %}
+              {% set rh = state_attr('weather.home', 'humidity') | float %}
+              {{ (216.7 * (rh / 100 * 6.112 * e ** (17.62 * t / (243.12 + t))) / (273.15 + t)) | round(1) }}
+      # Mean over sleep mode, one sample per five minutes; a new night starts from zero.
+      - triggers:
+          - trigger: state
+            entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+            from: "off"
+            to: "on"
+            id: start
+          - trigger: time_pattern
+            minutes: "/5"
+            id: sample
+        conditions:
+          - condition: template
+            value_template: >
+              {{ trigger.id == 'start'
+                 or (is_state('switch.bedroom_adaptive_lighting_bedroom_sleep_mode', 'on')
+                     and has_value('sensor.bedroom_air_co2')) }}
+        sensor:
+          - name: Bedroom night CO2
+            unique_id: bedroom_night_co2
+            unit_of_measurement: ppm
+            device_class: carbon_dioxide
+            state: >
+              {% if trigger.id == 'start' %}{{ none }}{% else %}
+              {{ ((this.attributes.get('total', 0) | float(0) + states('sensor.bedroom_air_co2') | float)
+                  / (this.attributes.get('samples', 0) | int(0) + 1)) | round(0) }}{% endif %}
+            attributes:
+              samples: "{{ 0 if trigger.id == 'start' else this.attributes.get('samples', 0) | int(0) + 1 }}"
+              total: "{{ 0 if trigger.id == 'start' else this.attributes.get('total', 0) | float(0) + states('sensor.bedroom_air_co2') | float }}"
+              peak: "{{ 0 if trigger.id == 'start' else [this.attributes.get('peak', 0) | float(0), states('sensor.bedroom_air_co2') | float] | max }}"
     frontend:
       extra_module_url:
         - /local/kiosk.js
