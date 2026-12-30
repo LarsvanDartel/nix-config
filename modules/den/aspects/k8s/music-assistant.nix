@@ -1,5 +1,9 @@
 # k8s.music-assistant — Music Assistant: Spotify and /tank's music on the house's Cast devices, on endeavour's k3s.
-{den, ...}: let
+{
+  den,
+  lib,
+  ...
+}: let
   edge = import ./_edge.nix;
   media = import ../services/_media.nix;
 
@@ -32,6 +36,18 @@
     new = path.with_suffix(".new")
     new.write_text(json.dumps(data))
     new.replace(path)
+  '';
+
+  # Playing Spotify's daylist would serve the previous fetch from MA's cache, so it bypasses that cache.
+  resolver = "/app/venv/lib/python3.14/site-packages/music_assistant/controllers/player_queues/media_resolver.py";
+  daylist = lib.warnIf (image != "ghcr.io/music-assistant/server:2.11.2") "music-assistant was bumped: check whether playing the daylist still needs the patch in k8s/music-assistant.nix" ''
+    import pathlib
+
+    source = pathlib.Path("${resolver}").read_text()
+    old = "force_refresh = playlist.is_dynamic\n"
+    new = 'force_refresh = playlist.is_dynamic or any(m.item_id == "37i9dQZF1EP6YuccBxUcC1" for m in playlist.provider_mappings)\n'
+    assert source.count(old) == 1, "daylist patch no longer applies"
+    pathlib.Path("/patched/media_resolver.py").write_text(source.replace(old, new))
   '';
 
   unprivileged = {
@@ -111,13 +127,27 @@ in {
             # Cast devices are found through mDNS, which does not cross the pod network.
             metadata.annotations = lan.annotation;
             spec = {
+              volumes.patched.emptyDir = {};
               initContainers.settings = {
                 inherit image;
                 command = ["/app/venv/bin/python" "-c" settings];
                 securityContext = unprivileged;
                 volumeMounts."/data".name = "data";
               };
-              containers.music-assistant.securityContext = unprivileged;
+              initContainers.daylist = {
+                inherit image;
+                command = ["/app/venv/bin/python" "-c" daylist];
+                securityContext = unprivileged;
+                volumeMounts."/patched".name = "patched";
+              };
+              containers.music-assistant = {
+                securityContext = unprivileged;
+                volumeMounts.${resolver} = {
+                  name = "patched";
+                  subPath = "media_resolver.py";
+                  readOnly = true;
+                };
+              };
             };
           };
 

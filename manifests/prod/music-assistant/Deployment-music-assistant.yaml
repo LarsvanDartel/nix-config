@@ -34,6 +34,10 @@ spec:
               drop:
                 - ALL
           volumeMounts:
+            - mountPath: /app/venv/lib/python3.14/site-packages/music_assistant/controllers/player_queues/media_resolver.py
+              name: patched
+              readOnly: true
+              subPath: media_resolver.py
             - mountPath: /data
               name: data
               readOnly: false
@@ -43,6 +47,27 @@ spec:
       enableServiceLinks: false
       hostUsers: false
       initContainers:
+        - command:
+            - /app/venv/bin/python
+            - -c
+            - |
+              import pathlib
+
+              source = pathlib.Path("/app/venv/lib/python3.14/site-packages/music_assistant/controllers/player_queues/media_resolver.py").read_text()
+              old = "force_refresh = playlist.is_dynamic\n"
+              new = 'force_refresh = playlist.is_dynamic or any(m.item_id == "37i9dQZF1EP6YuccBxUcC1" for m in playlist.provider_mappings)\n'
+              assert source.count(old) == 1, "daylist patch no longer applies"
+              pathlib.Path("/patched/media_resolver.py").write_text(source.replace(old, new))
+          image: ghcr.io/music-assistant/server:2.11.2
+          name: daylist
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - mountPath: /patched
+              name: patched
         - command:
             - /app/venv/bin/python
             - -c
@@ -84,3 +109,5 @@ spec:
         - name: music
           persistentVolumeClaim:
             claimName: music-assistant-music-194bea9a
+        - emptyDir: {}
+          name: patched
