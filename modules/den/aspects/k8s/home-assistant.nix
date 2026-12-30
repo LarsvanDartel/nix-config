@@ -112,20 +112,29 @@
         automatic_user_linking: true
   '';
 
-  # `?kiosk` hides the header and sidebar in that tab and keeps it connected while hidden; Home Assistant has only these events.
+  # `?kiosk` hides the header and sidebar in that tab and keeps it connected while hidden. Home Assistant has only
+  # events for the last two; its own kiosk mode keeps the dashboard's header.
   kiosk = ''
     if (new URLSearchParams(location.search).has("kiosk")) sessionStorage.setItem("kiosk", "1");
     if (sessionStorage.getItem("kiosk")) {
       setInterval(() => {
         const app = document.querySelector("home-assistant");
-        if (app?.hass?.kioskMode !== false) return;
-        window.dispatchEvent(new CustomEvent("hass-kiosk-mode", { detail: { enable: true } }));
-        app.dispatchEvent(new CustomEvent("hass-suspend-when-hidden", { detail: { suspend: false } }));
+        if (app?.hass?.kioskMode === false) {
+          window.dispatchEvent(new CustomEvent("hass-kiosk-mode", { detail: { enable: true } }));
+          app.dispatchEvent(new CustomEvent("hass-suspend-when-hidden", { detail: { suspend: false } }));
+        }
+        const dashboard = ["home-assistant-main", "ha-panel-lovelace", "hui-root"]
+          .reduce((element, tag) => element?.shadowRoot?.querySelector(tag), app);
+        if (!dashboard?.shadowRoot || dashboard.style.getPropertyValue("--header-height")) return;
+        dashboard.style.setProperty("--header-height", "0px");
+        const style = document.createElement("style");
+        style.textContent = ".header { display: none; }";
+        dashboard.shadowRoot.append(style);
       }, 1000);
     }
   '';
 
-  # telstar's screensaver: the album cover while its player plays, else the bedroom. Nothing reacts to the click that wakes the desktop.
+  # telstar's screensaver: Music Assistant's player and queue while it plays, else the bedroom, where nothing reacts to the click that wakes the desktop.
   telstarScreen = let
     player = "media_player.telstar";
     none = {action = "none";};
@@ -165,14 +174,12 @@
               type = "vertical-stack";
               cards = [
                 (whilePlaying {state = "playing";} {
-                  type = "markdown";
-                  text_only = true;
-                  content = ''
-                    <center><img src="{{ state_attr('${player}', 'entity_picture') }}" height="800"></center>
-
-                    # <center>{{ state_attr('${player}', 'media_title') }}</center>
-                    ## <center>{{ state_attr('${player}', 'media_artist') }}</center>
-                  '';
+                  type = "iframe";
+                  # `showQueue` exists only through the patch in k8s/music-assistant.nix, which also has this address.
+                  url = "http://192.168.2.105:8095/#/discover?player=telstar&showFullscreenPlayer=true&showQueue=true";
+                  # The whole screen.
+                  aspect_ratio = "16:9";
+                  hide_background = true;
                 })
                 (whilePlaying {state_not = "playing";} {
                   type = "grid";

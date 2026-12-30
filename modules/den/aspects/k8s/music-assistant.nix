@@ -38,16 +38,26 @@
     new.replace(path)
   '';
 
+  sitePackages = "/app/venv/lib/python3.14/site-packages";
   # Playing Spotify's daylist would serve the previous fetch from MA's cache, so it bypasses that cache.
-  resolver = "/app/venv/lib/python3.14/site-packages/music_assistant/controllers/player_queues/media_resolver.py";
-  daylist = lib.warnIf (image != "ghcr.io/music-assistant/server:2.11.2") "music-assistant was bumped: check whether playing the daylist still needs the patch in k8s/music-assistant.nix" ''
+  resolver = "${sitePackages}/music_assistant/controllers/player_queues/media_resolver.py";
+  # With `showQueue` in the URL the fullscreen player opens with its queue, for telstar's screen.
+  frontendStore = "${sitePackages}/music_assistant_frontend/assets/api-CIiCqZlX.js";
+  patches = lib.warnIf (image != "ghcr.io/music-assistant/server:2.11.2") "music-assistant was bumped: check whether the daylist and `showQueue` still need the patches in k8s/music-assistant.nix, and the name of the frontend's file" ''
     import pathlib
 
-    source = pathlib.Path("${resolver}").read_text()
-    old = "force_refresh = playlist.is_dynamic\n"
-    new = 'force_refresh = playlist.is_dynamic or any(m.item_id == "37i9dQZF1EP6YuccBxUcC1" for m in playlist.provider_mappings)\n'
-    assert source.count(old) == 1, "daylist patch no longer applies"
-    pathlib.Path("/patched/media_resolver.py").write_text(source.replace(old, new))
+    def patch(path, old, new):
+        source = pathlib.Path(path)
+        text = source.read_text()
+        assert text.count(old) == 1, f"the patch of {source.name} no longer applies"
+        pathlib.Path("/patched", source.name).write_text(text.replace(old, new))
+
+    patch(
+        "${resolver}",
+        "force_refresh = playlist.is_dynamic\n",
+        'force_refresh = playlist.is_dynamic or any(m.item_id == "37i9dQZF1EP6YuccBxUcC1" for m in playlist.provider_mappings)\n',
+    )
+    patch("${frontendStore}", "showQueueItems:!1,", "showQueueItems:location.hash.includes(`showQueue`),")
   '';
 
   unprivileged = {
@@ -134,19 +144,19 @@ in {
                 securityContext = unprivileged;
                 volumeMounts."/data".name = "data";
               };
-              initContainers.daylist = {
+              initContainers.patches = {
                 inherit image;
-                command = ["/app/venv/bin/python" "-c" daylist];
+                command = ["/app/venv/bin/python" "-c" patches];
                 securityContext = unprivileged;
                 volumeMounts."/patched".name = "patched";
               };
               containers.music-assistant = {
                 securityContext = unprivileged;
-                volumeMounts.${resolver} = {
+                volumeMounts = lib.genAttrs [resolver frontendStore] (path: {
                   name = "patched";
-                  subPath = "media_resolver.py";
+                  subPath = baseNameOf path;
                   readOnly = true;
-                };
+                });
               };
             };
           };

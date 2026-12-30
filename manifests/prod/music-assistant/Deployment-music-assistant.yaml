@@ -38,6 +38,10 @@ spec:
               name: patched
               readOnly: true
               subPath: media_resolver.py
+            - mountPath: /app/venv/lib/python3.14/site-packages/music_assistant_frontend/assets/api-CIiCqZlX.js
+              name: patched
+              readOnly: true
+              subPath: api-CIiCqZlX.js
             - mountPath: /data
               name: data
               readOnly: false
@@ -53,13 +57,20 @@ spec:
             - |
               import pathlib
 
-              source = pathlib.Path("/app/venv/lib/python3.14/site-packages/music_assistant/controllers/player_queues/media_resolver.py").read_text()
-              old = "force_refresh = playlist.is_dynamic\n"
-              new = 'force_refresh = playlist.is_dynamic or any(m.item_id == "37i9dQZF1EP6YuccBxUcC1" for m in playlist.provider_mappings)\n'
-              assert source.count(old) == 1, "daylist patch no longer applies"
-              pathlib.Path("/patched/media_resolver.py").write_text(source.replace(old, new))
+              def patch(path, old, new):
+                  source = pathlib.Path(path)
+                  text = source.read_text()
+                  assert text.count(old) == 1, f"the patch of {source.name} no longer applies"
+                  pathlib.Path("/patched", source.name).write_text(text.replace(old, new))
+
+              patch(
+                  "/app/venv/lib/python3.14/site-packages/music_assistant/controllers/player_queues/media_resolver.py",
+                  "force_refresh = playlist.is_dynamic\n",
+                  'force_refresh = playlist.is_dynamic or any(m.item_id == "37i9dQZF1EP6YuccBxUcC1" for m in playlist.provider_mappings)\n',
+              )
+              patch("/app/venv/lib/python3.14/site-packages/music_assistant_frontend/assets/api-CIiCqZlX.js", "showQueueItems:!1,", "showQueueItems:location.hash.includes(`showQueue`),")
           image: ghcr.io/music-assistant/server:2.11.2
-          name: daylist
+          name: patches
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
