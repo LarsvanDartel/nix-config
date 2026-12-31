@@ -37,6 +37,7 @@
       services.remote-builder.client
       hardware.displaylink
       hardware.v4l2loopback
+      hardware.flipperzero
     ];
 
     provides.lvdar = {
