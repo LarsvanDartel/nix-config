@@ -88,7 +88,7 @@ spec:
               path = pathlib.Path("/data/settings.json")
               data = json.loads(path.read_text()) if path.exists() else {}
               for domain, values in {
-                  "streams": {"bind_port": 8099, "publish_ip": "192.168.2.105"},
+                  "streams": {"bind_ip": "192.168.2.105", "bind_port": 8099, "publish_ip": "192.168.2.105"},
                   "webserver": {"base_url": "http://192.168.2.105:8095"},
               }.items():
                   stored = data.setdefault("core", {}).setdefault(domain, {"domain": domain})

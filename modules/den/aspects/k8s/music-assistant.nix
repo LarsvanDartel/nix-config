@@ -21,14 +21,14 @@
   image = "ghcr.io/music-assistant/server:2.11.2";
 
   # Settings of the UI only, merged into the stored ones on every start. Without the addresses it may hand
-  # Cast devices and browsers its pod address, which nothing on the LAN reaches.
+  # Cast devices, browsers and, lacking `bind_ip`, Spotify apps its pod address, which nothing on the LAN reaches.
   settings = ''
     import json, pathlib
 
     path = pathlib.Path("/data/settings.json")
     data = json.loads(path.read_text()) if path.exists() else {}
     for domain, values in {
-        "streams": {"bind_port": ${toString streamPort}, "publish_ip": "${address}"},
+        "streams": {"bind_ip": "${address}", "bind_port": ${toString streamPort}, "publish_ip": "${address}"},
         "webserver": {"base_url": "http://${address}:${toString port}"},
     }.items():
         stored = data.setdefault("core", {}).setdefault(domain, {"domain": domain})
