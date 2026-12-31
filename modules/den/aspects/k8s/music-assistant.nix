@@ -39,8 +39,11 @@
   '';
 
   sitePackages = "/app/venv/lib/python3.14/site-packages";
-  # Playing Spotify's daylist would serve the previous fetch from MA's cache, so it bypasses that cache.
+  # MA serves Spotify's daylist stale from two caches: playing it skips one, and its track pages, kept per
+  # snapshot id, which its new songs do not change, get a new checksum on every fetch.
   resolver = "${sitePackages}/music_assistant/controllers/player_queues/media_resolver.py";
+  spotify = "${sitePackages}/music_assistant/providers/spotify/provider.py";
+  daylist = "37i9dQZF1EP6YuccBxUcC1";
   # With `showQueue` in the URL the fullscreen player opens with its queue, for telstar's screen.
   frontendStore = "${sitePackages}/music_assistant_frontend/assets/api-CIiCqZlX.js";
   patches = lib.warnIf (image != "ghcr.io/music-assistant/server:2.11.2") "music-assistant was bumped: check whether the daylist and `showQueue` still need the patches in k8s/music-assistant.nix, and the name of the frontend's file" ''
@@ -55,7 +58,12 @@
     patch(
         "${resolver}",
         "force_refresh = playlist.is_dynamic\n",
-        'force_refresh = playlist.is_dynamic or any(m.item_id == "37i9dQZF1EP6YuccBxUcC1" for m in playlist.provider_mappings)\n',
+        'force_refresh = playlist.is_dynamic or any(m.item_id == "${daylist}" for m in playlist.provider_mappings)\n',
+    )
+    patch(
+        "${spotify}",
+        'cache_checksum = meta["checksum"]\n',
+        'cache_checksum = str(__import__("time").time_ns()) if prov_playlist_id == "${daylist}" else meta["checksum"]\n',
     )
     patch("${frontendStore}", "showQueueItems:!1,", "showQueueItems:location.hash.includes(`showQueue`),")
   '';
@@ -152,7 +160,7 @@ in {
               };
               containers.music-assistant = {
                 securityContext = unprivileged;
-                volumeMounts = lib.genAttrs [resolver frontendStore] (path: {
+                volumeMounts = lib.genAttrs [resolver spotify frontendStore] (path: {
                   name = "patched";
                   subPath = baseNameOf path;
                   readOnly = true;

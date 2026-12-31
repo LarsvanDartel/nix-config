@@ -38,6 +38,10 @@ spec:
               name: patched
               readOnly: true
               subPath: media_resolver.py
+            - mountPath: /app/venv/lib/python3.14/site-packages/music_assistant/providers/spotify/provider.py
+              name: patched
+              readOnly: true
+              subPath: provider.py
             - mountPath: /app/venv/lib/python3.14/site-packages/music_assistant_frontend/assets/api-CIiCqZlX.js
               name: patched
               readOnly: true
@@ -67,6 +71,11 @@ spec:
                   "/app/venv/lib/python3.14/site-packages/music_assistant/controllers/player_queues/media_resolver.py",
                   "force_refresh = playlist.is_dynamic\n",
                   'force_refresh = playlist.is_dynamic or any(m.item_id == "37i9dQZF1EP6YuccBxUcC1" for m in playlist.provider_mappings)\n',
+              )
+              patch(
+                  "/app/venv/lib/python3.14/site-packages/music_assistant/providers/spotify/provider.py",
+                  'cache_checksum = meta["checksum"]\n',
+                  'cache_checksum = str(__import__("time").time_ns()) if prov_playlist_id == "37i9dQZF1EP6YuccBxUcC1" else meta["checksum"]\n',
               )
               patch("/app/venv/lib/python3.14/site-packages/music_assistant_frontend/assets/api-CIiCqZlX.js", "showQueueItems:!1,", "showQueueItems:location.hash.includes(`showQueue`),")
           image: ghcr.io/music-assistant/server:2.11.2
