@@ -50,6 +50,33 @@ spec:
             - name: PGID
               value: "987"
             - name: PUID
+              value: "933"
+            - name: SLSKD_DOWNLOADS_DIR
+              value: /tank/media/soulseek/downloads
+            - name: SLSKD_HTTP_PORT
+              value: "5030"
+            - name: SLSKD_INCOMPLETE_DIR
+              value: /tank/media/soulseek/incomplete
+            - name: SLSKD_NO_HTTPS
+              value: "true"
+            - name: SLSKD_NO_VERSION_CHECK
+              value: "true"
+            - name: SLSKD_UMASK
+              value: "0002"
+          envFrom:
+            - secretRef:
+                name: slskd
+          image: slskd/slskd:0.26.2
+          name: slskd
+          volumeMounts:
+            - mountPath: /app
+              name: slskd-app
+            - mountPath: /tank/media/soulseek
+              name: slskd-soulseek
+        - env:
+            - name: PGID
+              value: "987"
+            - name: PUID
               value: "70"
           image: lscr.io/linuxserver/transmission:4.1.5-r0-ls376
           name: transmission
@@ -73,7 +100,7 @@ spec:
       initContainers:
         - env:
             - name: FIREWALL_INPUT_PORTS
-              value: 6336,9091,9999
+              value: 6336,9091,5030,9999
             - name: FIREWALL_OUTBOUND_SUBNETS
               value: 10.42.0.0/16,10.43.0.0/16
             - name: HEALTH_SERVER_ADDRESS
@@ -144,6 +171,12 @@ spec:
         - configMap:
             name: sabnzbd-settings
           name: sabnzbd-settings
+        - name: slskd-app
+          persistentVolumeClaim:
+            claimName: slskd-app-84183a47
+        - name: slskd-soulseek
+          persistentVolumeClaim:
+            claimName: slskd-soulseek-fb4804ea
         - name: torrents
           persistentVolumeClaim:
             claimName: transmission-torrents-4f736d7f

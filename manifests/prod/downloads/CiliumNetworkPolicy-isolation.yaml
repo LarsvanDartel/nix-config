@@ -67,3 +67,10 @@ spec:
               protocol: TCP
             - port: "9091"
               protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: soularr
+      toPorts:
+        - ports:
+            - port: "5030"
+              protocol: TCP

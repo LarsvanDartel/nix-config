@@ -1,4 +1,4 @@
-# k8s.downloads — sabnzbd and transmission sharing one gluetun WireGuard sidecar's network, on endeavour's k3s.
+# k8s.downloads — sabnzbd, transmission and slskd sharing one gluetun WireGuard sidecar's network, on endeavour's k3s.
 {
   den,
   lib,
@@ -7,6 +7,7 @@
   edge = import ./_edge.nix;
   static = import ./_nixidy/static-volume.nix;
   media = import ../services/_media.nix;
+  soulseek = import ./_soulseek.nix;
 
   # The owners of the data on the host; pinned now that no NixOS module declares them.
   sabnzbdUid = 986;
@@ -15,6 +16,7 @@
   ports = {
     sabnzbd = 6336;
     transmission = 9091;
+    slskd = soulseek.port;
     health = 9999;
   };
 
@@ -166,6 +168,9 @@
   # The NixOS service's HOME was the state dir, so transmission's settings sit in the XDG path below it.
   transmissionConfig = static.mk "transmission" "config" "${media.arrStateDir}/transmission/.config/transmission-daemon";
   torrents = static.mk "transmission" "torrents" "${media.root}/torrents";
+  slskdState = "${media.arrStateDir}/slskd";
+  slskdConfig = static.mk "slskd" "app" slskdState;
+  slskdData = static.mk "slskd" "soulseek" soulseek.root;
 
   value = v: {value = v;};
 in {
@@ -193,6 +198,31 @@ in {
       cosmos.k8s = {
         secrets.downloads = {
           gluetun.data.WIREGUARD_PRIVATE_KEY.key = "proton/private-key";
+          # The Soulseek account is created by its first login; the web login has no route, only the pod network.
+          slskd.data = {
+            SLSKD_SLSK_USERNAME = {
+              key = "slskd/soulseek-username";
+              generate = {
+                rule = "alnum";
+                length = 12;
+              };
+            };
+            SLSKD_SLSK_PASSWORD = {
+              key = "slskd/soulseek-password";
+              generate.rule = "alnum";
+            };
+            SLSKD_PASSWORD = {
+              key = "slskd/web-password";
+              generate.rule = "alnum";
+            };
+            SLSKD_API_KEY = {
+              key = "slskd/api-key";
+              generate = {
+                rule = "hex";
+                length = 16;
+              };
+            };
+          };
           sabnzbd-secrets.data."secrets.ini".template = ''
             [misc]
             api_key = """${ref "sabnzbd/api-key"}"""
@@ -204,6 +234,7 @@ in {
         };
 
         isolation.downloads = {
+          # slskd's port is opened by k8s.soularr, its only client.
           edge = [6336 9091];
           internet = true;
         };
@@ -232,6 +263,8 @@ in {
           resources = lib.mkMerge [
             transmissionConfig.resources
             torrents.resources
+            slskdConfig.resources
+            slskdData.resources
             {
               httpRoutes.transmission.spec = {
                 parentRefs = [edge.parentRef];
@@ -274,6 +307,14 @@ in {
                 };
               };
 
+              services.slskd.spec = {
+                selector."app.kubernetes.io/name" = "sabnzbd";
+                ports.http = {
+                  port = ports.slskd;
+                  targetPort = ports.slskd;
+                };
+              };
+
               # A changed hook does not restart the pod on its own.
               deployments.sabnzbd.spec.template.metadata.annotations = {
                 "checksum/hooks" = builtins.hashString "sha256" hookScript;
@@ -301,7 +342,7 @@ in {
                     # The cluster must stay reachable outside the tunnel, or no *arr could answer.
                     FIREWALL_OUTBOUND_SUBNETS = value "10.42.0.0/16,10.43.0.0/16";
                     # The health port is for kubelet's probe, which gluetun's firewall would otherwise drop.
-                    FIREWALL_INPUT_PORTS = value (lib.concatMapStringsSep "," toString [ports.sabnzbd ports.transmission ports.health]);
+                    FIREWALL_INPUT_PORTS = value (lib.concatMapStringsSep "," toString [ports.sabnzbd ports.transmission ports.slskd ports.health]);
                     HEALTH_SERVER_ADDRESS = value ":${toString ports.health}";
                     # Proton's NAT-PMP port; gluetun opens it in its firewall and hands it to the hook.
                     VPN_PORT_FORWARDING = value "on";
@@ -346,6 +387,27 @@ in {
                   };
                 };
 
+                # Shares nothing and has no inbound port: transmission holds the VPN's forwarded one.
+                containers.slskd = {
+                  image = "slskd/slskd:0.26.2";
+                  env = {
+                    PUID = value (toString soulseek.uid);
+                    PGID = value (toString media.gid);
+                    # Lidarr moves the finished files, through the media group.
+                    SLSKD_UMASK = value "0002";
+                    SLSKD_HTTP_PORT = value (toString ports.slskd);
+                    SLSKD_NO_HTTPS = value "true";
+                    SLSKD_NO_VERSION_CHECK = value "true";
+                    SLSKD_DOWNLOADS_DIR = value soulseek.downloads;
+                    SLSKD_INCOMPLETE_DIR = value soulseek.incomplete;
+                  };
+                  envFrom = [{secretRef.name = "slskd";}];
+                  volumeMounts = {
+                    "/app".name = "slskd-app";
+                    ${soulseek.root}.name = "slskd-soulseek";
+                  };
+                };
+
                 containers.sabnzbd.volumeMounts = {
                   "/custom-cont-init.d" = {
                     name = "sabnzbd-init";
@@ -377,6 +439,8 @@ in {
                   sabnzbd-secrets.secret.secretName = "sabnzbd-secrets";
                   transmission-config.persistentVolumeClaim.claimName = transmissionConfig.claim;
                   torrents.persistentVolumeClaim.claimName = torrents.claim;
+                  slskd-app.persistentVolumeClaim.claimName = slskdConfig.claim;
+                  slskd-soulseek.persistentVolumeClaim.claimName = slskdData.claim;
                 };
               };
             }
@@ -384,7 +448,17 @@ in {
         };
       };
 
+      systemd.tmpfiles.rules = let
+        owned = mode: dir: "d ${dir} ${mode} ${toString soulseek.uid} ${toString media.gid} - -";
+      in
+        [(owned "0750" slskdState)] ++ map (owned "2775") [soulseek.root soulseek.downloads soulseek.incomplete];
+
       users.users = {
+        soulseek = {
+          isSystemUser = true;
+          inherit (soulseek) uid;
+          group = "media";
+        };
         sabnzbd = {
           isSystemUser = true;
           uid = sabnzbdUid;

@@ -1,0 +1,46 @@
+apiVersion: v1
+data:
+  config.ini: |
+    [Download Settings]
+    download_filtering=True
+
+    [Lidarr]
+    api_key=$LIDARR_API_KEY
+    disable_sync=False
+    download_dir=/tank/media/soulseek/downloads
+    host_url=http://lidarr.lidarr.svc
+
+    [Logging]
+    level=INFO
+    log_to_file=False
+
+    [Release Settings]
+    accepted_formats=CD,Digital Media,Vinyl
+    allow_multi_disc=True
+    skip_region_check=True
+    use_most_common_tracknum=True
+
+    [Search Settings]
+    album_prepend_artist=True
+    allowed_filetypes=flac,mp3 320
+    failed_import_denylist=True
+    ignore_failed_users=True
+    maximum_peer_queue=50
+    minimum_filename_match_ratio=0.800000
+    number_of_albums_to_grab=10
+    search_retry_wait_hours=168
+    search_source=missing
+    search_timeout=5000
+    search_type=incrementing_page
+
+    [Slskd]
+    api_key=$SLSKD_API_KEY
+    delete_searches=True
+    download_dir=/tank/media/soulseek/downloads
+    host_url=http://slskd.downloads.svc:5030
+    remote_queue_timeout=1800
+    stalled_timeout=3600
+kind: ConfigMap
+metadata:
+  name: soularr
+  namespace: soularr

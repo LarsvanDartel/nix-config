@@ -55,6 +55,7 @@ in {
       k8s.radarr
       k8s.sonarr
       k8s.lidarr
+      k8s.soularr
       k8s.bazarr
       k8s.lingarr
       k8s.seerr

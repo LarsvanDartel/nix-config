@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: soularr
+  namespace: soularr
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: soularr
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        checksum/config: 2a0859f7dc95d1f1709e5327bac1d6af0fb5d6b98834d848bab8b1940d2a0c5c
+      labels:
+        app.kubernetes.io/name: soularr
+    spec:
+      containers:
+        - args:
+            - /app/run.sh
+            - --config-dir
+            - /config
+          env:
+            - name: SCRIPT_INTERVAL
+              value: "600"
+            - name: WEBUI_ENABLED
+              value: "false"
+          envFrom:
+            - secretRef:
+                name: soularr
+          image: mrusse08/soularr:v1.2.4
+          name: soularr
+          volumeMounts:
+            - mountPath: /config
+              name: config
+              readOnly: true
+            - mountPath: /data
+              name: data
+            - mountPath: /tank/media/soulseek
+              name: soulseek
+      enableServiceLinks: false
+      hostUsers: false
+      securityContext:
+        runAsGroup: 987
+        runAsUser: 933
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - configMap:
+            name: soularr
+          name: config
+        - name: data
+          persistentVolumeClaim:
+            claimName: soularr-data-527acd1b
+        - name: soulseek
+          persistentVolumeClaim:
+            claimName: soularr-soulseek-fb4804ea
