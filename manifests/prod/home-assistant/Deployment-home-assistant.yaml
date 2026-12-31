@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: c35150c3de3825807c906de3cbf58cd7fc6b9e54e5c4a685816b44de7d19c42e
+        checksum/config: e6d981e06ffda92eec2ef43ee57e4d9eb22677d7e4b0f251de1981f65d1b540a
         k8s.v1.cni.cncf.io/networks: lan@lan0
       labels:
         app.kubernetes.io/name: home-assistant
@@ -120,7 +120,7 @@ spec:
           type: RuntimeDefault
       volumes:
         - image:
-            reference: registry.k3s.internal:5500/home-assistant-components:7wldr4hclszcg5q3yxvi3g0nhi787g8l
+            reference: registry.k3s.internal:5500/home-assistant-components:s7fqjf6g0za40whd5fjs24j5d1cphcyf
           name: components
         - name: config
           persistentVolumeClaim:

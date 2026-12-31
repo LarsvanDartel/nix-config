@@ -7,37 +7,26 @@ from homeassistant.components.light import (
     ColorMode,
     LightEntity,
 )
-from homeassistant.helpers.typing import ConfigType
-from homeassistant.const import CONF_NAME
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.restore_state import RestoreEntity
-import homeassistant.helpers.config_validation as cv
 from rf_protocols.commands.kaku import KakuCommand
 
 from homeassistant.components.radio_frequency.helpers import async_send_command
 
-import voluptuous as vol
+from .const import CONF_CHANNEL, CONF_DEVICE_ID, CONF_TRANSMITTER, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORM_SCHEMA = cv.PLATFORM_SCHEMA.extend(
-    {
-        vol.Required(CONF_NAME): cv.string,
-        vol.Required("transmitter"): cv.string,
-        vol.Required("device_id"): cv.positive_int,
-        vol.Optional("channel", default=1): cv.positive_int,
-    }
-)
 
-
-async def async_setup_platform(
+async def async_setup_entry(
     hass: HomeAssistant,
-    config: ConfigType,
+    entry: ConfigEntry,
     async_add_entities,
-    discovery_info=None,
 ) -> None:
-    """Set up the KlikAanKlikUit dimmer light from YAML."""
-    async_add_entities([KakuLight(hass, config)])
+    """Set up the KlikAanKlikUit dimmer light from a config entry."""
+    async_add_entities([KakuLight(entry)])
 
 
 class KakuLight(LightEntity, RestoreEntity):
@@ -45,16 +34,22 @@ class KakuLight(LightEntity, RestoreEntity):
 
     _attr_assumed_state = True
     _attr_color_mode = ColorMode.BRIGHTNESS
-    _attr_supported_color_modes = {ColorMode.BRIGHTNESS}
     _attr_should_poll = False
+    _attr_supported_color_modes = {ColorMode.BRIGHTNESS}
 
-    def __init__(self, hass: HomeAssistant, config: ConfigEntry) -> None:
+    def __init__(self, entry: ConfigEntry) -> None:
         """Initialize the light."""
-        self._attr_name = config[CONF_NAME]
-        self._transmitter = config["transmitter"]
-        self._device_id = config["device_id"]
-        self._channel = config["channel"]
+        self._transmitter = entry.data[CONF_TRANSMITTER]
+        self._device_id = entry.data[CONF_DEVICE_ID]
+        self._channel = entry.data[CONF_CHANNEL]
         self._attr_unique_id = f"kaku_light_{self._device_id}_{self._channel}"
+        self._attr_name = entry.title
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, self._attr_unique_id)},
+            name=entry.title,
+            manufacturer="KlikAanKlikUit",
+            entry_type=DeviceEntryType.SERVICE,
+        )
 
     async def async_added_to_hass(self) -> None:
         """Restore the last known brightness."""
@@ -72,7 +67,7 @@ class KakuLight(LightEntity, RestoreEntity):
     async def async_turn_on(self, **kwargs) -> None:
         """Turn on, at the requested brightness or the last one."""
         brightness = kwargs.get(ATTR_BRIGHTNESS) or self._attr_brightness or 255
-        # 16 levels, 0% would equal off; the dimmer's minimum is step 1.
+        # 16 levels; 0% would equal off, and the dimmer's minimum is step 1.
         step = max(1, round(brightness / 255 * 15))
         await async_send_command(
             self.hass,

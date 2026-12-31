@@ -2,8 +2,10 @@
   "domain": "kaku_light",
   "name": "KlikAanKlikUit dimmer light",
   "codeowners": ["@lvdar"],
+  "config_flow": true,
   "documentation": "https://github.com/lvdar/nix-config",
+  "integration_type": "device",
   "iot_class": "assumed_state",
   "requirements": [],
-  "version": "1.0.0"
+  "version": "1.1.0"
 }
