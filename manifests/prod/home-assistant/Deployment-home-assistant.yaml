@@ -120,7 +120,7 @@ spec:
           type: RuntimeDefault
       volumes:
         - image:
-            reference: registry.k3s.internal:5500/home-assistant-components:743av7qw0fxy64k1ci5dvmxj2cwry7vz
+            reference: registry.k3s.internal:5500/home-assistant-components:sa1pwmrsgaypfpp0mn10skllwccvw9vv
           name: components
         - name: config
           persistentVolumeClaim:

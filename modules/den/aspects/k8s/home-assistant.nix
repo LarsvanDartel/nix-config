@@ -304,12 +304,7 @@ in {
       config,
       pkgs,
       ...
-    }: let
-      kakuLight = pkgs.runCommand "kaku-light" {} ''
-        mkdir -p $out/custom_components
-        cp -r ${./_kaku-light} $out/custom_components/kaku_light
-      '';
-    in {
+    }: {
       # A wrong password answers 200, so only Home Assistant's own log shows it.
       imports = [
         (import ./_crowdsec.nix {
@@ -328,8 +323,8 @@ in {
             ${pkgs.home-assistant-custom-components.auth_oidc}/custom_components/auth_oidc \
             ${pkgs.home-assistant-custom-components.adaptive_lighting}/custom_components/adaptive_lighting \
             ${inputs.ha-ikea-bilresa}/custom_components/ikea_bilresa \
-            ${kakuLight}/custom_components/kaku_light \
             .
+          cp -r --no-preserve=mode ${./_kaku-light} kaku_light
         '';
       };
 

@@ -1,0 +1,20 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "data": {
+          "name": "Name",
+          "transmitter": "RF transmitter",
+          "device_id": "Remote device ID",
+          "channel": "Channel"
+        }
+      }
+    },
+    "error": {
+      "not_whole": "Enter a whole number."
+    },
+    "abort": {
+      "already_configured": "This device ID and channel are already set up."
+    }
+  }
+}

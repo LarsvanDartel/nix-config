@@ -1,4 +1,4 @@
-"""Constants for kaku_light."""
+"""kaku_light constants — domain and config keys."""
 
 DOMAIN = "kaku_light"
 
