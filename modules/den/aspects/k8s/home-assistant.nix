@@ -27,6 +27,13 @@
     automation: !include automations.yaml
     script: !include scripts.yaml
     scene: !include scenes.yaml
+    # The outdoor dimmer needs explicit dim frames; klik_aan_klik_uit only does on/off.
+    light:
+      - platform: kaku_light
+        name: Veranda lights
+        transmitter: radio_frequency.living_room_rf_proxy_339ab0_rf_proxy_transmitter
+        device_id: 10765187
+        channel: 1
     rest_command:
       telstar_sleep:
         url: "http://192.168.2.103:8929/{{ state }}"
@@ -304,7 +311,12 @@ in {
       config,
       pkgs,
       ...
-    }: {
+    }: let
+      kakuLight = pkgs.runCommand "kaku-light" {} ''
+        mkdir -p $out/custom_components
+        cp -r ${./_kaku-light} $out/custom_components/kaku_light
+      '';
+    in {
       # A wrong password answers 200, so only Home Assistant's own log shows it.
       imports = [
         (import ./_crowdsec.nix {
@@ -323,6 +335,7 @@ in {
             ${pkgs.home-assistant-custom-components.auth_oidc}/custom_components/auth_oidc \
             ${pkgs.home-assistant-custom-components.adaptive_lighting}/custom_components/adaptive_lighting \
             ${inputs.ha-ikea-bilresa}/custom_components/ikea_bilresa \
+            ${kakuLight}/custom_components/kaku_light \
             .
         '';
       };
