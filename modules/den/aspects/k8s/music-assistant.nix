@@ -21,7 +21,7 @@
   image = "ghcr.io/music-assistant/server:2.11.2";
 
   # Settings of the UI only, merged into the stored ones on every start. Without the addresses it may hand
-  # Cast devices, browsers and, lacking `bind_ip`, Spotify apps its pod address, which nothing on the LAN reaches.
+  # Cast devices, browsers and, lacking `bind_ip`, go-librespot's Spotify speakers its unreachable pod address.
   settings = ''
     import json, pathlib
 
