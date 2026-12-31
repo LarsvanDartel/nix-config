@@ -46,7 +46,7 @@ in {
             customConf = true;
             exclusive = false;
           };
-          policyAuditMode = true;
+          policyAuditMode = false;
           rollOutCiliumPods = true;
           operator = {
             replicas = 1;

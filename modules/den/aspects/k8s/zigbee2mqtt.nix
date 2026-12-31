@@ -55,6 +55,8 @@ in {
 
         isolation.zigbee2mqtt = {
           edge = [8080];
+          # Device firmware index and images, from GitHub.
+          internet = true;
           lan."192.168.2.112" = [6638];
         };
 
