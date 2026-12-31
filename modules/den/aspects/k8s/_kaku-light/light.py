@@ -57,9 +57,10 @@ class KakuLight(LightEntity, RestoreEntity):
             self._attr_brightness = last.attributes.get(ATTR_BRIGHTNESS)
 
     def _command(self, **kwargs) -> KakuCommand:
+        # The number selector stores floats; the protocol needs ints.
         return KakuCommand(
-            id=self._device_id,
-            channel=self._channel,
+            id=int(self._device_id),
+            channel=int(self._channel),
             group=False,
             **kwargs,
         )

@@ -17,10 +17,6 @@ import voluptuous as vol
 
 from .const import CONF_CHANNEL, CONF_DEVICE_ID, CONF_TRANSMITTER
 
-DEFAULT_TRANSMITTER = (
-    "radio_frequency.living_room_rf_proxy_339ab0_rf_proxy_transmitter"
-)
-
 
 class KakuLightFlowHandler(config_entries.ConfigFlow, domain="kaku_light"):
     """Handle the kaku_light config flow."""
@@ -42,14 +38,14 @@ class KakuLightFlowHandler(config_entries.ConfigFlow, domain="kaku_light"):
 
         schema = vol.Schema(
             {
-                vol.Required(CONF_NAME, default="Veranda lights"): str,
-                vol.Required(CONF_TRANSMITTER, default=DEFAULT_TRANSMITTER): (
-                    EntitySelector(EntitySelectorConfig(domain="radio_frequency"))
+                vol.Required(CONF_NAME): str,
+                vol.Required(CONF_TRANSMITTER): EntitySelector(
+                    EntitySelectorConfig(domain="radio_frequency")
                 ),
-                vol.Required(CONF_DEVICE_ID, default=10765187): NumberSelector(
+                vol.Required(CONF_DEVICE_ID): NumberSelector(
                     NumberSelectorConfig(min=0, max=67108863, mode="box")
                 ),
-                vol.Required(CONF_CHANNEL, default=1): NumberSelector(
+                vol.Required(CONF_CHANNEL): NumberSelector(
                     NumberSelectorConfig(min=1, max=16, mode="box")
                 ),
             }
