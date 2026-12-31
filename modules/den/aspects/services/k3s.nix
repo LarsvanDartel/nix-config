@@ -190,6 +190,12 @@ in {
           description = "The node's mesh address: helper NodePorts and the host services pods push to.";
         };
 
+        lanAddress = mkOption {
+          type = str;
+          default = "192.168.2.101";
+          description = "The node's LAN address, reserved in the KPN Box: where pods reach endeavour. Cilium does not know the mesh address as the host.";
+        };
+
         registry.host = mkOption {
           type = str;
           default = "registry.k3s.internal:5500";
@@ -402,8 +408,8 @@ in {
         # The API server, for kubectl from voyager over the mesh.
         cosmos.services.netbird.client.exposedPorts = [6443];
 
-        # The node's LAN address, reserved in the KPN Box; the host's resolv.conf names 127.0.0.1, unreachable from a pod.
-        environment.etc."rancher/k3s/resolv.conf".text = "nameserver 192.168.2.101\n";
+        # The host's resolv.conf names 127.0.0.1, unreachable from a pod.
+        environment.etc."rancher/k3s/resolv.conf".text = "nameserver ${cfg.lanAddress}\n";
 
         systemd.services.k8s-registry-seed = lib.mkIf (cfg.images != {}) {
           description = "Push the config-built images to the k3s registry";

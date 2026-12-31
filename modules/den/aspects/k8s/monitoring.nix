@@ -8,9 +8,9 @@ in {
     includes = [den.aspects.services.k3s];
 
     nixos = {config, ...}: let
-      inherit (config.cosmos.k8s) nodeAddress;
-      lokiUrl = "http://${nodeAddress}:${toString config.cosmos.services.alloy.lokiPort}/loki/api/v1/push";
-      prometheusUrl = "http://${nodeAddress}:${toString config.cosmos.services.prometheus.port}/api/v1/write";
+      inherit (config.cosmos.k8s) lanAddress;
+      lokiUrl = "http://${lanAddress}:${toString config.cosmos.services.alloy.lokiPort}/loki/api/v1/push";
+      prometheusUrl = "http://${lanAddress}:${toString config.cosmos.services.prometheus.port}/api/v1/write";
     in {
       cosmos.k8s.isolation.alloy = {
         inherit namespace;

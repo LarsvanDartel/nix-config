@@ -47,7 +47,7 @@ data:
 
     loki.write "host" {
       endpoint {
-        url = "http://100.68.151.172:3100/loki/api/v1/push"
+        url = "http://192.168.2.101:3100/loki/api/v1/push"
       }
       external_labels = {
         host = "endeavour",
@@ -65,7 +65,7 @@ data:
 
     prometheus.remote_write "host" {
       endpoint {
-        url = "http://100.68.151.172:9090/api/v1/write"
+        url = "http://192.168.2.101:9090/api/v1/write"
       }
     }
 kind: ConfigMap
