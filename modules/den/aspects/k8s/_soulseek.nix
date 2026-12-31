@@ -2,7 +2,7 @@
 let
   media = import ../services/_media.nix;
 in rec {
-  uid = 933;
+  uid = 920;
   port = 5030;
   root = "${media.root}/soulseek";
   downloads = "${root}/downloads";

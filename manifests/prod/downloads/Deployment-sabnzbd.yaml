@@ -50,7 +50,7 @@ spec:
             - name: PGID
               value: "987"
             - name: PUID
-              value: "933"
+              value: "920"
             - name: SLSKD_DOWNLOADS_DIR
               value: /tank/media/soulseek/downloads
             - name: SLSKD_HTTP_PORT

@@ -97,7 +97,8 @@ in {
                   };
                   containers.soularr = {
                     image = "mrusse08/soularr:v1.2.4";
-                    args = ["/app/run.sh" "--config-dir" "/config"];
+                    # Group-writable, so lidarr can move the tracks out of the folders Soularr makes.
+                    args = ["/bin/sh" "-c" "umask 0002 && exec /app/run.sh --config-dir /config"];
                     env = {
                       WEBUI_ENABLED.value = "false";
                       SCRIPT_INTERVAL.value = "600";

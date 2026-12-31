@@ -19,9 +19,9 @@ spec:
     spec:
       containers:
         - args:
-            - /app/run.sh
-            - --config-dir
-            - /config
+            - /bin/sh
+            - -c
+            - umask 0002 && exec /app/run.sh --config-dir /config
           env:
             - name: SCRIPT_INTERVAL
               value: "600"
@@ -44,7 +44,7 @@ spec:
       hostUsers: false
       securityContext:
         runAsGroup: 987
-        runAsUser: 933
+        runAsUser: 920
         seccompProfile:
           type: RuntimeDefault
       volumes:
