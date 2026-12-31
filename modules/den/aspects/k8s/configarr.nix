@@ -299,6 +299,25 @@
         lidarr.music = {
           base_url = "http://lidarr.lidarr.svc";
           api_key = ref "lidarr/api-key";
+          quality_profiles = [
+            {
+              name = "FLAC or 320";
+              upgrade = {
+                allowed = true;
+                until_quality = "Lossless";
+                until_score = 0;
+              };
+              min_format_score = 0;
+              quality_sort = "top";
+              qualities = [
+                {
+                  name = "Lossless";
+                  qualities = ["FLAC" "FLAC 24bit"];
+                }
+                {name = "MP3-320";}
+              ];
+            }
+          ];
           delete_unmanaged_quality_profiles = {
             enabled = true;
             ignore = ["Any"];
