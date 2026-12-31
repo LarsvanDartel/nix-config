@@ -5,6 +5,13 @@ data:
     automation: !include automations.yaml
     script: !include scripts.yaml
     scene: !include scenes.yaml
+    # The outdoor dimmer needs explicit dim frames; klik_aan_klik_uit only does on/off.
+    light:
+      - platform: kaku_light
+        name: Veranda lights
+        transmitter: radio_frequency.living_room_rf_proxy_339ab0_rf_proxy_transmitter
+        device_id: 10765187
+        channel: 1
     rest_command:
       telstar_sleep:
         url: "http://192.168.2.103:8929/{{ state }}"
