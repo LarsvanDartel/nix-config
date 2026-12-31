@@ -17,6 +17,15 @@
         type = "stdio";
         command = lib.getExe pkgs.mcp-nixos;
       };
+      # OAuth, so no token is stored in nix. Home Assistant registers no clients: the ID is the callback's origin.
+      mcpServers.home-assistant = {
+        type = "http";
+        url = "https://hass.lvdar.nl/api/mcp";
+        oauth = {
+          clientId = "http://localhost:3000";
+          redirectUri = "http://localhost:3000/callback";
+        };
+      };
     };
   in {
     imports = [inputs.omp.homeManagerModules.default];
