@@ -1,4 +1,4 @@
-# k8s.soularr — searches Soulseek through slskd for what Lidarr is missing and has Lidarr import it, on endeavour's k3s.
+# k8s.soularr — searches Soulseek through slskd for what Lidarr is missing, and rescues releases Lidarr cannot parse.
 {
   den,
   lib,
@@ -78,7 +78,43 @@ in {
           state.resources
           downloads.resources
           {
-            configMaps.soularr.data."config.ini" = settings;
+            configMaps.soularr.data = {
+              "config.ini" = settings;
+              "rescue.py" = builtins.readFile ./_soularr/rescue.py;
+            };
+
+            cronJobs.lidarr-rescue.spec = {
+              schedule = "30 4 * * *";
+              concurrencyPolicy = "Forbid";
+              jobTemplate.spec = {
+                # One release search per missing album takes a while; the next night retries.
+                activeDeadlineSeconds = 7200;
+                backoffLimit = 0;
+                template.spec = {
+                  restartPolicy = "Never";
+                  hostUsers = false;
+                  enableServiceLinks = false;
+                  securityContext = {
+                    runAsUser = soulseek.uid;
+                    runAsGroup = media.gid;
+                    seccompProfile.type = "RuntimeDefault";
+                  };
+                  containers.rescue = {
+                    image = "mrusse08/soularr:v1.2.4";
+                    args = ["python3" "-u" "/config/rescue.py"];
+                    env.LIDARR_API_KEY.valueFrom.secretKeyRef = {
+                      name = "soularr";
+                      key = "LIDARR_API_KEY";
+                    };
+                    volumeMounts."/config" = {
+                      name = "config";
+                      readOnly = true;
+                    };
+                  };
+                  volumes.config.configMap.name = "soularr";
+                };
+              };
+            };
 
             deployments.soularr.spec = {
               replicas = 1;

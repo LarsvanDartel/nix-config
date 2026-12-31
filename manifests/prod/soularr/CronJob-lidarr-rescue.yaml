@@ -1,0 +1,43 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: lidarr-rescue
+  namespace: soularr
+spec:
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 7200
+      backoffLimit: 0
+      template:
+        spec:
+          containers:
+            - args:
+                - python3
+                - -u
+                - /config/rescue.py
+              env:
+                - name: LIDARR_API_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      key: LIDARR_API_KEY
+                      name: soularr
+              image: mrusse08/soularr:v1.2.4
+              name: rescue
+              volumeMounts:
+                - mountPath: /config
+                  name: config
+                  readOnly: true
+          enableServiceLinks: false
+          hostUsers: false
+          restartPolicy: Never
+          securityContext:
+            runAsGroup: 987
+            runAsUser: 920
+            seccompProfile:
+              type: RuntimeDefault
+          volumes:
+            - configMap:
+                name: soularr
+              name: config
+  schedule: 30 4 * * *
