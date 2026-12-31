@@ -75,6 +75,7 @@ cosmos.k8s.isolation.seerr = {
 - **A connection between apps is declared once, on the client.** The server's side is derived from it.
 - **New apps fail closed**: evaluation throws when an application's namespace has no entry, or when `to` names a namespace without one.
 - **`kube-system` has no policy** (Cilium, CoreDNS, the storage provisioner), endeavour itself always reaches its pods (kubelet, host timers), and `lan0` is [not policed](#lan-interfaces).
+- **Every pod may send ICMP "unreachable" to kube-dns** (`10.43.0.10`): a resolver that stopped waiting rejects the late reply, which would otherwise count as a drop and fire `KubePolicyDrop`.
 - **A pod reaches endeavour on its LAN address** (`cosmos.k8s.lanAddress`). The `host` class does not match the mesh address: Cilium only knows the addresses on `eno1` as the host, so a connection to `100.68.151.172` is dropped.
 - **Debugging a blocked app**: setting `policyAuditMode = true` in `k8s/cilium.nix` and deploying endeavour lets violations pass again, logged with the verdict `AUDIT`. This lists both kinds (IPv6 and IGMP noise from the pod network, which Cilium drops in either mode, shows up too):
 

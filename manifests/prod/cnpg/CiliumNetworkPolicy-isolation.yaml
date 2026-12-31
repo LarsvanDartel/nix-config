@@ -17,6 +17,12 @@ spec:
               protocol: TCP
             - port: "53"
               protocol: UDP
+    - icmps:
+        - fields:
+            - family: IPv4
+              type: 3
+      toCIDR:
+        - 10.43.0.10/32
     - toEntities:
         - host
         - kube-apiserver

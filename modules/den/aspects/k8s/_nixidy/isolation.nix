@@ -84,6 +84,20 @@
         toEndpoints = inNamespace "kube-system" {"k8s:k8s-app" = "kube-dns";};
         toPorts = toPorts [53] [53];
       }
+      # A resolver rejects a DNS reply that comes after it stopped waiting, to kube-dns's Service address.
+      {
+        toCIDR = ["10.43.0.10/32"];
+        icmps = [
+          {
+            fields = [
+              {
+                family = "IPv4";
+                type = 3;
+              }
+            ];
+          }
+        ];
+      }
     ]
     ++ mapAttrsToList (ns: tcp: {
       toEndpoints = inNamespace ns {};
