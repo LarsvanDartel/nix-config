@@ -45,7 +45,7 @@ The mesh as nix-topology draws it ([Topology](hosts.md#topology)):
 - **gaia's own names** (`ntfy`, `status`, `webmail`) have addresses in `2a01:4f8:c2c:ec19:c::/80` on gaia (`services.app-ingress.edge`).
 - **Local backends** see these connections from `127.0.0.2` and trust its PROXY header, not that of `127.0.0.1`, which other local clients use.
 - **DNS**: with `cosmos.services.app-ingress.publish`, the timer `app-dns` on endeavour keeps an A (gaia), an AAAA and an HTTPS record per name. It touches only records with the comment `nix-app-ingress`, and skips a name that has any other address record. A name with its own AAAA no longer matches the wildcard, hence the A record. The wildcard is made by hand and points at gaia; `lvdar.nl` itself is the website's address, so use `mail.lvdar.nl` for gaia.
-- `auth.lvdar.nl` is pinned to `127.0.0.1` in gaia's `/etc/hosts`: NetBird's management must start from the cached login document while endeavour is down.
+- `auth.lvdar.nl` is pinned to `127.0.0.1` and `::1` in gaia's `/etc/hosts`: NetBird's management must start from the cached login document while endeavour is down.
 
 ## Encrypted DNS for the phone
 

@@ -96,7 +96,8 @@ in {
       cosmos.services.stalwart.relayClients = [endeavourMesh endeavourMesh6];
 
       # DNS gives its address on endeavour. NetBird must use the copy here: it starts while endeavour is down.
-      networking.hosts."127.0.0.1" = ["auth.lvdar.nl"];
+      # Both families, as blackbox probes each.
+      networking.hosts = lib.genAttrs ["127.0.0.1" "::1"] (_: ["auth.lvdar.nl"]);
 
       # No LAN behind this host. endeavour keeps :53 global for its LAN.
       cosmos.services.unbound.firewallInterfaces = [
