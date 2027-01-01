@@ -1,0 +1,80 @@
+diff --git a/src/main/java/org/traccar/command/FindHubCommandSender.java b/src/main/java/org/traccar/command/FindHubCommandSender.java
+index 13431fd..af77b31 100644
+--- a/src/main/java/org/traccar/command/FindHubCommandSender.java
++++ b/src/main/java/org/traccar/command/FindHubCommandSender.java
+@@ -22,60 +22,50 @@ import org.traccar.model.Device;
+ import jakarta.inject.Inject;
+ import jakarta.inject.Singleton;
+ import jakarta.ws.rs.client.Client;
+-import jakarta.ws.rs.client.WebTarget;
+-import jakarta.ws.rs.core.HttpHeaders;
+-import jakarta.ws.rs.core.MediaType;
+ import jakarta.ws.rs.core.Response;
+ import java.io.IOException;
+ import java.util.Collection;
+ import java.util.List;
+-import java.util.Locale;
+-import java.util.regex.Pattern;
+ 
++/** Rings a tracker through GoogleFindMyToolsWebUi; the device URL is its page there. */
+ @Singleton
+ public class FindHubCommandSender implements CommandSender {
+ 
+     private final Client client;
+ 
+     @Inject
+     public FindHubCommandSender(Client client) throws IOException {
+         this.client = client;
+     }
+ 
+     @Override
+     public Collection<String> getSupportedCommands() {
+         return List.of(
+-                Command.TYPE_POSITION_SINGLE,
+-                Command.TYPE_POSITION_PERIODIC,
+-                Command.TYPE_POSITION_STOP);
++                Command.TYPE_ALARM_ARM,
++                Command.TYPE_ALARM_DISARM);
+     }
+ 
+     @Override
+     public void sendCommand(Device device, Command command) throws Exception {
+         String url = device.getString(Keys.COMMAND_FIND_HUB_URL.getKey());
+-        String key = device.getString(Keys.COMMAND_FIND_HUB_KEY.getKey());
+-        if (url == null || key == null) {
+-            throw new RuntimeException("Missing device URL or API key");
++        if (url == null) {
++            throw new RuntimeException("Missing device URL");
+         }
+ 
+-        String commandType = Pattern.compile("(?<=[a-z0-9])(?=[A-Z])")
+-                .matcher(command.getType()).replaceAll("-").toLowerCase(Locale.ROOT);
++        String action = switch (command.getType()) {
++            case Command.TYPE_ALARM_ARM -> "start";
++            case Command.TYPE_ALARM_DISARM -> "stop";
++            default -> throw new RuntimeException("Unsupported command " + command.getType());
++        };
+ 
+-        WebTarget target = client.target(url)
+-                .path("devices")
+-                .path(device.getUniqueId())
+-                .path(commandType);
+-
+-        if (Command.TYPE_POSITION_PERIODIC.equals(command.getType())) {
+-            int interval = command.getInteger(Command.KEY_FREQUENCY);
+-            target = target.queryParam("interval", interval);
+-        }
+-
+-        try (Response response = target.request(MediaType.APPLICATION_JSON)
+-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + key).post(null)) {
++        try (Response response = client.target(url).path("sound").path(action).request().post(null)) {
+             if (response.getStatusInfo().getFamily() != Response.Status.Family.SUCCESSFUL) {
+                 throw new RuntimeException("HTTP code " + response.getStatusInfo().getStatusCode());
+             }
++            // The web UI answers 200 with an error glyph when Google refuses the request.
++            if (response.readEntity(String.class).contains("action-status--error")) {
++                throw new RuntimeException("Find Hub could not send the sound request");
++            }
+         }
+     }
+ 

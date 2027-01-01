@@ -58,3 +58,10 @@ spec:
         - ports:
             - port: "4321"
               protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traccar
+      toPorts:
+        - ports:
+            - port: "4321"
+              protocol: TCP

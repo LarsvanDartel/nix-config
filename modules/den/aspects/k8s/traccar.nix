@@ -119,6 +119,8 @@ in {
         # Without it a device's processing.copyAttributes (set in the UI) is silently ignored.
         processing.copyAttributes.enable = "true";
         notificator.types = "traccar,web,mail,command";
+        # Rings Find Hub tags; each device needs `command.sender` and `command.findHub.url` attributes.
+        command.findHub.enable = "true";
         # gaia's Stalwart mesh relay offers no auth or STARTTLS; hand-synced with gaia.nix relayClients.
         mail.smtp = {
           host = "gaia.nb.lvdar.nl";
@@ -161,6 +163,8 @@ in {
 
         isolation.traccar = {
           edge = [port];
+          # Its command sender rings tags through the web UI there.
+          to.find-hub = [4321];
           mesh.tcp = [5023 5055];
           postgres = true;
           mail = true;
