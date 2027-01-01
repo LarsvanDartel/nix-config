@@ -8,7 +8,8 @@
     home-prefix6 = "2001:db8::/48";
     dot-name = "dns-example";
     gewis-address-books.example = "https://dav.example.org/Contacts/example/";
-    wifi-networks.example = {
+    # Named like the real one: hosts/voyager.nix refers to it.
+    wifi-networks.wifi-van-dartel-kpn = {
       wifi.ssid = "example";
       wifi-security.key-mgmt = "wpa-psk";
     };

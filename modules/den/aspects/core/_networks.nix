@@ -17,6 +17,11 @@ in rec {
   appPrefix = "2a01:4f8:c2c:ec19:a::/80";
   appAddress = domain: "2a01:4f8:c2c:ec19:a:${group 0 domain}:${group 4 domain}:${group 8 domain}";
 
+  # Our own ranges, used nowhere but at home: unbound on endeavour at ::53, and NAT64. Unlike
+  # 64:ff9b::/96, this NAT64 prefix may carry private IPv4 addresses, such as the switch's.
+  homeDnsPrefix = "fd5c:9a1e:70:53::/64";
+  nat64Prefix = "64:ff9b:1::/96";
+
   # Public halves of `wireguard/edge` in each host's sops file.
   edgeKeys = {
     gaia = "Y2frZ+45Zjk01Lm4Tx6PXCEyb/i3uQ/Q/8j5gCG6AQs=";

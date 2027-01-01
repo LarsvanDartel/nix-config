@@ -3,7 +3,9 @@
   den,
   inputs,
   ...
-}: {
+}: let
+  inherit (import ../aspects/core/_networks.nix {inherit inputs;}) nat64Prefix;
+in {
   den.hosts.x86_64-linux.voyager = {
     users.lvdar = {};
     meshAddress = "100.68.60.163";
@@ -244,6 +246,14 @@
       # NM owns the uplink, so dhcpcd must not also lease wlp0s20f3. Not via
       # networking.useDHCP: facter sets per-interface useDHCP, which dhcpcd ORs in.
       networking.dhcpcd.enable = false;
+
+      # IPv6-only at home; endeavour translates for what is left (services.nat64). clatd stops by itself
+      # wherever there is IPv4. Not NetworkManager's own CLAT: it would use the KPN Box as its gateway.
+      cosmos.desktop.wifi.ipv6Only = ["wifi-van-dartel-kpn"];
+      services.clatd = {
+        enable = true;
+        settings.plat-fallback-prefix = nat64Prefix;
+      };
 
       networking.networkmanager.wifi.powersave = false;
       environment.etc."NetworkManager/conf.d/wifi.conf".text = ''
