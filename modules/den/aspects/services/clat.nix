@@ -29,6 +29,12 @@ in {
         exit 1
       '';
     };
+
+    # clatd moves the `local` rule from priority 0 to 1, behind eduvpn-mesh-priority's rule for the mesh
+    # prefix: packets to our own mesh address would be forwarded. It only needs that for `shared`.
+    keepLocalFirst = pkgs.writeShellScript "clat-local-rule" ''
+      ${pkgs.iproute2}/bin/ip -6 rule add priority 0 lookup local 2>/dev/null || true
+    '';
   in {
     services.clatd = {
       enable = true;
@@ -38,6 +44,7 @@ in {
         plat-prefix = nat64Prefix;
         # Not the default, `shared`: that can pick the mesh address, whose replies never come back.
         clat-v6-addr = "derived";
+        script-up = "${keepLocalFirst}";
       };
     };
 
