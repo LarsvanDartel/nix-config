@@ -28,6 +28,12 @@
         }
       ];
     }) (secrets.${name} or {});
+
+  tlsSidecar = import ./tls-sidecar.nix {inherit lib;};
+  # One application's cosmos.k8s.tls entries, each as {resources, yamls}.
+  tlsFor = name: namespace:
+    lib.mapAttrsToList (deployment: e: tlsSidecar (e // {inherit namespace;} // {name = deployment;}))
+    (endeavour.cosmos.k8s.tls.${name} or {});
 in {
   nixidy = {
     target = import ./target.nix;
@@ -79,11 +85,12 @@ in {
       inherit (endeavour.cosmos.k8s) isolation;
     };
     unknownIsolation = builtins.attrNames (builtins.removeAttrs isolation.policies (builtins.attrNames apps));
+    unknownTls = builtins.attrNames (builtins.removeAttrs endeavour.cosmos.k8s.tls (builtins.attrNames apps));
   in
     lib.throwIf (unknown != []) "cosmos.k8s.secrets.${builtins.head unknown}: ${builtins.head unknown} must be an application name (its Secrets are rendered into that application)"
     (lib.throwIf (secrets != {} && !(apps ? "sops-secrets")) "cosmos.k8s.secrets are set but the sops-secrets application is not"
       (lib.throwIf (unknownIsolation != []) "cosmos.k8s.isolation.${builtins.head unknownIsolation}: not an application name (its policy is rendered into that application)"
-        (lib.mapAttrs (name: m: {
+        (lib.throwIf (unknownTls != []) "cosmos.k8s.tls.${builtins.head unknownTls}: not an application name" (lib.mapAttrs (name: m: {
             imports = [
               m
               ({config, ...}: {
@@ -94,6 +101,12 @@ in {
               })
               {resources.sopsSecrets = sopsSecretsFor name secrets;}
               {yamls = lib.optional (isolation.policies ? ${name}) isolation.policies.${name};}
+              ({config, ...}: let
+                ends = tlsFor name config.namespace;
+              in {
+                resources = lib.mkMerge (map (t: t.resources) ends);
+                yamls = lib.concatMap (t: t.yamls) ends;
+              })
             ];
             namespace = lib.mkDefault name;
             createNamespace = lib.mkDefault true;
@@ -111,5 +124,5 @@ in {
               };
             };
           })
-          apps)));
+          apps))));
 }

@@ -20,6 +20,8 @@ in {
     nixos.cosmos.k8s.isolation.envoy-gateway = {
       inherit namespace;
       mesh.tcp = [8080];
+      # Mesh only: gaia's connections carry a PROXY header a LAN device could forge.
+      overlay.tcp = [8443 8444];
       kubeApi = true;
       gaia = true;
       cluster = true;
@@ -61,6 +63,14 @@ in {
                     port = 8080;
                     nodePort = edge.gatewayPort;
                   }
+                  {
+                    port = 8443;
+                    nodePort = edge.tlsPort;
+                  }
+                  {
+                    port = 8444;
+                    nodePort = 443;
+                  }
                 ];
               };
             };
@@ -75,6 +85,22 @@ in {
                 protocol = "HTTP";
                 allowedRoutes.namespaces.from = "All";
               }
+              # gaia's visitors, passed through unopened to the app's own TLS.
+              {
+                name = "tls";
+                port = 8443;
+                protocol = "TLS";
+                tls.mode = "Passthrough";
+                allowedRoutes.namespaces.from = "All";
+              }
+              # Mesh devices, straight to endeavour's :443.
+              {
+                name = "mesh";
+                port = 8444;
+                protocol = "TLS";
+                tls.mode = "Passthrough";
+                allowedRoutes.namespaces.from = "All";
+              }
             ];
           };
 
@@ -85,9 +111,22 @@ in {
                 group = "gateway.networking.k8s.io";
                 kind = "Gateway";
                 name = "edge";
+                sectionName = "http";
               }
             ];
             clientIPDetection.xForwardedFor.numTrustedHops = 1;
+          };
+
+          clientTrafficPolicies.edge-tls.spec = {
+            targetRefs = [
+              {
+                group = "gateway.networking.k8s.io";
+                kind = "Gateway";
+                name = "edge";
+                sectionName = "tls";
+              }
+            ];
+            proxyProtocol = {};
           };
         };
       };

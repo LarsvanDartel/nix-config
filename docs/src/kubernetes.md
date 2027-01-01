@@ -86,6 +86,20 @@ cosmos.k8s.isolation.seerr = {
   ssh -p 2222 root@endeavour.nb.lvdar.nl 'cat /run/cilium/hubble/events*.log' | jq -r '.flow | select(.verdict=="AUDIT" or .drop_reason_desc=="POLICY_DENIED") | [.traffic_direction, (.source.namespace // .IP.source), (.destination.namespace // .IP.destination), (.l4.TCP.destination_port // .l4.UDP.destination_port // "-")] | @tsv' | sort | uniq -c | sort -rn
   ```
 
+### TLS in the app
+
+gaia only reads the hostname of a visitor's connection; the app's own pod decrypts it. gaia's nginx hands the connection to endeavour's NodePort 8121, Envoy's listener `tls` passes it through unopened, and an nginx sidecar in the pod ends TLS and forwards to the app over the pod's own address. PROXY protocol carries the visitor's address at both hops.
+
+An app opts in with three declarations:
+
+- `cosmos.k8s.tls.<application>.<deployment>.upstreams."<name>" = <port>;` renders the sidecar, a `<deployment>-tls` certificate naming exactly these hosts, a Service and a TLSRoute (`_nixidy/tls-sidecar.nix`). `selector` is needed when a chart labels its pods differently, and `login` puts an oauth2-proxy with a kanidm client in front.
+- `tls-passthrough = {host, ...}: _edge.passthrough host ["<name>"];` sends the name from gaia. It replaces the app's `netbird-service` entry; a build fails if a name has both.
+- `isolation` opens `edge` on 8443 instead of the app's own port, and the app loses its `HTTPRoute` (`hostnames` for `webApp`).
+
+`k8s.cert-manager` issues the certificates from Let's Encrypt by DNS-01 with the Cloudflare token, and renews them; each sidecar reloads every six hours. Every app has its own key, never the wildcard: one hacked pod could otherwise pose as all the others. Let's Encrypt allows five certificates a week for the same names, so never delete a `-tls` Secret to retry. Scans are found in the sidecars' access logs (CrowdSec's `nginx` collection).
+
+Listener `mesh` (endeavour's :443) is the same passthrough for `exposure = "mesh"` apps, without PROXY protocol.
+
 ### LAN interfaces
 
 A pod that must be on the home LAN gets a second interface, `lan0`, beside Cilium's `eth0`: a macvlan on endeavour's `eno1` with its own MAC and a fixed address. `k8s/_nixidy/lan-interface.nix` renders it as a pod annotation, which Multus reads, and a `NetworkAttachmentDefinition`. The address is set in the pod, not by DHCP; the reservation in the KPN Box ([the home LAN](networking.md#the-home-lan)) only keeps it free.

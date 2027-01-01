@@ -77,6 +77,13 @@
     chartHash = "sha256-Nj9kifEjGhulJ2+9ktv58wAFYiCLuxH9Q04TOyKC4x8=";
   };
 
+  certManager = {
+    repo = "https://charts.jetstack.io";
+    chart = "cert-manager";
+    version = "v1.22.0";
+    chartHash = "sha256-wYVQXFLx1hxiNo70Q5FojZ4TEjRYM54swDegXXjJ0f0=";
+  };
+
   jellyfin = {
     repo = "https://jellyfin.github.io/jellyfin-helm";
     chart = "jellyfin";

@@ -51,3 +51,11 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
+    - fromCIDR:
+        - 100.64.0.0/10
+      toPorts:
+        - ports:
+            - port: "8443"
+              protocol: TCP
+            - port: "8444"
+              protocol: TCP

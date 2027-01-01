@@ -4,6 +4,18 @@ rec {
 
   oauth2ProxyImage = "quay.io/oauth2-proxy/oauth2-proxy:v7.12.0";
 
+  # Envoy's passthrough listener for gaia: the apps end TLS themselves.
+  tlsPort = 8121;
+
+  # The tls-passthrough entries that send these names from gaia to a port on this host.
+  passthroughTo = port: host: domains:
+    builtins.listToAttrs (map (name: {
+        inherit name;
+        value = "${host.meshAddress}:${toString port}";
+      })
+      domains);
+  passthrough = passthroughTo tlsPort;
+
   parentRef = {
     name = "edge";
     namespace = "envoy-gateway-system";

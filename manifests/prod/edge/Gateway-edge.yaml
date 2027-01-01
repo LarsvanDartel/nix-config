@@ -12,3 +12,19 @@ spec:
       name: http
       port: 8080
       protocol: HTTP
+    - allowedRoutes:
+        namespaces:
+          from: All
+      name: tls
+      port: 8443
+      protocol: TLS
+      tls:
+        mode: Passthrough
+    - allowedRoutes:
+        namespaces:
+          from: All
+      name: mesh
+      port: 8444
+      protocol: TLS
+      tls:
+        mode: Passthrough

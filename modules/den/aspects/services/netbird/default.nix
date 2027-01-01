@@ -18,6 +18,9 @@
   ];
 in {
   # Payloads are `{host, ...}:`, never `{config, ...}:`; see docs/src/architecture.md#cross-host-data.
+  den.quirks.tls-passthrough.description = "Hostname → mesh address and port that gaia hands its TLS connections to, unopened";
+  den.policies.tls-passthrough = collectFrom "tls-passthrough";
+
   den.quirks.netbird-service.description = "Public reverse-proxy services (cosmos.services.netbird.services entries), published by the NetBird server";
   den.policies.netbird-service = collectFrom "netbird-service";
 
@@ -30,7 +33,7 @@ in {
   den.aspects.services.netbird = {
     # Only the server collects: a fleet-wide collect would make each host's
     # evaluation pull in every other host's config.
-    includes = with den.aspects.services; [nginx netbird.client den.policies.netbird-service den.policies.netbird-mesh-guest];
+    includes = with den.aspects.services; [nginx netbird.client den.policies.netbird-service den.policies.netbird-mesh-guest den.policies.tls-passthrough];
 
     scrape-target = {host, ...}: {
       job = "netbird";
@@ -75,6 +78,7 @@ in {
       pkgs,
       netbird-service,
       netbird-mesh-guest,
+      tls-passthrough,
       ...
     }: let
       inherit (lib.options) mkOption mkEnableOption;
@@ -421,6 +425,12 @@ in {
           };
         };
 
+        passthrough = mkOption {
+          type = attrsOf str;
+          default = {};
+          description = "Hostname → address and port its TLS connections go to, unopened and with PROXY protocol. Apps add entries on the `tls-passthrough` quirk.";
+        };
+
         services = mkOption {
           type = attrsOf service;
           default = {};
@@ -495,14 +505,24 @@ in {
       config = {
         assertions = let
           known = lib.attrNames mesh.groups ++ setupKeyGroups ++ ["All"];
+          # A passed-through name served elsewhere would be decrypted here, or publish a mesh-only one.
+          claimed = map (s: s.domain) (lib.attrValues cfg.services) ++ lib.attrNames (lib.attrByPath ["cosmos" "services" "unbound" "localRecords"] {} config);
+          twice = lib.intersectLists (lib.attrNames cfg.passthrough) claimed;
         in
-          lib.mapAttrsToList (name: p: {
+          [
+            {
+              assertion = twice == [];
+              message = "cosmos.services.netbird.passthrough: ${lib.concatStringsSep ", " twice} is also a netbird service or a mesh DNS record.";
+            }
+          ]
+          ++ lib.mapAttrsToList (name: p: {
             assertion = lib.all (g: lib.elem g known) (p.sources ++ p.destinations);
             message = "cosmos.services.netbird.mesh.policies.${name} names a group that is not in mesh.groups.";
           })
           mesh.policies;
 
         cosmos.services.netbird.services = lib.mkMerge netbird-service;
+        cosmos.services.netbird.passthrough = lib.mkMerge tls-passthrough;
         cosmos.services.netbird.mesh = lib.mkMerge [
           {guests = lib.mkMerge netbird-mesh-guest;}
 
@@ -766,7 +786,7 @@ in {
         # Must not terminate: netbird-proxy answers ACME tls-alpn-01 on this socket.
         services.nginx.streamConfig = ''
           map $ssl_preread_server_name $netbird_upstream {
-          ${lib.concatMapStrings (d: "  ${d}  127.0.0.1:${toString localTlsPort};\n") edgeDomains}  default  127.0.0.1:${toString proxyPort};
+          ${lib.concatMapStrings (d: "  ${d}  127.0.0.1:${toString localTlsPort};\n") edgeDomains}${lib.concatStrings (lib.mapAttrsToList (d: upstream: "  ${d}  ${upstream};\n") cfg.passthrough)}  default  127.0.0.1:${toString proxyPort};
           }
 
           server {

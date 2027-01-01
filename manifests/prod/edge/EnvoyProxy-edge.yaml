@@ -15,5 +15,9 @@ spec:
               ports:
                 - nodePort: 8120
                   port: 8080
+                - nodePort: 8121
+                  port: 8443
+                - nodePort: 443
+                  port: 8444
         type: NodePort
     type: Kubernetes

@@ -57,6 +57,10 @@
       fromCIDR = meshAndLan;
       toPorts = toPorts e.mesh.tcp e.mesh.udp;
     }
+    ++ optional (e.overlay.tcp != []) {
+      fromCIDR = ["100.64.0.0/10"];
+      toPorts = toPorts e.overlay.tcp [];
+    }
     ++ optional (e.scrape != []) {
       fromEndpoints = inNamespace "monitoring" {};
       toPorts = toPorts e.scrape [];

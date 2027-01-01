@@ -1,6 +1,7 @@
 # _crowdsec — NixOS module that feeds one container's logs to the host's crowdsec agent, through Loki.
 {
-  namespace,
+  # Null takes the container of that name in every namespace.
+  namespace ? null,
   container,
   collection,
   # The program name the collection's parser filters on.
@@ -17,7 +18,7 @@
       {
         source = "loki";
         url = "http://127.0.0.1:${toString config.cosmos.services.loki.port}";
-        query = ''{namespace="${namespace}",container="${container}"}'';
+        query = ''{${lib.optionalString (namespace != null) ''namespace="${namespace}",''}container="${container}"}'';
         wait_for_ready = "120s";
         labels = {inherit type;};
       }

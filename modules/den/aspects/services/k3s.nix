@@ -55,7 +55,7 @@ in {
     }: let
       inherit (lib.options) mkOption;
       inherit (lib.attrsets) mapAttrs;
-      inherit (lib.types) attrsOf bool deferredModule enum functionTo listOf nullOr package port str submodule;
+      inherit (lib.types) attrsOf bool deferredModule either enum functionTo listOf nullOr package port str submodule;
 
       cfg = config.cosmos.k8s;
       commonSecrets = config.cosmos.security.sops.commonFile;
@@ -128,6 +128,7 @@ in {
           edge = portsOption "Ports Envoy may reach.";
           mesh.tcp = portsOption "TCP ports behind a NodePort, open to the mesh and the home LAN.";
           mesh.udp = portsOption "The same for UDP.";
+          overlay.tcp = portsOption "TCP ports behind a NodePort, open to the mesh but not the LAN.";
           scrape = portsOption "Metrics ports Alloy may reach.";
           postgres = flagOption "The namespace has a CNPG cluster: Alloy and the operator may reach it, and it may reach the API server.";
           to = mkOption {
@@ -166,6 +167,47 @@ in {
           type = attrsOf isolationType;
           default = {};
           description = "Which traffic may cross a namespace's boundary, by application name; everything else is denied. Rendered as a CiliumNetworkPolicy in that application. A connection between apps is declared on the client, in `to`.";
+        };
+
+        tls = mkOption {
+          type = attrsOf (attrsOf (submodule ({name, ...}: {
+            options = {
+              upstreams = mkOption {
+                type = attrsOf port;
+                description = "Hostname → the port the pod serves it on; the certificate names exactly these.";
+              };
+              selector = mkOption {
+                type = attrsOf str;
+                default."app.kubernetes.io/name" = name;
+                description = "The pods' labels.";
+              };
+              exposure = mkOption {
+                type = enum ["public" "mesh"];
+                default = "public";
+                description = "public: reached through gaia. mesh: only over the mesh, on endeavour's :443.";
+              };
+              login = mkOption {
+                type = nullOr (either (enum ["own"]) (submodule {
+                  options = {
+                    clientID = mkOption {type = str;};
+                    secret = mkOption {
+                      type = str;
+                      description = "The Secret holding client-secret and cookie-secret.";
+                    };
+                    skipRoutes = mkOption {
+                      type = listOf str;
+                      default = [];
+                      description = "`METHOD=regex` routes open without a login.";
+                    };
+                  };
+                }));
+                default = null;
+                description = "A kanidm login in front of the app; \"own\" for an app that has its own.";
+              };
+            };
+          })));
+          default = {};
+          description = "TLS ended in the app's pod, by application and deployment name: a sidecar, certificate and TLSRoute.";
         };
 
         sopsRef = mkOption {
@@ -259,7 +301,8 @@ in {
           gracefulNodeShutdown.enable = true;
           extraFlags = [
             "--default-local-storage-path=/tank/k8s"
-            "--service-node-port-range=1024-32767"
+            # From 443: Envoy's mesh-only TLS listener.
+            "--service-node-port-range=443-32767"
             # Mesh and LAN only: a NodePort is never reachable from a public interface.
             "--kube-proxy-arg=nodeport-addresses=100.64.0.0/10,192.168.2.0/24"
             "--resolv-conf=/etc/rancher/k3s/resolv.conf"

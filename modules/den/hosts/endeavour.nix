@@ -89,6 +89,7 @@ in {
       k8s.envoy-gateway
       k8s.cnpg
       k8s.sops-secrets
+      k8s.cert-manager
       k8s.gpu
       k8s.monitoring
       k8s.cluster-config
