@@ -5,12 +5,11 @@
   lib,
   ...
 }: let
-  inherit (import ../core/_networks.nix {inherit inputs;}) homeDnsPrefix nat64Pool4 nat64Prefix ownPrefix4;
+  inherit (import ../core/_networks.nix {inherit inputs;}) homeDnsPrefix nat64Pool4 nat64Prefix ownAddress6 ownPrefix4;
 
   interface = "own";
   port = "eno2";
   address4 = "192.168.20.1";
-  address6 = "fd5c:9a1e:70:20::1";
   # ownPrefix4 as NAT64 spells it.
   ownThroughNat64 = "64:ff9b:1::c0a8:1400/120";
 
@@ -49,7 +48,7 @@ in {
           ];
           ipv6.addresses = [
             {
-              address = address6;
+              address = ownAddress6;
               prefixLength = 64;
             }
           ];

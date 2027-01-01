@@ -1,5 +1,10 @@
 # services.k3s — single-node k3s on endeavour; Argo CD syncs manifests/prod from main.
-{den, ...}: let
+{
+  den,
+  inputs,
+  ...
+}: let
+  inherit (import ../core/_networks.nix {inherit inputs;}) homePrefix6 ownAddress6 podPrefix4 podPrefix6 servicePrefix4 servicePrefix6;
   target = import ../k8s/_nixidy/target.nix;
   edge = import ../k8s/_edge.nix;
   argoUrl = "https://argocd.lvdar.nl";
@@ -7,7 +12,7 @@
   backupDir = "/persist/var/backup/k3s";
 in {
   den.aspects.services.k3s = {
-    includes = [den.aspects.services.app-ingress];
+    includes = with den.aspects.services; [app-ingress own-network];
     kanidm-provision = {
       # One client for the mesh-only apps without a login; each aspect adds its own callback.
       groups.mesh-users = {
@@ -145,7 +150,12 @@ in {
             description = "Destination namespace → its ports. The destination's own policy opens them for this namespace.";
           };
           internet = flagOption "Any public address; never the mesh, the LAN or the host.";
-          gaia = flagOption "gaia's public HTTPS: the fleet's own names and kanidm. Implied by `internet`.";
+          internetIPv6 = mkOption {
+            type = bool;
+            default = true;
+            description = "Whether `internet` includes IPv6.";
+          };
+          gaia = flagOption "HTTPS of the fleet's own public names, kanidm included. Implied by `internet`.";
           mail = flagOption "The mail relay on gaia, over the mesh.";
           kubeApi = flagOption "The Kubernetes API server.";
           cluster = flagOption "Every pod on every port; for controllers.";
@@ -314,6 +324,10 @@ in {
           gracefulNodeShutdown.enable = true;
           extraFlags = [
             "--default-local-storage-path=/tank/k8s"
+            "--cluster-cidr=${podPrefix4},${podPrefix6}"
+            "--service-cidr=${servicePrefix4},${servicePrefix6}"
+            # For IPv6 the static address on `own`: eno1's come from the KPN Box and may be late or change.
+            "--node-ip=${cfg.lanAddress},${ownAddress6}"
             # From 443: Envoy's mesh-only TLS listener.
             "--service-node-port-range=443-32767"
             # Mesh and LAN only: a NodePort is never reachable from a public interface.
@@ -490,6 +504,21 @@ in {
               };
             }
           ];
+        };
+
+        # The policies are public, so they cannot name the home's IPv6 prefix; pods are kept out of it here.
+        networking.firewall = {
+          extraCommands = ''
+            for chain in INPUT FORWARD; do
+              ip6tables -w -D $chain -s ${podPrefix6} -d ${homePrefix6} -j REJECT 2>/dev/null || true
+              ip6tables -w -I $chain 1 -s ${podPrefix6} -d ${homePrefix6} -j REJECT
+            done
+          '';
+          extraStopCommands = ''
+            for chain in INPUT FORWARD; do
+              ip6tables -w -D $chain -s ${podPrefix6} -d ${homePrefix6} -j REJECT 2>/dev/null || true
+            done
+          '';
         };
 
         # The API server, for kubectl from voyager over the mesh.

@@ -12,6 +12,7 @@ in rec {
   # gaia itself. Its /64 is Hetzner's: leaving Hetzner means a new value here, in appPrefix and in edgePrefix.
   gaiaAddress4 = "46.225.18.220";
   gaiaAddress6 = "2a01:4f8:c2c:ec19::1";
+  gaiaPrefix6 = "2a01:4f8:c2c:ec19::/64";
 
   # Public apps on endeavour, through services.edge-tunnel. Each domain's address follows from its name.
   appPrefix = "2a01:4f8:c2c:ec19:a::/80";
@@ -32,9 +33,16 @@ in rec {
   # What NAT64 clients look like on the IPv4 side.
   nat64Pool4 = "172.31.64.128/25";
 
+  # Pods and Services on endeavour's k3s. The IPv4 ranges are k3s's defaults.
+  podPrefix4 = "10.42.0.0/16";
+  podPrefix6 = "fd5c:9a1e:70:4200::/56";
+  servicePrefix4 = "10.43.0.0/16";
+  servicePrefix6 = "fd5c:9a1e:70:4300::/112";
+
   # Our own home network, behind endeavour (services.own-network). Its public prefix is KPN's.
   ownPrefix4 = "192.168.20.0/24";
   ownPrefix6 = "fd5c:9a1e:70:20::/64";
+  ownAddress6 = "fd5c:9a1e:70:20::1";
 
   # Public halves of `wireguard/edge` in each host's sops file.
   edgeKeys = {

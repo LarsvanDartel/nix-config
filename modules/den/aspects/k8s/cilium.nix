@@ -1,6 +1,7 @@
 # k8s.cilium — Cilium, the pod network, with Multus for pods that need a LAN interface, on endeavour's k3s.
 {den, ...}: let
   edge = import ./_edge.nix;
+  inherit (import ../core/_networks.nix {}) podPrefix4 podPrefix6;
 in {
   den.aspects.k8s.cilium = {
     includes = [den.aspects.services.k3s];
@@ -32,8 +33,11 @@ in {
           kubeProxyReplacement = "false";
           bpf.masquerade = false;
           enableIPv4Masquerade = true;
+          enableIPv6Masquerade = true;
           routingMode = "native";
-          ipv4NativeRoutingCIDR = "10.42.0.0/16";
+          ipv4NativeRoutingCIDR = podPrefix4;
+          ipv6NativeRoutingCIDR = podPrefix6;
+          ipv6.enabled = true;
           ipam.mode = "kubernetes";
           l7Proxy = false;
           envoy.enabled = false;

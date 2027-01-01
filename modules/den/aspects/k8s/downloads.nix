@@ -240,6 +240,8 @@ in {
           # slskd's port is opened by k8s.soularr, its only client.
           edge = [8443];
           internet = true;
+          # The VPN is IPv4 only, and so a leak past it would show our own IPv6 address.
+          internetIPv6 = false;
         };
 
         applications.downloads = {

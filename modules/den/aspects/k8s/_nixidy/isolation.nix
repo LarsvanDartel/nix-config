@@ -4,6 +4,7 @@
   isolation,
 }: let
   inherit (lib) attrValues concatMap filter mapAttrs mapAttrsToList optional;
+  inherit (import ../../core/_networks.nix {}) appPrefix gaiaAddress4 gaiaPrefix6;
 
   entries = attrValues isolation;
   namespaces = map (e: e.namespace) entries;
@@ -40,6 +41,21 @@
         "169.254.0.0/16"
         "172.16.0.0/12"
         "192.168.0.0/16"
+      ];
+    }
+  ];
+  publicInternet6 = [
+    {
+      cidr = "::/0";
+      except = [
+        "::1/128"
+        "64:ff9b::/96"
+        "64:ff9b:1::/48"
+        "fc00::/7"
+        "fe80::/10"
+        "ff00::/8"
+        # endeavour itself, where a pod would reach every port and not just 443.
+        appPrefix
       ];
     }
   ];
@@ -108,10 +124,10 @@
       toPorts = toPorts tcp [];
     })
     e.to
-    ++ optional e.internet {toCIDRSet = publicInternet;}
-    # gaia's public address: the fleet's own names and kanidm.
-    ++ optional e.gaia {
-      toCIDR = ["46.225.18.220/32"];
+    ++ optional e.internet {toCIDRSet = publicInternet ++ lib.optionals e.internetIPv6 publicInternet6;}
+    # gaia's public addresses and the apps' own: the fleet's names and kanidm.
+    ++ optional (e.gaia || e.internet && e.internetIPv6) {
+      toCIDR = ["${gaiaAddress4}/32" gaiaPrefix6];
       toPorts = toPorts [443] [];
     }
     # gaia's mesh address: its mail relay.

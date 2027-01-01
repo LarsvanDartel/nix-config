@@ -46,6 +46,22 @@ spec:
             - 169.254.0.0/16
             - 172.16.0.0/12
             - 192.168.0.0/16
+        - cidr: ::/0
+          except:
+            - ::1/128
+            - 64:ff9b::/96
+            - 64:ff9b:1::/48
+            - fc00::/7
+            - fe80::/10
+            - ff00::/8
+            - 2a01:4f8:c2c:ec19:a::/80
+    - toCIDR:
+        - 46.225.18.220/32
+        - 2a01:4f8:c2c:ec19::/64
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
   endpointSelector: {}
   ingress:
     - fromEndpoints:
