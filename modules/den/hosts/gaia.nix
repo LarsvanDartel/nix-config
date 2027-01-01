@@ -148,13 +148,12 @@ in {
         quiesceServices = ["netbird-management.service" "stalwart.service"];
       };
 
-      # Kernel NAT to knot2's own SSH listener (hand-synced with services/tangled.nix sshPort); a NetBird L4 service
-      # never forwarded here. Masquerade is required, or replies go to the client's public address and never route back.
+      # NAT to knot2's SSH listener (hand-synced with services/tangled.nix sshPort), for IPv4; over IPv6 it has its
+      # own address. Masquerade is required, or replies go to the client's public address and never route back.
       networking.nat = let
         knotSsh = "2223";
       in {
         enable = true;
-        enableIPv6 = true;
         externalInterface = "enp1s0";
         forwardPorts = [
           {
@@ -162,23 +161,14 @@ in {
             destination = "${endeavourMesh}:${knotSsh}";
             proto = "tcp";
           }
-          {
-            sourcePort = 22;
-            destination = "[${endeavourMesh6}]:${knotSsh}";
-            proto = "tcp";
-          }
         ];
         extraCommands = ''
           iptables -t nat -A POSTROUTING -d ${endeavourMesh} -p tcp --dport ${knotSsh} -j MASQUERADE
           iptables -A FORWARD -d ${endeavourMesh} -p tcp --dport ${knotSsh} -j ACCEPT
-          ip6tables -t nat -A POSTROUTING -d ${endeavourMesh6} -p tcp --dport ${knotSsh} -j MASQUERADE
-          ip6tables -A FORWARD -d ${endeavourMesh6} -p tcp --dport ${knotSsh} -j ACCEPT
         '';
         extraStopCommands = ''
           iptables -t nat -D POSTROUTING -d ${endeavourMesh} -p tcp --dport ${knotSsh} -j MASQUERADE || true
           iptables -D FORWARD -d ${endeavourMesh} -p tcp --dport ${knotSsh} -j ACCEPT || true
-          ip6tables -t nat -D POSTROUTING -d ${endeavourMesh6} -p tcp --dport ${knotSsh} -j MASQUERADE || true
-          ip6tables -D FORWARD -d ${endeavourMesh6} -p tcp --dport ${knotSsh} -j ACCEPT || true
         '';
       };
 
