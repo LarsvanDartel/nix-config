@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: e6d981e06ffda92eec2ef43ee57e4d9eb22677d7e4b0f251de1981f65d1b540a
+        checksum/config: 471e21f909a7b53bd27b946f653495e592ec7073cb5fb3c2e720ba99bd17b160
         k8s.v1.cni.cncf.io/networks: lan@lan0
       labels:
         app.kubernetes.io/name: home-assistant
@@ -54,6 +54,10 @@ spec:
             - mountPath: /config/custom_components
               name: components
               readOnly: true
+            - mountPath: /config/declared-automations.yaml
+              name: settings
+              readOnly: true
+              subPath: automations.yaml
             - mountPath: /config/telstar-screen.yaml
               name: settings
               readOnly: true

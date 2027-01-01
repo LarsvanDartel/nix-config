@@ -1,0 +1,561 @@
+# home-assistant automations — the bedroom's lights, music and sleep mode.
+- id: '1798326843973'
+  alias: 'Bedroom: lamps on when the door opens'
+  triggers:
+  - trigger: state
+    entity_id: binary_sensor.myggbett_door_window_sensor
+    from: 'off'
+    to: 'on'
+  - trigger: state
+    entity_id: binary_sensor.bedroom_sensor_presence
+    from: 'off'
+    to: 'on'
+  conditions:
+  - condition: template
+    value_template: |-
+      {{ trigger.entity_id == 'binary_sensor.myggbett_door_window_sensor'
+         or (is_state('binary_sensor.myggbett_door_window_sensor', 'on')
+             and (now() - trigger.from_state.last_changed).total_seconds() > 60) }}
+  - condition: or
+    conditions:
+    - condition: numeric_state
+      entity_id: sensor.bedroom_sensor_illuminance
+      below: 2
+    - condition: numeric_state
+      entity_id: sun.sun
+      attribute: elevation
+      below: 3
+  - condition: state
+    entity_id: light.bedroom_bedroom_lights
+    state: 'off'
+    for: 00:01:00
+  - condition: state
+    entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+    state: 'off'
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: binary_sensor.bedroom_sensor_presence
+      state: 'on'
+      for: 00:00:05
+  actions:
+  - action: light.turn_on
+    target:
+      entity_id: light.bedroom_bedroom_lights
+  mode: single
+
+- id: '1798326866977'
+  alias: 'Bedroom: dim light at night'
+  triggers:
+  - trigger: state
+    entity_id: binary_sensor.myggbett_door_window_sensor
+    from: 'off'
+    to: 'on'
+  conditions:
+  - condition: state
+    entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+    state: 'on'
+  - condition: or
+    conditions:
+    - condition: numeric_state
+      entity_id: sensor.bedroom_sensor_illuminance
+      below: 2
+    - condition: numeric_state
+      entity_id: sun.sun
+      attribute: elevation
+      below: 3
+  - condition: state
+    entity_id: light.kajplats_e27_ws_g95_clear_806lm
+    state: 'off'
+  actions:
+  - action: light.turn_on
+    target:
+      entity_id: light.kajplats_e27_ws_g60_clear_470lm
+  - delay: 00:03:00
+  - condition: state
+    entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+    state: 'on'
+  - action: light.turn_off
+    target:
+      entity_id: light.kajplats_e27_ws_g60_clear_470lm
+  mode: restart
+
+- id: '1798326886339'
+  alias: 'Bedroom: sleep mode with wheel channel 1'
+  triggers:
+  - trigger: state
+    entity_id: event.bilresa_scroll_wheel_channel_1
+    not_from:
+    - unavailable
+    not_to:
+    - unavailable
+    - unknown
+  conditions:
+  - condition: template
+    value_template: "{{ trigger.to_state.attributes.event_type == 'hold' }}"
+  actions:
+  - choose:
+    - conditions:
+      - condition: state
+        entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+        state: 'on'
+      sequence:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+      - condition: or
+        conditions:
+        - condition: numeric_state
+          entity_id: sensor.bedroom_sensor_illuminance
+          below: 2
+        - condition: numeric_state
+          entity_id: sun.sun
+          attribute: elevation
+          below: 3
+      - action: light.turn_on
+        target:
+          entity_id: light.bedroom_bedroom_lights
+    default:
+    - action: light.turn_off
+      target:
+        entity_id: light.bedroom_bedroom_lights
+    - wait_template: "{{ is_state('light.bedroom_bedroom_lights', 'off') }}"
+      timeout: 00:00:05
+    - action: switch.turn_on
+      target:
+        entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+  mode: single
+
+- id: '1798326902212'
+  alias: 'Bedroom: end sleep mode in the morning'
+  triggers:
+  - trigger: time
+    at: '10:00:00'
+  actions:
+  - action: switch.turn_off
+    target:
+      entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+  mode: single
+
+- id: '1798326921912'
+  alias: 'Bedroom: wake-up light'
+  triggers:
+  - trigger: time
+    at:
+      entity_id: sensor.gos_pixel_7_next_alarm
+      offset: -00:30:00
+  conditions:
+  - condition: time
+    after: 04:00:00
+    before: '11:00:00'
+  - condition: state
+    entity_id: device_tracker.lars_pixel_7
+    state: home
+  - condition: or
+    conditions:
+    - condition: numeric_state
+      entity_id: sensor.bedroom_sensor_illuminance
+      below: 2
+    - condition: numeric_state
+      entity_id: sun.sun
+      attribute: elevation
+      below: 3
+  - condition: state
+    entity_id: light.bedroom_bedroom_lights
+    state: 'off'
+  - condition: state
+    entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+    state: 'on'
+  actions:
+  - variables:
+      started: '{{ now().timestamp() }}'
+  - action: switch.turn_off
+    target:
+      entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+  - action: light.turn_on
+    target:
+      entity_id: light.kajplats_e27_ws_g60_clear_470lm
+    data:
+      brightness: 1
+      color_temp_kelvin: 2203
+  - repeat:
+      count: 60
+      sequence:
+      - if:
+        - condition: template
+          value_template: '{{ repeat.index == 21 }}'
+        then:
+        - action: light.turn_on
+          target:
+            entity_id: light.kajplats_e27_ws_g95_clear_806lm
+          data:
+            brightness: 1
+            color_temp_kelvin: 2203
+      - action: light.turn_on
+        target:
+          entity_id: |-
+            {{ ['light.kajplats_e27_ws_g60_clear_470lm']
+               + (['light.kajplats_e27_ws_g95_clear_806lm'] if repeat.index > 20 else []) }}
+        data:
+          transition: 30
+          brightness: "{% set p = repeat.index / 60 %} {% set day = state_attr('switch.bedroom_adaptive_lighting_bedroom', 'brightness_pct') | float(100) %} {{ [1, (2.55 * day * p ** 1.5) | round | int] | max }}"
+          color_temp_kelvin: "{% set p = repeat.index / 60 %} {% set day = state_attr('switch.bedroom_adaptive_lighting_bedroom', 'color_temp_kelvin') | int(5650) %} {% if p <= 1 / 3 %}2203 {% elif p <= 2 / 3 %}{{ (2203 + 497 * (3 * p - 1)) | round | int }} {% else %}{{ (2700 + (day - 2700) * (3 * p - 2)) | round | int }}{% endif %}"
+      - wait_for_trigger:
+        - trigger: state
+          entity_id: light.bedroom_bedroom_lights
+          to: 'off'
+        - trigger: state
+          entity_id:
+          - event.bilresa_scroll_wheel_channel_1
+          - event.bilresa_scroll_wheel_channel_2
+          not_from:
+          - unavailable
+          not_to:
+          - unavailable
+          - unknown
+        timeout: 00:00:30
+      - if:
+        - condition: template
+          value_template: |-
+            {{ wait.trigger is not none
+               or is_state('light.bedroom_bedroom_lights', 'off')
+               or as_timestamp(states('event.bilresa_scroll_wheel_channel_1'), 0) > started
+               or as_timestamp(states('event.bilresa_scroll_wheel_channel_2'), 0) > started }}
+        then:
+        - stop: The lamps were switched off or the wheel was used
+  - action: adaptive_lighting.set_manual_control
+    data:
+      entity_id: switch.bedroom_adaptive_lighting_bedroom
+      manual_control: false
+  mode: single
+
+- id: '1798326959008'
+  alias: 'Bedroom: lamps off when I leave home'
+  triggers:
+  - trigger: state
+    entity_id: device_tracker.lars_pixel_7
+    from: home
+    to: not_home
+    for: 00:03:00
+  actions:
+  - action: light.turn_off
+    target:
+      entity_id: light.bedroom_bedroom_lights
+  - action: switch.turn_off
+    target:
+      entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+  mode: single
+
+- id: '1798361335515'
+  alias: 'Bedroom: lamps off while I am away'
+  triggers:
+  - trigger: state
+    entity_id: light.bedroom_bedroom_lights
+    to: 'on'
+    for: 00:10:00
+  conditions:
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: device_tracker.lars_pixel_7
+      state:
+      - home
+      - unavailable
+      - unknown
+  actions:
+  - action: light.turn_off
+    target:
+      entity_id: light.bedroom_bedroom_lights
+  mode: single
+
+- id: '1798490663722'
+  alias: 'Bedroom: lamps off when the room is empty'
+  triggers:
+  - trigger: template
+    id: empty_5
+    value_template: |-
+      {{ is_state('binary_sensor.bedroom_sensor_presence', 'off')
+         and is_state('binary_sensor.bedroom_sensor_pir_detection', 'off') }}
+    for: 00:05:00
+  - trigger: template
+    id: empty_10
+    value_template: |-
+      {{ is_state('binary_sensor.bedroom_sensor_presence', 'off')
+         and is_state('binary_sensor.bedroom_sensor_pir_detection', 'off') }}
+    for: 00:10:00
+  - trigger: template
+    id: empty_30
+    value_template: |-
+      {{ is_state('binary_sensor.bedroom_sensor_presence', 'off')
+         and is_state('binary_sensor.bedroom_sensor_pir_detection', 'off') }}
+    for: 00:30:00
+  conditions:
+  - condition: state
+    entity_id: light.bedroom_bedroom_lights
+    state: 'on'
+  - condition: template
+    value_template: "{{ state_attr('automation.bedroom_wake_up_light', 'current') | int(0) == 0 }}"
+  - condition: template
+    value_template: |-
+      {% set open = is_state('binary_sensor.myggbett_door_window_sensor', 'on') %} {% set moved = (now() - states.binary_sensor.myggbett_door_window_sensor.last_changed).total_seconds() %} {{ trigger.id == 'empty_30'
+         or (trigger.id == 'empty_10' and (open or moved < 900))
+         or (trigger.id == 'empty_5' and not open and moved < 600) }}
+  actions:
+  - action: light.turn_off
+    target:
+      entity_id: light.bedroom_bedroom_lights
+  mode: single
+
+- id: '1798503781128'
+  alias: 'Bedroom: music for falling asleep'
+  triggers:
+  - trigger: state
+    entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+    from: 'off'
+    to: 'on'
+  conditions:
+  - condition: template
+    value_template: |-
+      {{ states('input_text.sleep_playlist') | trim not in ['', 'unknown', 'unavailable']
+         and states('media_player.telstar') not in ['unknown', 'unavailable'] }}
+  actions:
+  - action: switch.turn_off
+    target:
+      entity_id: switch.telstar_autoplay
+  - action: media_player.repeat_set
+    target:
+      entity_id: media_player.telstar
+    data:
+      repeat: 'off'
+  - action: media_player.volume_set
+    target:
+      entity_id: media_player.telstar
+    data:
+      volume_level: 0.15
+  - action: music_assistant.play_media
+    target:
+      entity_id: media_player.telstar
+    data:
+      media_id: "{{ states('input_text.sleep_playlist') | trim }}"
+      media_type: playlist
+      enqueue: replace
+      shuffle: true
+  mode: single
+
+- id: '1798503797311'
+  alias: 'Bedroom: stop music while sleeping'
+  triggers:
+  - trigger: state
+    entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+    to: 'on'
+    for: 00:45:00
+  - trigger: state
+    entity_id: media_player.telstar
+    to: playing
+    for: 00:45:00
+  - trigger: time
+    at: 03:00:00
+  conditions:
+  - condition: state
+    entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+    state: 'on'
+  - condition: state
+    entity_id: media_player.telstar
+    state: playing
+  actions:
+  - variables:
+      start: "{{ state_attr('media_player.telstar', 'volume_level') | float(0.15) }}"
+  - repeat:
+      while:
+      - condition: template
+        value_template: '{{ repeat.index <= 10 }}'
+      - condition: state
+        entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+        state: 'on'
+      sequence:
+      - action: media_player.volume_set
+        target:
+          entity_id: media_player.telstar
+        data:
+          volume_level: '{{ (start * (10 - repeat.index) / 10) | round(3) }}'
+      - delay: 00:00:06
+  - if:
+    - condition: state
+      entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+      state: 'on'
+    then:
+    - action: media_player.media_stop
+      target:
+        entity_id: media_player.telstar
+    - delay: 00:00:03
+  - action: media_player.volume_set
+    target:
+      entity_id: media_player.telstar
+    data:
+      volume_level: '{{ start }}'
+  mode: single
+  max_exceeded: silent
+
+- id: '1798503834693'
+  alias: 'Bedroom: morning music'
+  triggers:
+  - trigger: time
+    at:
+      entity_id: sensor.gos_pixel_7_next_alarm
+      offset: -10
+  conditions:
+  - condition: time
+    after: 04:00:00
+    before: '11:00:00'
+  - condition: state
+    entity_id: device_tracker.lars_pixel_7
+    state: home
+  - condition: template
+    value_template: "{{ states('input_text.morning_playlist') | trim not in ['', 'unknown', 'unavailable'] and states('media_player.telstar') not in ['unknown', 'unavailable'] }}"
+  - condition: or
+    conditions:
+    - condition: state
+      entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+      state: 'on'
+    - alias: The wake-up light for this alarm already ended sleep mode
+      condition: template
+      value_template: "{{ now().timestamp() - as_timestamp(state_attr('automation.bedroom_wake_up_light', 'last_triggered'), 0) < 1800 }}"
+  actions:
+  - action: switch.turn_off
+    target:
+      entity_id:
+      - switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+      - switch.telstar_autoplay
+  - action: media_player.repeat_set
+    target:
+      entity_id: media_player.telstar
+    data:
+      repeat: 'off'
+  - action: media_player.volume_set
+    target:
+      entity_id: media_player.telstar
+    data:
+      volume_level: 0.1
+  - action: music_assistant.play_media
+    target:
+      entity_id: media_player.telstar
+    data:
+      media_id: "{{ states('input_text.morning_playlist') | trim }}"
+      media_type: playlist
+      enqueue: replace
+      shuffle: true
+  - wait_template: "{{ is_state('media_player.telstar', 'playing') }}$"
+    timeout: 00:01:00
+    continue_on_timeout: false
+  - repeat:
+      count: 15
+      sequence:
+      - delay: 00:00:20
+      - if:
+        - condition: template
+          value_template: |-
+            {{ not is_state('media_player.telstar', 'playing')
+               or (state_attr('media_player.telstar', 'volume_level') | float(0) - (0.09 + 0.01 * repeat.index)) | abs > 0.015 }}
+        then:
+        - stop: Paused, or the volume was changed by hand
+      - action: media_player.volume_set
+        target:
+          entity_id: media_player.telstar
+        data:
+          volume_level: '{{ (0.10 + 0.01 * repeat.index) | round(2) }}'
+  mode: single
+
+- id: '1798503894308'
+  alias: "Bedroom: telstar's screen follows sleep mode"
+  triggers:
+  - trigger: state
+    entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+    to:
+    - 'on'
+    - 'off'
+  - trigger: state
+    entity_id: automation.bedroom_wake_up_light
+    attribute: current
+    to: 0
+  - trigger: state
+    entity_id: media_player.telstar
+    from: unavailable
+  conditions:
+  - condition: state
+    entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+    state:
+    - 'on'
+    - 'off'
+  actions:
+  - action: rest_command.telstar_sleep
+    data:
+      state: |-
+        {{ 'on' if is_state('switch.bedroom_adaptive_lighting_bedroom_sleep_mode', 'on')
+           or state_attr('automation.bedroom_wake_up_light', 'current') | int(0) > 0
+           else 'off' }}
+    continue_on_error: true
+  mode: queued
+
+- id: '1798531310717'
+  alias: 'Bedroom: music with wheel channel 3'
+  triggers:
+  - trigger: state
+    entity_id: event.bilresa_scroll_wheel_channel_3
+    not_from:
+    - unavailable
+    not_to:
+    - unavailable
+    - unknown
+  actions:
+  - choose:
+    - conditions:
+      - condition: template
+        value_template: "{{ trigger.to_state.attributes.event_type == 'press' }}"
+      sequence:
+      - action: media_player.media_play_pause
+        target:
+          entity_id: media_player.telstar
+    - conditions:
+      - condition: template
+        value_template: "{{ trigger.to_state.attributes.event_type == 'double_press' }}"
+      sequence:
+      - action: media_player.media_next_track
+        target:
+          entity_id: media_player.telstar
+  mode: queued
+
+- id: '1798531329083'
+  alias: 'Bedroom: stop music when I leave home'
+  triggers:
+  - trigger: state
+    entity_id: device_tracker.lars_pixel_7
+    from: home
+    to: not_home
+    for: 00:03:00
+  conditions:
+  - condition: state
+    entity_id: media_player.telstar
+    state: playing
+  actions:
+  - action: media_player.media_stop
+    target:
+      entity_id: media_player.telstar
+  mode: single
+
+- id: '1798710000000'
+  alias: 'Bedroom: autoplay back on after music ends'
+  description: The sleep and morning music turn autoplay off so their playlist ends.
+  triggers:
+  - trigger: state
+    entity_id: media_player.telstar
+    to: idle
+    for: 00:01:00
+  conditions:
+  - condition: state
+    entity_id: switch.telstar_autoplay
+    state: 'off'
+  actions:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.telstar_autoplay
+  mode: single

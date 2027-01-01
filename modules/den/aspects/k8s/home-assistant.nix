@@ -24,6 +24,8 @@
   # No `homeassistant:` block: it would lock the location and URLs in the UI, and this repository is public.
   configuration = ''
     default_config:
+    # First, so that it wins over an automation with the same id in the UI's own file below.
+    automation declared: !include declared-automations.yaml
     automation: !include automations.yaml
     script: !include scripts.yaml
     scene: !include scenes.yaml
@@ -112,6 +114,8 @@
         # A first login takes over the local account of the same name, without its second factor.
         automatic_user_linking: true
   '';
+
+  automations = builtins.readFile ./_home-assistant/automations.yaml;
 
   # `?kiosk` hides the header and sidebar in that tab and keeps it connected while hidden. Home Assistant has only
   # events for the last two; its own kiosk mode keeps the dashboard's header.
@@ -382,6 +386,7 @@ in {
           {
             configMaps.home-assistant.data = {
               "configuration.yaml" = configuration;
+              "automations.yaml" = automations;
               "kiosk.js" = kiosk;
               "telstar-screen.yaml" = telstarScreen;
               "http.json" = httpStore;
@@ -393,7 +398,7 @@ in {
                 # mDNS and Thread's IPv6 do not cross the pod network.
                 lan.annotation
                 # A changed config file does not restart the pod on its own.
-                // {"checksum/config" = builtins.hashString "sha256" (configuration + httpStore + policies + kiosk + telstarScreen);};
+                // {"checksum/config" = builtins.hashString "sha256" (configuration + automations + httpStore + policies + kiosk + telstarScreen);};
               spec = {
                 # A missing include puts Home Assistant in recovery mode.
                 initContainers.files = {
@@ -425,6 +430,11 @@ in {
                     "/config/configuration.yaml" = {
                       name = "settings";
                       subPath = "configuration.yaml";
+                      readOnly = true;
+                    };
+                    "/config/declared-automations.yaml" = {
+                      name = "settings";
+                      subPath = "automations.yaml";
                       readOnly = true;
                     };
                     "/config/telstar-screen.yaml" = {
