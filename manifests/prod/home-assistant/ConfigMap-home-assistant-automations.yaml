@@ -123,7 +123,10 @@ data:
         {% set moved = (now() - door.last_changed).total_seconds() %}
         {% set seen = [states.binary_sensor.bedroom_sensor_presence.last_changed,
                        states.binary_sensor.bedroom_sensor_pir_detection.last_changed] | max %}
-        {% set left = not open and (seen - door.last_changed).total_seconds() <= 90 %}
+        {# A restart resets the door's time together with this automation's; that is nobody leaving. #}
+        {% set loaded = states.automation.bedroom_lamps_off_when_the_room_is_empty.last_changed %}
+        {% set left = not open and (door.last_changed - loaded).total_seconds() > 120
+                      and (seen - door.last_changed).total_seconds() <= 90 %}
         {{ trigger.id == 'empty_30'
            or (trigger.id == 'empty_10' and (open or (left and moved < 900)))
            or (trigger.id == 'empty_5' and left and moved < 600) }}
