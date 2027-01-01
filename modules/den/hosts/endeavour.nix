@@ -36,6 +36,7 @@ in {
       k8s.immich
       k8s.firefly
       k8s.traccar
+      k8s.find-hub
       services.netbird.proxy-target
       # The knot is here: exports main's head for the behind-main alert.
       services.deploy-drift

@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: find-hub
+  namespace: find-hub
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: find-hub
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: find-hub
+    spec:
+      containers:
+        - env:
+            - name: TRUSTED_ORIGINS
+              value: find-hub.lvdar.nl
+            - name: TZ
+              value: Europe/Amsterdam
+          envFrom:
+            - secretRef:
+                name: find-hub
+          image: ghcr.io/p6g9yhk6/googlefindmytools:2.6.0
+          name: find-hub
+          ports:
+            - containerPort: 4321
+              name: http
+          volumeMounts:
+            - mountPath: /data
+              name: data
+              readOnly: false
+            - mountPath: /dev/shm
+              name: shm
+            - mountPath: /run/gfmt-browser
+              name: browser
+      enableServiceLinks: false
+      hostUsers: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - emptyDir: {}
+          name: browser
+        - name: data
+          persistentVolumeClaim:
+            claimName: find-hub-data-9411756b
+        - emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi
+          name: shm
