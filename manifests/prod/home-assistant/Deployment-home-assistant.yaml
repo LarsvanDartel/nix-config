@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: ce4c52277ce001c2c4a8080ba23656cd541810788b3b72bf541abcb0786d0483
+        checksum/config: 3d8a574067914d0ecc67a3fc7f97ba4e89e5412f0cdf74727978877ad06e51b1
         checksum/tls: c3ceb66ca7c3c529dc75918e3883b812129080bb768ecc21d676308be2024a0c
         k8s.v1.cni.cncf.io/networks: lan@lan0
       labels:
@@ -66,6 +66,10 @@ spec:
               name: settings
               readOnly: true
               subPath: kiosk.js
+            - mountPath: /config/www/telstar.js
+              name: settings
+              readOnly: true
+              subPath: telstar.js
             - mountPath: /usr/src/homeassistant/homeassistant/auth/permissions/system_policies.py
               name: settings
               readOnly: true

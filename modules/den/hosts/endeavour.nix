@@ -98,6 +98,7 @@ in {
       k8s.zigbee2mqtt
       k8s.home-assistant
       k8s.music-assistant
+      services.telstar-feed
     ];
 
     nixos = {

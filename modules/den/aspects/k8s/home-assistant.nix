@@ -2,6 +2,7 @@
 {
   den,
   inputs,
+  lib,
   ...
 }: let
   edge = import ./_edge.nix;
@@ -21,6 +22,12 @@
   image = "ghcr.io/home-assistant/home-assistant:2026.12.3";
   domain = "hass.lvdar.nl";
 
+  # For a URL. Empty while Home Assistant starts; the sensors then fill at their next scan.
+  latitude = "{{ state_attr('zone.home', 'latitude') | round(2, 'common', '') }}";
+  longitude = "{{ state_attr('zone.home', 'longitude') | round(2, 'common', '') }}";
+  location = "latitude=${latitude}&longitude=${longitude}";
+  pollen = ["alder" "birch" "grass" "mugwort" "ragweed"];
+
   # No `homeassistant:` block: it would lock the location and URLs in the UI, and this repository is public.
   configuration = ''
     default_config:
@@ -33,6 +40,102 @@
       telstar_sleep:
         url: "http://192.168.2.103:8929/{{ state }}"
         method: post
+    # Written by services.telstar-feed on this pod's host, for telstar's screen.
+    command_line:
+      - sensor:
+          name: telstar tasks
+          unique_id: telstar_tasks
+          command: cat /config/feed/tasks.json
+          scan_interval: 60
+          value_template: "{{ value_json.tasks | count }}"
+          json_attributes: [at, tasks]
+      - sensor:
+          name: telstar servers
+          unique_id: telstar_servers
+          command: cat /config/feed/servers.json
+          scan_interval: 60
+          value_template: "{{ value_json.alerts | count }}"
+          json_attributes: [at, alerts, up, cpu, memory, disk, pods, watts, kwh, backup, mediaFree, received, blocked]
+    # The location goes out rounded to about a kilometre.
+    rest:
+      - resource_template: "https://api.open-meteo.com/v1/forecast?${location}&current=apparent_temperature,wind_gusts_10m&daily=uv_index_max&wind_speed_unit=kn&forecast_days=1&timezone=Europe%2FAmsterdam"
+        scan_interval: 900
+        sensor:
+          - name: Outdoor feels like
+            unique_id: outdoor_feels_like
+            unit_of_measurement: °C
+            device_class: temperature
+            state_class: measurement
+            value_template: "{{ value_json.current.apparent_temperature }}"
+          - name: Outdoor wind gusts
+            unique_id: outdoor_wind_gusts
+            unit_of_measurement: kn
+            device_class: wind_speed
+            state_class: measurement
+            value_template: "{{ value_json.current.wind_gusts_10m }}"
+          - name: Outdoor UV index
+            unique_id: outdoor_uv_index
+            unit_of_measurement: UV index
+            state_class: measurement
+            value_template: "{{ value_json.daily.uv_index_max[0] }}"
+      - resource_template: "https://air-quality-api.open-meteo.com/v1/air-quality?${location}&current=european_aqi,pm2_5,pm10,nitrogen_dioxide,ozone,${lib.concatMapStringsSep "," (kind: "${kind}_pollen") pollen}&timezone=Europe%2FAmsterdam"
+        scan_interval: 1800
+        sensor:
+          - name: Outdoor air quality index
+            unique_id: outdoor_air_quality_index
+            device_class: aqi
+            state_class: measurement
+            value_template: "{{ value_json.current.european_aqi }}"
+          - name: Outdoor PM2.5
+            unique_id: outdoor_pm2_5
+            unit_of_measurement: µg/m³
+            device_class: pm25
+            state_class: measurement
+            value_template: "{{ value_json.current.pm2_5 }}"
+          - name: Outdoor PM10
+            unique_id: outdoor_pm10
+            unit_of_measurement: µg/m³
+            device_class: pm10
+            state_class: measurement
+            value_template: "{{ value_json.current.pm10 }}"
+          - name: Outdoor nitrogen dioxide
+            unique_id: outdoor_nitrogen_dioxide
+            unit_of_measurement: µg/m³
+            device_class: nitrogen_dioxide
+            state_class: measurement
+            value_template: "{{ value_json.current.nitrogen_dioxide }}"
+          - name: Outdoor ozone
+            unique_id: outdoor_ozone
+            unit_of_measurement: µg/m³
+            device_class: ozone
+            state_class: measurement
+            value_template: "{{ value_json.current.ozone }}"
+          # The kinds above 50 grains per m³.
+          - name: Outdoor pollen
+            unique_id: outdoor_pollen
+            value_template: >
+              {% set ns = namespace(high=[]) %}
+              {% for kind in ${builtins.toJSON pollen} %}
+                {% if value_json.current[kind ~ '_pollen'] | float(0) > 50 %}{% set ns.high = ns.high + [kind] %}{% endif %}
+              {% endfor %}
+              {{ ns.high | join(' and ') or 'none' }}
+      # From lines like `087|00:35`, one per five minutes, to "00:35,87,…".
+      - resource_template: "https://gpsgadget.buienradar.nl/data/raintext?lat=${latitude}&lon=${longitude}"
+        scan_interval: 300
+        sensor:
+          - name: Rain next two hours
+            unique_id: rain_next_two_hours
+            value_template: >
+              {% set lines = value.split() %}
+              {% set ns = namespace(out=[lines[0].split('|')[1]]) %}
+              {% for line in lines %}{% set ns.out = ns.out + [line.split('|')[0] | int | string] %}{% endfor %}
+              {{ ns.out | join(',') }}
+    recorder:
+      exclude:
+        entities:
+          - sensor.telstar_tasks
+          - sensor.telstar_servers
+          - sensor.rain_next_two_hours
     template:
       - sensor:
           - name: Bedroom absolute humidity
@@ -88,6 +191,7 @@
       extra_module_url:
         # /local is cached for a month; the hash makes a changed script a new URL.
         - /local/kiosk.js?v=${builtins.hashString "sha256" kiosk}
+        - /local/telstar.js?v=${builtins.hashString "sha256" telstarCard}
     lovelace:
       dashboards:
         telstar-screen:
@@ -143,82 +247,17 @@
     }
   '';
 
-  # telstar's screensaver: Music Assistant's player and queue while it plays, else the bedroom, where nothing reacts to the click that wakes the desktop.
-  telstarScreen = let
-    player = "media_player.telstar";
-    none = {action = "none";};
-    still = {
-      tap_action = none;
-      hold_action = none;
-      double_tap_action = none;
-    };
-    tile = entity: extra:
-      still
-      // {
-        type = "tile";
-        icon_tap_action = none;
-        inherit entity;
+  telstarCard = builtins.readFile ./_home-assistant/telstar.js;
+  telstarScreen = builtins.toJSON {
+    views = [
+      {
+        title = "telstar";
+        path = "main";
+        type = "panel";
+        cards = [{type = "custom:telstar-screen";}];
       }
-      // extra;
-    whilePlaying = condition: card: {
-      type = "conditional";
-      conditions = [
-        ({
-            condition = "state";
-            entity = player;
-          }
-          // condition)
-      ];
-      inherit card;
-    };
-  in
-    builtins.toJSON {
-      views = [
-        {
-          title = "telstar";
-          path = "main";
-          type = "panel";
-          cards = [
-            {
-              type = "vertical-stack";
-              cards = [
-                (whilePlaying {state = "playing";} {
-                  type = "iframe";
-                  # `showQueue` exists only through the patch in k8s/music-assistant.nix, which also has this address.
-                  url = "http://192.168.2.105:8095/#/discover?player=telstar&showFullscreenPlayer=true&showQueue=true";
-                  # The whole screen.
-                  aspect_ratio = "16:9";
-                  hide_background = true;
-                })
-                (whilePlaying {state_not = "playing";} {
-                  type = "grid";
-                  columns = 2;
-                  square = false;
-                  cards = [
-                    (still
-                      // {
-                        type = "clock";
-                        clock_size = "large";
-                        time_format = "24";
-                      })
-                    (still
-                      // {
-                        type = "weather-forecast";
-                        entity = "weather.home";
-                        forecast_type = "daily";
-                      })
-                    (tile "light.kajplats_e27_ws_g95_clear_806lm" {name = "Main lamp";})
-                    (tile "light.kajplats_e27_ws_g60_clear_470lm" {name = "Desk lamp";})
-                    (tile "binary_sensor.myggbett_door_window_sensor" {name = "Door";})
-                    (tile "sensor.p1_meter_power" {name = "House power";})
-                  ];
-                })
-              ];
-            }
-          ];
-        }
-      ];
-    };
+    ];
+  };
 
   # Areas everyone but an administrator may see and control. Anything else, or in no area, stays hidden.
   sharedAreas = ["kitchen" "living_room"];
@@ -386,6 +425,7 @@ in {
             configMaps.home-assistant.data = {
               "configuration.yaml" = configuration;
               "kiosk.js" = kiosk;
+              "telstar.js" = telstarCard;
               "telstar-screen.yaml" = telstarScreen;
               "http.json" = httpStore;
               "system_policies.py" = policies;
@@ -396,7 +436,7 @@ in {
                 # mDNS and Thread's IPv6 do not cross the pod network.
                 lan.annotation
                 # A changed config file does not restart the pod on its own.
-                // {"checksum/config" = builtins.hashString "sha256" (configuration + builtins.toJSON automations + httpStore + policies + kiosk + telstarScreen);};
+                // {"checksum/config" = builtins.hashString "sha256" (configuration + builtins.toJSON automations + httpStore + policies + kiosk + telstarCard + telstarScreen);};
               spec = {
                 # A missing include puts Home Assistant in recovery mode.
                 initContainers.files = {
@@ -442,6 +482,11 @@ in {
                     "/config/www/kiosk.js" = {
                       name = "settings";
                       subPath = "kiosk.js";
+                      readOnly = true;
+                    };
+                    "/config/www/telstar.js" = {
+                      name = "settings";
+                      subPath = "telstar.js";
                       readOnly = true;
                     };
                     "/usr/src/homeassistant/homeassistant/auth/permissions/system_policies.py" = {

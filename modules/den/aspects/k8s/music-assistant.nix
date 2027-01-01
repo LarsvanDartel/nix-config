@@ -44,9 +44,7 @@
   resolver = "${sitePackages}/music_assistant/controllers/player_queues/media_resolver.py";
   spotify = "${sitePackages}/music_assistant/providers/spotify/provider.py";
   daylist = "37i9dQZF1EP6YuccBxUcC1";
-  # With `showQueue` in the URL the fullscreen player opens with its queue, for telstar's screen.
-  frontendStore = "${sitePackages}/music_assistant_frontend/assets/api-CIiCqZlX.js";
-  patches = lib.warnIf (image != "ghcr.io/music-assistant/server:2.11.2") "music-assistant was bumped: check whether the daylist and `showQueue` still need the patches in k8s/music-assistant.nix, and the name of the frontend's file" ''
+  patches = lib.warnIf (image != "ghcr.io/music-assistant/server:2.11.2") "music-assistant was bumped: check whether the daylist still needs the patches in k8s/music-assistant.nix" ''
     import pathlib
 
     def patch(path, old, new):
@@ -65,7 +63,6 @@
         'cache_checksum = meta["checksum"]\n',
         'cache_checksum = str(__import__("time").time_ns()) if prov_playlist_id == "${daylist}" else meta["checksum"]\n',
     )
-    patch("${frontendStore}", "showQueueItems:!1,", "showQueueItems:location.hash.includes(`showQueue`),")
   '';
 
   unprivileged = {
@@ -158,7 +155,7 @@ in {
               };
               containers.music-assistant = {
                 securityContext = unprivileged;
-                volumeMounts = lib.genAttrs [resolver spotify frontendStore] (path: {
+                volumeMounts = lib.genAttrs [resolver spotify] (path: {
                   name = "patched";
                   subPath = baseNameOf path;
                   readOnly = true;
