@@ -38,7 +38,9 @@
     worker_processes 2;
     pid /tmp/nginx.pid;
     error_log /dev/stderr warn;
-    events {}
+    events {
+      worker_connections 4096;
+    }
     http {
       access_log /dev/stdout combined;
       server_tokens off;

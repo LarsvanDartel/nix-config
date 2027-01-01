@@ -18,12 +18,7 @@ in {
   den.aspects.k8s.typstnique = {
     includes = [den.aspects.services.k3s];
 
-    netbird-service = {host, ...}: {
-      typstnique = {
-        bearerAuth.enable = false;
-        targets = edge.targets {inherit host;};
-      };
-    };
+    tls-passthrough = {host, ...}: edge.passthrough host ["typstnique.lvdar.nl"];
 
     nixos = {config, ...}: {
       users = {
@@ -39,13 +34,13 @@ in {
         ciImages.typstnique = pinRev "typstnique";
 
         # The image sets only its LEPTOS_* paths.
-        isolation.typstnique.edge = [port];
+        isolation.typstnique.edge = [8443];
+        tls.typstnique.typstnique.upstreams."typstnique.lvdar.nl" = port;
 
         applications.typstnique.resources.deployments.typstnique.spec.template.spec.containers.typstnique.workingDir = dataDir;
         applications.typstnique.templates.webApp.typstnique = {
           image = config.cosmos.k8s.imageRefs.typstnique;
           inherit port;
-          hostnames = ["typstnique.lvdar.nl"];
           env = {
             LEPTOS_SITE_ADDR = "0.0.0.0:${toString port}";
             DATABASE_URL = "sqlite:${dataDir}/typstnique.db";

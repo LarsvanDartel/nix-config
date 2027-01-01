@@ -1,0 +1,12 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: typstnique-tls
+  namespace: typstnique
+spec:
+  dnsNames:
+    - typstnique.lvdar.nl
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt
+  secretName: typstnique-tls
