@@ -2,22 +2,13 @@
 {den, ...}: let
   defaultPort = 5000;
   media = import ./_media.nix;
+  edge = import ../k8s/_edge.nix;
 in {
   den.aspects.services.kavita = {
-    includes = [den.aspects.services.media];
+    includes = [den.aspects.services.media den.aspects.services.tls-front];
 
     # Own OIDC.
-    netbird-service = {host, ...}: {
-      kavita = {
-        bearerAuth.enable = false;
-        targets = [
-          {
-            peer = host.name;
-            port = defaultPort;
-          }
-        ];
-      };
-    };
+    tls-passthrough = {host, ...}: edge.passthroughTo 8122 host ["kavita.lvdar.nl"];
 
     kanidm-provision = {config, ...}: let
       cfg = config.cosmos.services.kavita;
@@ -111,11 +102,12 @@ in {
       };
 
       config = {
-        cosmos.services.netbird.client.exposedPorts = [cfg.port];
+        cosmos.services.tls-front.${cfg.domain} = "http://127.0.0.1:${toString cfg.port}";
 
         services.kavita = {
           enable = true;
           settings = {
+            IpAddresses = "127.0.0.1";
             # `Port`, capitalised: lowercase is accepted by the freeform
             # submodule and silently ignored by Kavita.
             Port = cfg.port;

@@ -6,7 +6,7 @@
     ...
   }: let
     inherit (lib.options) mkOption;
-    inherit (lib.types) enum lines listOf nullOr port str;
+    inherit (lib.types) enum listOf port str;
 
     cfg = config.cosmos.services.netbird;
     agent = config.services.netbird.clients.default;
@@ -65,52 +65,6 @@
           type = listOf port;
           default = [];
           description = "The same as exposedPorts, for UDP.";
-        };
-
-        proxy = {
-          reporter = mkOption {
-            type = nullOr str;
-            default = null;
-            description = ''
-              Mesh address of the host reporting netbird-proxy's address, set by
-              services.netbird.proxy-target; null where the proxy does not target.
-              See docs/src/notes/services-netbird.md#proxy-address.
-            '';
-          };
-
-          stateDir = mkOption {
-            type = str;
-            default = "/var/lib/netbird-proxy-trust";
-            readOnly = true;
-            description = "Where the followed address and the files rendered from it live.";
-          };
-
-          addressFile = mkOption {
-            type = str;
-            default = "${cfg.client.proxy.stateDir}/address";
-            readOnly = true;
-            description = "netbird-proxy's mesh address. Empty until first learned, never cleared after.";
-          };
-
-          restartUnits = mkOption {
-            type = listOf str;
-            default = [];
-            description = "Units that read the address only at start, restarted when it changes.";
-          };
-        };
-
-        proxyRealIp = mkOption {
-          type = lines;
-          readOnly = true;
-          # Glob: a missing file matches nothing instead of failing nginx, which then trusts nobody.
-          default = lib.optionalString (cfg.client.proxy.reporter != null) ''
-            include ${cfg.client.proxy.stateDir}/nginx-realip.conf*;
-          '';
-          description = ''
-            nginx server-block directives restoring the visitor's address on a
-            vhost netbird-proxy targets. Recurses X-Forwarded-For: the proxy
-            appends to it but passes a client-sent X-Real-IP through untouched.
-          '';
         };
       };
     };

@@ -24,9 +24,6 @@ in {
   den.quirks.netbird-service.description = "Public reverse-proxy services (cosmos.services.netbird.services entries), published by the NetBird server";
   den.policies.netbird-service = collectFrom "netbird-service";
 
-  den.quirks.netbird-proxy-reporter.description = "Mesh address of the host whose node-exporter reports netbird-proxy's mesh address, collected by services.netbird.proxy-target";
-  den.policies.netbird-proxy-reporter = collectFrom "netbird-proxy-reporter";
-
   den.quirks.netbird-mesh-guest.description = "Mesh grants for setup-key guests (cosmos.services.netbird.mesh.guests entries), applied by the NetBird server";
   den.policies.netbird-mesh-guest = collectFrom "netbird-mesh-guest";
 
@@ -40,9 +37,6 @@ in {
       instance = host.name;
       port = 9090;
     };
-
-    # Bracketed: it is only ever the host part of a URL.
-    netbird-proxy-reporter = {host, ...}: "[${host.meshAddress6}]";
 
     # NetBird replaces auto-groups with the token's claim, so omitting netbird-users strips mesh access
     # on next login; gated apps add their groups the same way (_netbird-groups.nix).
@@ -116,7 +110,6 @@ in {
 
       # Bouncer key is minted by cscli at runtime on this host, so it is not in sops.
       crowdsecKeyFile = "/var/lib/netbird-proxy/crowdsec-bouncer.key";
-      proxyAddressDir = "/var/lib/netbird-proxy-address";
 
       portRange = submodule {
         options = {
@@ -340,30 +333,6 @@ in {
           ExecStart = lib.getExe exec;
           LoadCredential = ["api-token:${config.sops.secrets."netbird/api-token".path}"];
         };
-      };
-
-      reportProxyAddress = pkgs.writeShellApplication {
-        name = "netbird-proxy-address";
-        runtimeInputs = with pkgs; [sqlite coreutils];
-        text = ''
-          # Embedded proxy peers are hidden from the API; since management 0.83 liveness is peer_connections.instance_id.
-          # Newest session wins: a dead proxy's ephemeral peer can stay marked connected indefinitely.
-          addr="$(sqlite3 -readonly -cmd '.timeout 10000' \
-            'file:/var/lib/netbird-mgmt/data/store.db?mode=ro' \
-            "SELECT trim(p.ip, '\"') FROM peers p JOIN peer_connections c ON c.peer_id = p.id
-             WHERE p.proxy_meta_embedded = 1 AND p.proxy_meta_cluster = '${baseDomain}' AND c.instance_id IS NOT NULL
-             ORDER BY c.session_started_at DESC LIMIT 1")"
-
-          cd ${proxyAddressDir}
-          if [[ -z $addr ]]; then
-            echo "no connected netbird-proxy peer"
-            rm -f proxy.prom
-            exit 0
-          fi
-
-          printf '# HELP netbird_proxy_peer_info The mesh address netbird-proxy dials upstreams from.\n# TYPE netbird_proxy_peer_info gauge\nnetbird_proxy_peer_info{address="%s"} 1\n' "$addr" >proxy.prom.tmp
-          mv proxy.prom.tmp proxy.prom
-        '';
       };
 
       edgeVhost = {
@@ -962,37 +931,6 @@ in {
             RandomizedDelaySec = "1h";
             Persistent = true;
             Unit = "netbird-token-expiry.service";
-          };
-        };
-
-        services.prometheus.exporters.node.extraFlags = ["--collector.textfile.directory=${proxyAddressDir}"];
-
-        systemd.services.netbird-proxy-address = {
-          description = "Export netbird-proxy's mesh address for the hosts it targets";
-          after = ["netbird-management.service"];
-          serviceConfig = {
-            Type = "oneshot";
-            ExecStart = lib.getExe reportProxyAddress;
-            StateDirectory = "netbird-proxy-address";
-            StateDirectoryMode = "0755";
-
-            CapabilityBoundingSet = [""];
-            NoNewPrivileges = true;
-            PrivateNetwork = true;
-            PrivateTmp = true;
-            ProtectHome = true;
-            ProtectSystem = "strict";
-          };
-        };
-
-        # Timer-driven: the proxy peer appears only once management is up and the proxy has enrolled.
-        systemd.timers.netbird-proxy-address = {
-          description = "Periodic netbird-proxy address export";
-          wantedBy = ["timers.target"];
-          timerConfig = {
-            OnBootSec = "1min";
-            OnUnitActiveSec = "1min";
-            Unit = "netbird-proxy-address.service";
           };
         };
       };

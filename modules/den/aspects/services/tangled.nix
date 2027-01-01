@@ -4,6 +4,7 @@
   inputs,
   ...
 }: let
+  edge = import ../k8s/_edge.nix;
   defaultPort = 5555;
   # Not 2222 (sshd's port, core.ssh). knot2 serves git over SSH here in-process, without sshd;
   # gaia DNATs public :22 to it.
@@ -56,41 +57,21 @@ in {
   };
 
   den.aspects.services.tangled = {
-    includes = [den.aspects.services.netbird.client];
+    includes = with den.aspects.services; [netbird.client tls-front];
 
     # Git clients can't do an IdP redirect; writes are authenticated by
     # the knot against ATProto identity.
-    netbird-service = {host, ...}: {
-      knot = {
-        bearerAuth.enable = false;
-        targets = [
-          {
-            peer = host.name;
-            port = defaultPort;
-          }
-        ];
-      };
-    };
+    tls-passthrough = {host, ...}: edge.passthroughTo 8122 host ["knot.lvdar.nl"];
 
     nixos = {
       config,
       lib,
-      pkgs,
       ...
     }: let
       inherit (lib.options) mkOption;
       inherit (lib.types) port str;
 
       cfg = config.cosmos.services.tangled;
-      proxy = config.cosmos.services.netbird.client.proxy;
-
-      proxyEnv = "/run/knot-rs-proxy.env";
-      writeProxyEnv = pkgs.writeShellScript "knot-rs-proxy-env" ''
-        addr="$(cat ${proxy.addressFile} 2>/dev/null || true)"
-        if [ -n "$addr" ]; then
-          printf 'KNOT_XRPC_TRUSTED_PROXY_HEADER=x-forwarded-for\nKNOT_XRPC_TRUSTED_PROXIES=%s\n' "$addr"
-        fi >${proxyEnv}
-      '';
     in {
       imports = [inputs.tangled.nixosModules.knot-rs];
 
@@ -110,7 +91,7 @@ in {
         port = mkOption {
           type = port;
           default = defaultPort;
-          description = "HTTP listener, reached over the mesh by netbird-proxy.";
+          description = "HTTP listener on loopback, behind services.tls-front.";
         };
 
         sshPort = mkOption {
@@ -150,7 +131,7 @@ in {
             server = {
               inherit (cfg) hostname;
               admins = [cfg.owner];
-              listen_addr = "0.0.0.0:${toString cfg.port}";
+              listen_addr = "127.0.0.1:${toString cfg.port}";
               ssh_listen_addr = "[::]:${toString cfg.sshPort}";
             };
             atproto = {
@@ -162,7 +143,7 @@ in {
             homepage.path = "${./_tangled/homepage.html}";
             # The GitHub mirror cannot push sha256 repositories; the module defaults to sha256.
             git.object_format = "sha1";
-            # TLS ends at netbird-proxy, so there is no certificate for h3.
+            # TLS ends at this host's nginx, which serves no h3.
             tls.http3 = false;
             sync.indexers =
               map (did: {
@@ -173,15 +154,14 @@ in {
           };
         };
 
-        # Rate-limit visitors, not netbird-proxy. "+": the sandbox cannot write /run; "-": systemd reads
-        # environment files per command, so ExecStartPre runs before the file exists.
-        systemd.services.knot-rs.serviceConfig = lib.mkIf (proxy.reporter != null) {
-          ExecStartPre = ["+${writeProxyEnv}"];
-          EnvironmentFile = ["-${proxyEnv}"];
+        # Rate-limit visitors, not the nginx in front.
+        systemd.services.knot-rs.environment = {
+          KNOT_XRPC_TRUSTED_PROXY_HEADER = "x-forwarded-for";
+          KNOT_XRPC_TRUSTED_PROXIES = "127.0.0.1";
         };
-        cosmos.services.netbird.client.proxy.restartUnits = ["knot-rs.service"];
+        cosmos.services.tls-front.${cfg.hostname} = "http://127.0.0.1:${toString cfg.port}";
 
-        cosmos.services.netbird.client.exposedPorts = [cfg.port cfg.sshPort];
+        cosmos.services.netbird.client.exposedPorts = [cfg.sshPort];
       };
     };
   };
@@ -194,17 +174,7 @@ in {
     ];
 
     # The appview calls it service-to-service; can't follow a redirect.
-    netbird-service = {host, ...}: {
-      spindle = {
-        bearerAuth.enable = false;
-        targets = [
-          {
-            peer = host.name;
-            port = defaultSpindlePort;
-          }
-        ];
-      };
-    };
+    tls-passthrough = {host, ...}: edge.passthroughTo 8122 host ["spindle.lvdar.nl"];
 
     nixos = {
       config,
@@ -265,7 +235,7 @@ in {
         port = mkOption {
           type = port;
           default = defaultSpindlePort;
-          description = "Free on this host; reached over the mesh by netbird-proxy.";
+          description = "Free on this host; on loopback, behind services.tls-front.";
         };
 
         stateDir = mkOption {
@@ -330,7 +300,7 @@ in {
           server = {
             inherit (cfg) owner;
             inherit (sCfg) hostname;
-            listenAddr = "0.0.0.0:${toString sCfg.port}";
+            listenAddr = "127.0.0.1:${toString sCfg.port}";
             repoDir = "${sCfg.stateDir}/repos";
 
             # Not upstream's default 127.0.0.1:9091. 9501: see services/node-exporter.nix.
@@ -387,7 +357,7 @@ in {
           }
         ];
 
-        cosmos.services.netbird.client.exposedPorts = [sCfg.port];
+        cosmos.services.tls-front.${sCfg.hostname} = "http://127.0.0.1:${toString sCfg.port}";
       };
     };
   };
