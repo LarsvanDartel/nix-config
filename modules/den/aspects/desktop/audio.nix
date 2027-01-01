@@ -21,6 +21,17 @@
             actions.update-props."api.alsa.soft-mixer" = true;
           }
         ];
+        extraScripts."cosmos/prefer-usb.lua" = builtins.readFile ./_audio/prefer-usb.lua;
+        extraConfig."52-prefer-usb" = {
+          "wireplumber.components" = [
+            {
+              name = "cosmos/prefer-usb.lua";
+              type = "script/lua";
+              provides = "custom.prefer-usb";
+            }
+          ];
+          "wireplumber.profiles".main."custom.prefer-usb" = "required";
+        };
       };
       # The module exits the whole daemon when Xwayland's display goes away, killing all outputs.
       extraConfig.pipewire."10-no-x11-bell"."context.properties"."module.x11.bell" = false;
