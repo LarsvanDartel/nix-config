@@ -1,0 +1,18 @@
+# stop-music-when-i-leave-home — stop telstar's player once the phone is away.
+id: '1798531329083'
+alias: 'Bedroom: stop music when I leave home'
+triggers:
+- trigger: state
+  entity_id: device_tracker.lars_pixel_7
+  from: home
+  to: not_home
+  for: 00:03:00
+conditions:
+- condition: state
+  entity_id: media_player.telstar
+  state: playing
+actions:
+- action: media_player.media_stop
+  target:
+    entity_id: media_player.telstar
+mode: single

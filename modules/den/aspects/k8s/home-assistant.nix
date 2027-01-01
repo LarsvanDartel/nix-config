@@ -25,7 +25,7 @@
   configuration = ''
     default_config:
     # First, so that it wins over an automation with the same id in the UI's own file below.
-    automation declared: !include declared-automations.yaml
+    automation declared: !include_dir_list automations
     automation: !include automations.yaml
     script: !include scripts.yaml
     scene: !include scenes.yaml
@@ -115,7 +115,11 @@
         automatic_user_linking: true
   '';
 
-  automations = builtins.readFile ./_home-assistant/automations.yaml;
+  # One file each.
+  automations = let
+    dir = ./_home-assistant/automations;
+  in
+    builtins.mapAttrs (name: _: builtins.readFile (dir + "/${name}")) (builtins.readDir dir);
 
   # `?kiosk` hides the header and sidebar in that tab and keeps it connected while hidden. Home Assistant has only
   # events for the last two; its own kiosk mode keeps the dashboard's header.
@@ -384,9 +388,9 @@ in {
         resources = lib.mkMerge [
           matterData.resources
           {
+            configMaps.home-assistant-automations.data = automations;
             configMaps.home-assistant.data = {
               "configuration.yaml" = configuration;
-              "automations.yaml" = automations;
               "kiosk.js" = kiosk;
               "telstar-screen.yaml" = telstarScreen;
               "http.json" = httpStore;
@@ -398,7 +402,7 @@ in {
                 # mDNS and Thread's IPv6 do not cross the pod network.
                 lan.annotation
                 # A changed config file does not restart the pod on its own.
-                // {"checksum/config" = builtins.hashString "sha256" (configuration + automations + httpStore + policies + kiosk + telstarScreen);};
+                // {"checksum/config" = builtins.hashString "sha256" (configuration + builtins.toJSON automations + httpStore + policies + kiosk + telstarScreen);};
               spec = {
                 # A missing include puts Home Assistant in recovery mode.
                 initContainers.files = {
@@ -432,9 +436,8 @@ in {
                       subPath = "configuration.yaml";
                       readOnly = true;
                     };
-                    "/config/declared-automations.yaml" = {
-                      name = "settings";
-                      subPath = "automations.yaml";
+                    "/config/automations" = {
+                      name = "automations";
                       readOnly = true;
                     };
                     "/config/telstar-screen.yaml" = {
@@ -475,6 +478,7 @@ in {
                 volumes = {
                   matter.persistentVolumeClaim.claimName = matterData.claim;
                   settings.configMap.name = "home-assistant";
+                  automations.configMap.name = "home-assistant-automations";
                   components.image.reference = config.cosmos.k8s.imageRefs.home-assistant-components;
                 };
               };

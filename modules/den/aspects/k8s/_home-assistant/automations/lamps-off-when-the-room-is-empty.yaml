@@ -1,0 +1,38 @@
+# lamps-off-when-the-room-is-empty — sooner when the door shows that someone left.
+id: '1798490663722'
+alias: 'Bedroom: lamps off when the room is empty'
+triggers:
+- trigger: template
+  id: empty_5
+  value_template: |-
+    {{ is_state('binary_sensor.bedroom_sensor_presence', 'off')
+       and is_state('binary_sensor.bedroom_sensor_pir_detection', 'off') }}
+  for: 00:05:00
+- trigger: template
+  id: empty_10
+  value_template: |-
+    {{ is_state('binary_sensor.bedroom_sensor_presence', 'off')
+       and is_state('binary_sensor.bedroom_sensor_pir_detection', 'off') }}
+  for: 00:10:00
+- trigger: template
+  id: empty_30
+  value_template: |-
+    {{ is_state('binary_sensor.bedroom_sensor_presence', 'off')
+       and is_state('binary_sensor.bedroom_sensor_pir_detection', 'off') }}
+  for: 00:30:00
+conditions:
+- condition: state
+  entity_id: light.bedroom_bedroom_lights
+  state: 'on'
+- condition: template
+  value_template: "{{ state_attr('automation.bedroom_wake_up_light', 'current') | int(0) == 0 }}"
+- condition: template
+  value_template: |-
+    {% set open = is_state('binary_sensor.myggbett_door_window_sensor', 'on') %} {% set moved = (now() - states.binary_sensor.myggbett_door_window_sensor.last_changed).total_seconds() %} {{ trigger.id == 'empty_30'
+       or (trigger.id == 'empty_10' and (open or moved < 900))
+       or (trigger.id == 'empty_5' and not open and moved < 600) }}
+actions:
+- action: light.turn_off
+  target:
+    entity_id: light.bedroom_bedroom_lights
+mode: single

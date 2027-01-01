@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: 471e21f909a7b53bd27b946f653495e592ec7073cb5fb3c2e720ba99bd17b160
+        checksum/config: d4e304ee0619cede072b5e3b4394bf7d8ec641a687efe349fbff7d444f4302db
         k8s.v1.cni.cncf.io/networks: lan@lan0
       labels:
         app.kubernetes.io/name: home-assistant
@@ -47,6 +47,9 @@ spec:
             - mountPath: /config
               name: config
               readOnly: false
+            - mountPath: /config/automations
+              name: automations
+              readOnly: true
             - mountPath: /config/configuration.yaml
               name: settings
               readOnly: true
@@ -54,10 +57,6 @@ spec:
             - mountPath: /config/custom_components
               name: components
               readOnly: true
-            - mountPath: /config/declared-automations.yaml
-              name: settings
-              readOnly: true
-              subPath: automations.yaml
             - mountPath: /config/telstar-screen.yaml
               name: settings
               readOnly: true
@@ -123,6 +122,9 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       volumes:
+        - configMap:
+            name: home-assistant-automations
+          name: automations
         - image:
             reference: registry.k3s.internal:5500/home-assistant-components:n30hjh1nis4fssf9hkcxg7d9cw2pmnap
           name: components

@@ -1,0 +1,11 @@
+# end-sleep-mode-in-the-morning — sleep mode off at 10:00.
+id: '1798326902212'
+alias: 'Bedroom: end sleep mode in the morning'
+triggers:
+- trigger: time
+  at: '10:00:00'
+actions:
+- action: switch.turn_off
+  target:
+    entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+mode: single

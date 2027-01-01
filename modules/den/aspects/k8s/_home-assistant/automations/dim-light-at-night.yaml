@@ -1,0 +1,36 @@
+# dim-light-at-night — the desk lamp for three minutes when the door opens in sleep mode.
+id: '1798326866977'
+alias: 'Bedroom: dim light at night'
+triggers:
+- trigger: state
+  entity_id: binary_sensor.myggbett_door_window_sensor
+  from: 'off'
+  to: 'on'
+conditions:
+- condition: state
+  entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+  state: 'on'
+- condition: or
+  conditions:
+  - condition: numeric_state
+    entity_id: sensor.bedroom_sensor_illuminance
+    below: 2
+  - condition: numeric_state
+    entity_id: sun.sun
+    attribute: elevation
+    below: 3
+- condition: state
+  entity_id: light.kajplats_e27_ws_g95_clear_806lm
+  state: 'off'
+actions:
+- action: light.turn_on
+  target:
+    entity_id: light.kajplats_e27_ws_g60_clear_470lm
+- delay: 00:03:00
+- condition: state
+  entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+  state: 'on'
+- action: light.turn_off
+  target:
+    entity_id: light.kajplats_e27_ws_g60_clear_470lm
+mode: restart

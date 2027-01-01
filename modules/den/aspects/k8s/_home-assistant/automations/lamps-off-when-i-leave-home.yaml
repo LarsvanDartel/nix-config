@@ -1,0 +1,17 @@
+# lamps-off-when-i-leave-home — lamps and sleep mode off once the phone is away.
+id: '1798326959008'
+alias: 'Bedroom: lamps off when I leave home'
+triggers:
+- trigger: state
+  entity_id: device_tracker.lars_pixel_7
+  from: home
+  to: not_home
+  for: 00:03:00
+actions:
+- action: light.turn_off
+  target:
+    entity_id: light.bedroom_bedroom_lights
+- action: switch.turn_off
+  target:
+    entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+mode: single

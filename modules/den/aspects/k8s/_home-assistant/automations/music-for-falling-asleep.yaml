@@ -1,0 +1,36 @@
+# music-for-falling-asleep — play the sleep playlist when sleep mode starts.
+id: '1798503781128'
+alias: 'Bedroom: music for falling asleep'
+triggers:
+- trigger: state
+  entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+  from: 'off'
+  to: 'on'
+conditions:
+- condition: template
+  value_template: |-
+    {{ states('input_text.sleep_playlist') | trim not in ['', 'unknown', 'unavailable']
+       and states('media_player.telstar') not in ['unknown', 'unavailable'] }}
+actions:
+- action: switch.turn_off
+  target:
+    entity_id: switch.telstar_autoplay
+- action: media_player.repeat_set
+  target:
+    entity_id: media_player.telstar
+  data:
+    repeat: 'off'
+- action: media_player.volume_set
+  target:
+    entity_id: media_player.telstar
+  data:
+    volume_level: 0.15
+- action: music_assistant.play_media
+  target:
+    entity_id: media_player.telstar
+  data:
+    media_id: "{{ states('input_text.sleep_playlist') | trim }}"
+    media_type: playlist
+    enqueue: replace
+    shuffle: true
+mode: single

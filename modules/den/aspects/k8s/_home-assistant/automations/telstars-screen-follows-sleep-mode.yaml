@@ -1,0 +1,31 @@
+# telstars-screen-follows-sleep-mode — screen off in sleep mode and during the wake-up light.
+id: '1798503894308'
+alias: "Bedroom: telstar's screen follows sleep mode"
+triggers:
+- trigger: state
+  entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+  to:
+  - 'on'
+  - 'off'
+- trigger: state
+  entity_id: automation.bedroom_wake_up_light
+  attribute: current
+  to: 0
+- trigger: state
+  entity_id: media_player.telstar
+  from: unavailable
+conditions:
+- condition: state
+  entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+  state:
+  - 'on'
+  - 'off'
+actions:
+- action: rest_command.telstar_sleep
+  data:
+    state: |-
+      {{ 'on' if is_state('switch.bedroom_adaptive_lighting_bedroom_sleep_mode', 'on')
+         or state_attr('automation.bedroom_wake_up_light', 'current') | int(0) > 0
+         else 'off' }}
+  continue_on_error: true
+mode: queued

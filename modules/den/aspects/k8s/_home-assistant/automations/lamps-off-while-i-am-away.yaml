@@ -1,0 +1,22 @@
+# lamps-off-while-i-am-away — switch off lamps that went on with nobody home.
+id: '1798361335515'
+alias: 'Bedroom: lamps off while I am away'
+triggers:
+- trigger: state
+  entity_id: light.bedroom_bedroom_lights
+  to: 'on'
+  for: 00:10:00
+conditions:
+- condition: not
+  conditions:
+  - condition: state
+    entity_id: device_tracker.lars_pixel_7
+    state:
+    - home
+    - unavailable
+    - unknown
+actions:
+- action: light.turn_off
+  target:
+    entity_id: light.bedroom_bedroom_lights
+mode: single

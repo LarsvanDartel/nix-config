@@ -1,0 +1,54 @@
+# stop-music-while-sleeping — fade out after 45 minutes of sleep mode, or at 03:00.
+id: '1798503797311'
+alias: 'Bedroom: stop music while sleeping'
+triggers:
+- trigger: state
+  entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+  to: 'on'
+  for: 00:45:00
+- trigger: state
+  entity_id: media_player.telstar
+  to: playing
+  for: 00:45:00
+- trigger: time
+  at: 03:00:00
+conditions:
+- condition: state
+  entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+  state: 'on'
+- condition: state
+  entity_id: media_player.telstar
+  state: playing
+actions:
+- variables:
+    start: "{{ state_attr('media_player.telstar', 'volume_level') | float(0.15) }}"
+- repeat:
+    while:
+    - condition: template
+      value_template: '{{ repeat.index <= 10 }}'
+    - condition: state
+      entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+      state: 'on'
+    sequence:
+    - action: media_player.volume_set
+      target:
+        entity_id: media_player.telstar
+      data:
+        volume_level: '{{ (start * (10 - repeat.index) / 10) | round(3) }}'
+    - delay: 00:00:06
+- if:
+  - condition: state
+    entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+    state: 'on'
+  then:
+  - action: media_player.media_stop
+    target:
+      entity_id: media_player.telstar
+  - delay: 00:00:03
+- action: media_player.volume_set
+  target:
+    entity_id: media_player.telstar
+  data:
+    volume_level: '{{ start }}'
+mode: single
+max_exceeded: silent

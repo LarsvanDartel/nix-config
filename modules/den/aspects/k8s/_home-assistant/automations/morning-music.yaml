@@ -1,0 +1,69 @@
+# morning-music — play the morning playlist at the phone's alarm, in sleep mode.
+id: '1798503834693'
+alias: 'Bedroom: morning music'
+triggers:
+- trigger: time
+  at:
+    entity_id: sensor.gos_pixel_7_next_alarm
+    offset: -10
+conditions:
+- condition: time
+  after: 04:00:00
+  before: '11:00:00'
+- condition: state
+  entity_id: device_tracker.lars_pixel_7
+  state: home
+- condition: template
+  value_template: "{{ states('input_text.morning_playlist') | trim not in ['', 'unknown', 'unavailable'] and states('media_player.telstar') not in ['unknown', 'unavailable'] }}"
+- condition: or
+  conditions:
+  - condition: state
+    entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+    state: 'on'
+  - alias: The wake-up light for this alarm already ended sleep mode
+    condition: template
+    value_template: "{{ now().timestamp() - as_timestamp(state_attr('automation.bedroom_wake_up_light', 'last_triggered'), 0) < 1800 }}"
+actions:
+- action: switch.turn_off
+  target:
+    entity_id:
+    - switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+    - switch.telstar_autoplay
+- action: media_player.repeat_set
+  target:
+    entity_id: media_player.telstar
+  data:
+    repeat: 'off'
+- action: media_player.volume_set
+  target:
+    entity_id: media_player.telstar
+  data:
+    volume_level: 0.1
+- action: music_assistant.play_media
+  target:
+    entity_id: media_player.telstar
+  data:
+    media_id: "{{ states('input_text.morning_playlist') | trim }}"
+    media_type: playlist
+    enqueue: replace
+    shuffle: true
+- wait_template: "{{ is_state('media_player.telstar', 'playing') }}$"
+  timeout: 00:01:00
+  continue_on_timeout: false
+- repeat:
+    count: 15
+    sequence:
+    - delay: 00:00:20
+    - if:
+      - condition: template
+        value_template: |-
+          {{ not is_state('media_player.telstar', 'playing')
+             or (state_attr('media_player.telstar', 'volume_level') | float(0) - (0.09 + 0.01 * repeat.index)) | abs > 0.015 }}
+      then:
+      - stop: Paused, or the volume was changed by hand
+    - action: media_player.volume_set
+      target:
+        entity_id: media_player.telstar
+      data:
+        volume_level: '{{ (0.10 + 0.01 * repeat.index) | round(2) }}'
+mode: single

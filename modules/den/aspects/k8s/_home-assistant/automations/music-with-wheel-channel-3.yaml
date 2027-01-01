@@ -1,0 +1,28 @@
+# music-with-wheel-channel-3 — press to play or pause, double press for the next track.
+id: '1798531310717'
+alias: 'Bedroom: music with wheel channel 3'
+triggers:
+- trigger: state
+  entity_id: event.bilresa_scroll_wheel_channel_3
+  not_from:
+  - unavailable
+  not_to:
+  - unavailable
+  - unknown
+actions:
+- choose:
+  - conditions:
+    - condition: template
+      value_template: "{{ trigger.to_state.attributes.event_type == 'press' }}"
+    sequence:
+    - action: media_player.media_play_pause
+      target:
+        entity_id: media_player.telstar
+  - conditions:
+    - condition: template
+      value_template: "{{ trigger.to_state.attributes.event_type == 'double_press' }}"
+    sequence:
+    - action: media_player.media_next_track
+      target:
+        entity_id: media_player.telstar
+mode: queued

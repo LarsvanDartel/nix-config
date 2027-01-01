@@ -1,0 +1,18 @@
+# autoplay-back-on-after-music-ends — undo what the sleep and morning music switched off.
+id: '1798710000000'
+alias: 'Bedroom: autoplay back on after music ends'
+description: The sleep and morning music turn autoplay off so their playlist ends.
+triggers:
+- trigger: state
+  entity_id: media_player.telstar
+  to: idle
+  for: 00:01:00
+conditions:
+- condition: state
+  entity_id: switch.telstar_autoplay
+  state: 'off'
+actions:
+- action: switch.turn_on
+  target:
+    entity_id: switch.telstar_autoplay
+mode: single

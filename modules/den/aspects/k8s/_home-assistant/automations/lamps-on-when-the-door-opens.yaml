@@ -1,0 +1,45 @@
+# lamps-on-when-the-door-opens — light the dark room when someone comes in, outside sleep mode.
+id: '1798326843973'
+alias: 'Bedroom: lamps on when the door opens'
+triggers:
+- trigger: state
+  entity_id: binary_sensor.myggbett_door_window_sensor
+  from: 'off'
+  to: 'on'
+- trigger: state
+  entity_id: binary_sensor.bedroom_sensor_presence
+  from: 'off'
+  to: 'on'
+conditions:
+- condition: template
+  value_template: |-
+    {{ trigger.entity_id == 'binary_sensor.myggbett_door_window_sensor'
+       or (is_state('binary_sensor.myggbett_door_window_sensor', 'on')
+           and (now() - trigger.from_state.last_changed).total_seconds() > 60) }}
+- condition: or
+  conditions:
+  - condition: numeric_state
+    entity_id: sensor.bedroom_sensor_illuminance
+    below: 2
+  - condition: numeric_state
+    entity_id: sun.sun
+    attribute: elevation
+    below: 3
+- condition: state
+  entity_id: light.bedroom_bedroom_lights
+  state: 'off'
+  for: 00:01:00
+- condition: state
+  entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+  state: 'off'
+- condition: not
+  conditions:
+  - condition: state
+    entity_id: binary_sensor.bedroom_sensor_presence
+    state: 'on'
+    for: 00:00:05
+actions:
+- action: light.turn_on
+  target:
+    entity_id: light.bedroom_bedroom_lights
+mode: single

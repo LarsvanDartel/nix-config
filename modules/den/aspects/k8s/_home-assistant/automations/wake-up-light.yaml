@@ -1,0 +1,92 @@
+# wake-up-light — brighten the lamps over the half hour before the phone's alarm, in sleep mode.
+id: '1798326921912'
+alias: 'Bedroom: wake-up light'
+triggers:
+- trigger: time
+  at:
+    entity_id: sensor.gos_pixel_7_next_alarm
+    offset: -00:30:00
+conditions:
+- condition: time
+  after: 04:00:00
+  before: '11:00:00'
+- condition: state
+  entity_id: device_tracker.lars_pixel_7
+  state: home
+- condition: or
+  conditions:
+  - condition: numeric_state
+    entity_id: sensor.bedroom_sensor_illuminance
+    below: 2
+  - condition: numeric_state
+    entity_id: sun.sun
+    attribute: elevation
+    below: 3
+- condition: state
+  entity_id: light.bedroom_bedroom_lights
+  state: 'off'
+- condition: state
+  entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+  state: 'on'
+actions:
+- variables:
+    started: '{{ now().timestamp() }}'
+- action: switch.turn_off
+  target:
+    entity_id: switch.bedroom_adaptive_lighting_bedroom_sleep_mode
+- action: light.turn_on
+  target:
+    entity_id: light.kajplats_e27_ws_g60_clear_470lm
+  data:
+    brightness: 1
+    color_temp_kelvin: 2203
+- repeat:
+    count: 60
+    sequence:
+    - if:
+      - condition: template
+        value_template: '{{ repeat.index == 21 }}'
+      then:
+      - action: light.turn_on
+        target:
+          entity_id: light.kajplats_e27_ws_g95_clear_806lm
+        data:
+          brightness: 1
+          color_temp_kelvin: 2203
+    - action: light.turn_on
+      target:
+        entity_id: |-
+          {{ ['light.kajplats_e27_ws_g60_clear_470lm']
+             + (['light.kajplats_e27_ws_g95_clear_806lm'] if repeat.index > 20 else []) }}
+      data:
+        transition: 30
+        brightness: "{% set p = repeat.index / 60 %} {% set day = state_attr('switch.bedroom_adaptive_lighting_bedroom', 'brightness_pct') | float(100) %} {{ [1, (2.55 * day * p ** 1.5) | round | int] | max }}"
+        color_temp_kelvin: "{% set p = repeat.index / 60 %} {% set day = state_attr('switch.bedroom_adaptive_lighting_bedroom', 'color_temp_kelvin') | int(5650) %} {% if p <= 1 / 3 %}2203 {% elif p <= 2 / 3 %}{{ (2203 + 497 * (3 * p - 1)) | round | int }} {% else %}{{ (2700 + (day - 2700) * (3 * p - 2)) | round | int }}{% endif %}"
+    - wait_for_trigger:
+      - trigger: state
+        entity_id: light.bedroom_bedroom_lights
+        to: 'off'
+      - trigger: state
+        entity_id:
+        - event.bilresa_scroll_wheel_channel_1
+        - event.bilresa_scroll_wheel_channel_2
+        not_from:
+        - unavailable
+        not_to:
+        - unavailable
+        - unknown
+      timeout: 00:00:30
+    - if:
+      - condition: template
+        value_template: |-
+          {{ wait.trigger is not none
+             or is_state('light.bedroom_bedroom_lights', 'off')
+             or as_timestamp(states('event.bilresa_scroll_wheel_channel_1'), 0) > started
+             or as_timestamp(states('event.bilresa_scroll_wheel_channel_2'), 0) > started }}
+      then:
+      - stop: The lamps were switched off or the wheel was used
+- action: adaptive_lighting.set_manual_control
+  data:
+    entity_id: switch.bedroom_adaptive_lighting_bedroom
+    manual_control: false
+mode: single
