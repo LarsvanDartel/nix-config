@@ -226,8 +226,7 @@ in {
             };
           })
           (mkIf cfg.mesh.enable {
-            # lvdar.nl is unsigned today; this keeps the unsigned mesh answers from
-            # going bogus (SERVFAIL) once lvdar.nl is signed.
+            # lvdar.nl is signed: without this NetBird's unsigned answers would be bogus (SERVFAIL).
             server = {
               domain-insecure = netbird.dnsDomain;
 

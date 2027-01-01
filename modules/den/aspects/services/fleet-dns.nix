@@ -9,7 +9,7 @@
   meshAddress = name: den.hosts.x86_64-linux.${name}.meshAddress6;
 in {
   den.aspects.services.fleet-dns = {
-    includes = [den.aspects.services.netbird.client];
+    includes = [den.aspects.services.netbird.client den.policies.mesh-dns-record];
 
     # Host-scope homeManager is dropped by den; to-users is the edge into homes.
     provides.to-users.homeManager = {
@@ -35,6 +35,7 @@ in {
       config,
       lib,
       pkgs,
+      mesh-dns-record,
       ...
     }: let
       inherit (lib.options) mkOption;
@@ -236,8 +237,8 @@ in {
               # Always the lowest-RTT forwarder (endeavour): gaia's answers pick farther CDN servers.
               fast-server-permil = 1000;
               fast-server-num = 1;
-              # A campus-only answer need not be covered by the zone's public signatures.
-              domain-insecure = cfg.campusDomains;
+              # Campus-only and mesh-only answers are not covered by their zones' public signatures.
+              domain-insecure = cfg.campusDomains ++ [config.cosmos.services.netbird.dnsDomain] ++ lib.concatMap lib.attrNames mesh-dns-record;
               prefer-ip6 = true;
               edns-buffer-size = 1232;
             };
