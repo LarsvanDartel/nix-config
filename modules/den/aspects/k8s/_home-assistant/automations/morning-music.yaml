@@ -47,7 +47,7 @@ actions:
     media_type: playlist
     enqueue: replace
     shuffle: true
-- wait_template: "{{ is_state('media_player.telstar', 'playing') }}$"
+- wait_template: "{{ is_state('media_player.telstar', 'playing') }}"
   timeout: 00:01:00
   continue_on_timeout: false
 - repeat:

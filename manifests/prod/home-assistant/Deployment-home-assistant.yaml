@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: 8cd881f4e3e00078b80c3ed2b2964fde1b7c9dd9398ee292a275cecd395b1026
+        checksum/config: 4b4084cc087d8c6cbc9546df1e5da415edbf68d1b420140bb7de6505744e1947
         k8s.v1.cni.cncf.io/networks: lan@lan0
       labels:
         app.kubernetes.io/name: home-assistant
