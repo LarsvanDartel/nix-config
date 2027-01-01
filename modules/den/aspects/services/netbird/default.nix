@@ -259,11 +259,20 @@ in {
       };
 
       setupKeyGroups = map (n: "guest-${n}") (lib.attrNames mesh.guests);
+      networkGroup = n: "network-${n}";
+      networkGroups = map networkGroup (lib.attrNames mesh.networks);
 
       desired = pkgs.writeText "netbird-desired.json" (builtins.toJSON {
         prefix = managedPrefix;
         groups = lib.mapAttrs' (n: lib.nameValuePair (ref n)) mesh.groups;
-        setupKeyGroups = map ref setupKeyGroups;
+        emptyGroups = map ref (setupKeyGroups ++ networkGroups);
+        networks =
+          lib.mapAttrsToList (n: net: {
+            name = ref n;
+            inherit (net) cidr router;
+            group = ref (networkGroup n);
+          })
+          mesh.networks;
         # One rule per policy: NetBird silently keeps only a policy's first rule.
         policies = lib.mapAttrsToList renderPolicy mesh.policies;
 
@@ -446,6 +455,24 @@ in {
             description = "Non-fleet peers that reach every fleet host on any port; the fleet cannot reach them.";
           };
 
+          networks = mkOption {
+            type = attrsOf (submodule {
+              options = {
+                cidr = mkOption {type = str;};
+                router = mkOption {
+                  type = str;
+                  description = "The peer behind which the range lives.";
+                };
+                sources = mkOption {
+                  type = listOf str;
+                  description = "Groups that get the route and may use it.";
+                };
+              };
+            });
+            default = {};
+            description = "Ranges NetBird routes to one peer, which sees the clients' own mesh addresses.";
+          };
+
           operatorCallbacks = mkOption {
             type = attrsOf (grant "Fleet peers that may open connections to the operators.");
             default = {};
@@ -466,7 +493,7 @@ in {
 
       config = {
         assertions = let
-          known = lib.attrNames mesh.groups ++ setupKeyGroups ++ ["All"];
+          known = lib.attrNames mesh.groups ++ setupKeyGroups ++ networkGroups ++ ["All"];
           # A passed-through name served elsewhere would be decrypted here, or publish a mesh-only one.
           claimed = map (s: s.domain) (lib.attrValues cfg.services) ++ lib.attrNames (lib.attrByPath ["cosmos" "services" "unbound" "localRecords"] {} config);
           twice = lib.intersectLists (lib.attrNames cfg.passthrough) claimed;
@@ -487,6 +514,17 @@ in {
         cosmos.services.netbird.passthrough = lib.mkMerge tls-passthrough;
         cosmos.services.netbird.mesh = lib.mkMerge [
           {guests = lib.mkMerge netbird-mesh-guest;}
+
+          {
+            policies =
+              lib.mapAttrs' (n: net:
+                lib.nameValuePair "network-${n}" {
+                  description = "To ${net.cidr} behind ${net.router}";
+                  inherit (net) sources;
+                  destinations = [(networkGroup n)];
+                })
+              mesh.networks;
+          }
 
           (lib.mkIf (mesh.fleet != []) {
             groups = {

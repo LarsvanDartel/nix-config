@@ -9,7 +9,7 @@
   gidNumber = 65600;
   gid = toString gidNumber;
   genixBase = import ./_genix.nix {inherit inputs lib;};
-  inherit (import ../core/_networks.nix {inherit inputs lib;}) appAddress;
+  inherit (import ../core/_networks.nix {inherit inputs;}) appAddress;
   # team's other dotfiles hard-code /home/team. Copied: the apps rewrite them (VS Code's settings,
   # Firefox's profile). .vscode only links the 1.4 GB read-only extensions.
   copied = [".config/Code" ".mozilla" ".config/nvim" ".config/autostart"];

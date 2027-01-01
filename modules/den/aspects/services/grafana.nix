@@ -9,7 +9,7 @@
   tlsPort = 8124;
 in {
   den.aspects.services.grafana = {
-    includes = with den.aspects.services; [netbird.client nginx prometheus loki];
+    includes = with den.aspects.services; [netbird.client nginx app-ingress prometheus loki];
 
     mesh-dns-record = edge.meshDns [defaultDomain];
 
@@ -132,6 +132,10 @@ in {
             proxyPass = "http://127.0.0.1:${toString cfg.port}";
             proxyWebsockets = true;
           };
+        };
+        cosmos.services.app-ingress.names.${cfg.domain} = {
+          exposure = "mesh";
+          https = "127.0.0.1:${toString tlsPort}";
         };
         # The resolvers answer the name themselves and would hide the challenge record.
         security.acme.certs.${cfg.domain}.dnsResolver = "1.1.1.1:53";

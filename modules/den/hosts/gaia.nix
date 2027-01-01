@@ -4,7 +4,7 @@
   inputs,
   ...
 }: let
-  inherit (import ../aspects/core/_networks.nix {inherit inputs;}) gaiaAddress6 homePrefix6;
+  inherit (import ../aspects/core/_networks.nix {inherit inputs;}) gaiaAddress6 homePrefix6 meshAppPrefix;
 in {
   den.hosts.x86_64-linux.gaia = {
     users.nixos = {};
@@ -214,6 +214,11 @@ in {
       cosmos.services.netbird.mesh = {
         fleet = denHosts;
         operators = ["panther"];
+        networks.apps = {
+          cidr = meshAppPrefix;
+          router = "endeavour";
+          sources = ["fleet" "operators"];
+        };
         # KDE Connect off the home LAN: the phone sends its UDP identity to voyager's mesh IP, then voyager
         # dials the phone's TCP port back. voyager is the only host with home.kde-connect.
         operatorCallbacks.kde-connect = {

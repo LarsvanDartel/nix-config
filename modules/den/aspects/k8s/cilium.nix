@@ -10,6 +10,9 @@ in {
     kanidm-provision = edge.meshOrigin ["hubble"] {};
 
     nixos = {pkgs, ...}: {
+      # Its sidecar runs in Cilium's namespace, not one named after the application.
+      cosmos.services.app-ingress.names."hubble.lvdar.nl".https = "hubble-gate-tls.kube-system.svc.cluster.local:8443";
+
       # Installed by k3s, not Argo CD, whose own pods need the network first.
       services.k3s.autoDeployCharts.cilium = {
         repo = "https://helm.cilium.io/";

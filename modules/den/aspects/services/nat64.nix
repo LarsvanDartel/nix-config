@@ -5,7 +5,7 @@
   lib,
   ...
 }: let
-  inherit (import ../core/_networks.nix {inherit inputs lib;}) appPrefix homeDnsPrefix homePrefix6 nat64Pool4 nat64Prefix;
+  inherit (import ../core/_networks.nix {inherit inputs;}) appPrefix homeDnsPrefix homePrefix6 nat64Pool4 nat64Prefix;
 
   interface = "nat64";
   split = cidr: let

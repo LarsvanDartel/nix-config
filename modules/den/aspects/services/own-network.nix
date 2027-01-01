@@ -5,7 +5,7 @@
   lib,
   ...
 }: let
-  inherit (import ../core/_networks.nix {inherit inputs lib;}) homeDnsPrefix nat64Pool4 nat64Prefix ownPrefix4;
+  inherit (import ../core/_networks.nix {inherit inputs;}) homeDnsPrefix nat64Pool4 nat64Prefix ownPrefix4;
 
   interface = "own";
   port = "eno2";

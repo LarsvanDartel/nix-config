@@ -47,11 +47,11 @@ rec {
     };
   };
 
-  # Mesh-only names: IPv4 alone, as Envoy's :443 is a NodePort and the cluster has no IPv6.
+  # Mesh-only names: an address of their own (services.app-ingress), and over IPv4 Envoy's NodePort :443.
   meshDns = domains: {host, ...}:
     builtins.listToAttrs (map (name: {
         inherit name;
-        value = [host.meshAddress];
+        value = [((import ../core/_networks.nix {}).meshAppAddress name) host.meshAddress];
       })
       domains);
 

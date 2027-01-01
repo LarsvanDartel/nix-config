@@ -1,4 +1,4 @@
-# services.app-ingress — an IPv6 address per public name: nginx on endeavour hands each to its app, .edge holds gaia's own names, app-dns publishes them.
+# services.app-ingress — an IPv6 address per name: nginx on endeavour hands each to its app, .edge holds gaia's own names, app-dns publishes the public ones.
 {
   den,
   inputs,
@@ -6,8 +6,8 @@
   ...
 }: let
   inherit (lib) mkOption;
-  inherit (lib.types) attrsOf bool nullOr str submodule;
-  inherit (import ../core/_networks.nix {inherit inputs lib;}) appAddress edgeNameAddress edgePrefix gaiaAddress4;
+  inherit (lib.types) attrsOf bool enum nullOr str submodule;
+  inherit (import ../core/_networks.nix {inherit inputs;}) appAddress edgeNameAddress edgePrefix gaiaAddress4 meshAppAddress meshAppPrefix;
 
   # Served by gaia itself. Not netbird and mail: STUN, SMTP and reverse DNS need gaia's main address.
   gaiaNames = ["ntfy.lvdar.nl" "status.lvdar.nl" "webmail.lvdar.nl"];
@@ -27,7 +27,22 @@ in {
       # The source address for local backends, so that they trust its PROXY header and no other local client's.
       localSource = "127.0.0.2";
 
-      listeners = lib.mapAttrsToList (name: entry: entry // {address = appAddress name;}) cfg.names;
+      listeners =
+        lib.mapAttrsToList (name: entry:
+          entry
+          // {
+            public = entry.exposure == "public";
+            address =
+              (
+                if entry.exposure == "public"
+                then appAddress
+                else meshAppAddress
+              )
+              name;
+          })
+        cfg.names;
+      public = lib.filter (e: e.public) listeners;
+      meshInterface = config.services.netbird.clients.default.interface;
       withHttps = lib.filter (e: e.https != null) listeners;
 
       # The cluster's DNS is asked at run time: nginx starts without k3s and follows a recreated Service.
@@ -61,14 +76,14 @@ in {
             })
           e.${protocol})
         listeners;
-      ports = protocol: lib.unique (lib.concatMap (e: map lib.toInt (lib.attrNames e.${protocol})) listeners);
+      ports = protocol: lib.unique (lib.concatMap (e: map lib.toInt (lib.attrNames e.${protocol})) public);
 
       desired = pkgs.writeText "app-dns.json" (builtins.toJSON (
         map (e: {
           inherit (e) name address;
           https = e.https != null;
         })
-        listeners
+        public
         ++ map (name: {
           inherit name;
           address = edgeNameAddress name;
@@ -86,7 +101,7 @@ in {
       options.cosmos.services.app-ingress = {
         names = mkOption {
           default = {};
-          description = "Public hostname → what its own address serves. Apps with a public cosmos.k8s.tls or a tls-front entry are in it already.";
+          description = "Hostname → what its own address serves. Apps with a cosmos.k8s.tls or tls-front entry are in it already.";
           type = attrsOf (submodule ({name, ...}: {
             options = {
               name = mkOption {
@@ -95,10 +110,15 @@ in {
                 readOnly = true;
                 internal = true;
               };
+              exposure = mkOption {
+                type = enum ["public" "mesh"];
+                default = "public";
+                description = "public: reached through gaia and published in DNS. mesh: only over NetBird, without a PROXY header.";
+              };
               https = mkOption {
                 type = nullOr str;
                 default = null;
-                description = "Backend of port 443, which ends TLS itself and gets a PROXY header. Port 80 redirects to it.";
+                description = "Backend of port 443, which ends TLS itself and, for a public name, gets a PROXY header. Port 80 redirects to it.";
               };
               tcp = mkOption {
                 type = attrsOf str;
@@ -132,10 +152,18 @@ in {
         assertions = let
           missing = lib.subtractLists (lib.attrNames cfg.names) (lib.concatMap lib.attrNames tls-passthrough);
           addresses = map (e: e.address) listeners;
+          # Names the fleet's DNS sends to a mesh address that nothing here serves.
+          unserved = lib.subtractLists (map (e: e.name) (lib.filter (e: !e.public) listeners)) (lib.attrNames (
+            lib.filterAttrs (name: lib.elem (meshAppAddress name)) config.cosmos.services.unbound.localRecords
+          ));
         in [
           {
             assertion = missing == [];
             message = "cosmos.services.app-ingress: ${lib.concatStringsSep ", " missing} passes through gaia but has no address of its own.";
+          }
+          {
+            assertion = unserved == [];
+            message = "cosmos.services.app-ingress: ${lib.concatStringsSep ", " unserved} has a mesh DNS record but no address of its own.";
           }
           {
             assertion = lib.allUnique addresses;
@@ -145,8 +173,11 @@ in {
 
         cosmos.services.app-ingress.names = lib.mkMerge (lib.concatLists (lib.mapAttrsToList (namespace:
             lib.mapAttrsToList (deployment: tls:
-              lib.mkIf (tls.exposure == "public")
-              (lib.mapAttrs (_: _: {https = "${deployment}-tls.${namespace}.svc.cluster.local:8443";}) tls.upstreams)))
+              lib.mapAttrs (_: _: {
+                inherit (tls) exposure;
+                https = lib.mkDefault "${deployment}-tls.${namespace}.svc.cluster.local:8443";
+              })
+              tls.upstreams))
           config.cosmos.k8s.tls));
 
         services.nginx = {
@@ -155,7 +186,7 @@ in {
               server {
                 listen = "[${e.address}]:443";
                 backend = e.https;
-                proxyProtocol = true;
+                proxyProtocol = e.public;
               })
             withHttps
             ++ extra "tcp" ""
@@ -174,14 +205,33 @@ in {
         };
 
         cosmos.networking.edgePorts = lib.genAttrs ["tcp" "udp"] ports;
-        # The same ports for devices at home, which come in over the LAN.
+        networking.localCommands = ''
+          ${pkgs.iproute2}/bin/ip -6 route replace local ${meshAppPrefix} dev lo
+        '';
+        # First the same ports for devices at home, which come in over the LAN. Then the mesh-only
+        # addresses: a LAN device may route them here by hand, so only the mesh gets through.
         networking.firewall.extraCommands =
           lib.concatMapStrings (e:
             lib.concatMapStrings (protocol:
               lib.concatMapStrings (port: ''
                 ip6tables -A nixos-fw -d ${e.address} -p ${protocol} --dport ${port} -j nixos-fw-accept
               '') (lib.attrNames e.${protocol})) ["tcp" "udp"])
-          listeners;
+          public
+          + ''
+            ip6tables -A nixos-fw -i ${meshInterface} -d ${meshAppPrefix} -p tcp -m multiport --dports 80,443 -j nixos-fw-accept
+            ip6tables -w -N mesh-apps 2>/dev/null || true
+            ip6tables -w -F mesh-apps
+            ip6tables -w -D INPUT -d ${meshAppPrefix} -j mesh-apps 2>/dev/null || true
+            ip6tables -w -I INPUT 1 -d ${meshAppPrefix} -j mesh-apps
+            ip6tables -w -A mesh-apps -i ${meshInterface} -j RETURN
+            ip6tables -w -A mesh-apps -i lo -j RETURN
+            ip6tables -w -A mesh-apps -j DROP
+          '';
+        networking.firewall.extraStopCommands = ''
+          ip6tables -w -D INPUT -d ${meshAppPrefix} -j mesh-apps 2>/dev/null || true
+          ip6tables -w -F mesh-apps 2>/dev/null || true
+          ip6tables -w -X mesh-apps 2>/dev/null || true
+        '';
 
         # Timer only: a Cloudflare error must not fail a deploy.
         systemd = lib.mkIf cfg.publish {

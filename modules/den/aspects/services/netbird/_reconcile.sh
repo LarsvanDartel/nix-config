@@ -81,15 +81,61 @@ else
     ensure_group "$gname" "$(peer_ids "$(jq -c --arg n "$gname" '.groups[$n]' "$DESIRED")")"
   done < <(jq -r '.groups | keys[]' "$DESIRED")
 
-  # Created empty and never passed to ensure_group: the setup key fills them, and ensure_group would empty them.
+  # Created empty and never passed to ensure_group: a setup key or network resource fills them, and ensure_group would empty them.
   while read -r gname; do
     if [ -z "$(gid "$gname")" ]; then
-      echo "netbird: creating guest group $gname"
+      echo "netbird: creating group $gname"
       req -X POST -d "$(jq -n --arg n "$gname" '{name: $n, peers: []}')" "$NETBIRD_API/groups" >/dev/null ||
-        echo "netbird: WARNING guest group $gname not created"
+        echo "netbird: WARNING group $gname not created"
       groups="$(req "$NETBIRD_API/groups")"
     fi
-  done < <(jq -r '.setupKeyGroups[]' "$DESIRED")
+  done < <(jq -r '.emptyGroups[]' "$DESIRED")
+
+  # Keeps a network's one resource or router ($1) equal to $2, comparing only the declared fields.
+  sync_part() {
+    local url="$NETBIRD_API/networks/$3/$1" have
+    have="$(req "$url" | jq -c '. // []')"
+    if [ "$(jq length <<<"$have")" -eq 0 ]; then
+      req -X POST -d "$2" "$url" >/dev/null || echo "netbird: WARNING network $1 not created"
+    elif ! jq -e --argjson want "$2" '.[0]
+      | if has("groups") then .groups |= map(.id) else . end
+      | with_entries(select(.key | in($want))) == $want' <<<"$have" >/dev/null; then
+      echo "netbird: updating network $1"
+      req -X PUT -d "$2" "$url/$(jq -r '.[0].id' <<<"$have")" >/dev/null ||
+        echo "netbird: WARNING network $1 not updated"
+    fi
+  }
+
+  existing_networks="$(req "$NETBIRD_API/networks" | jq -c '. // []')"
+  while read -r net; do
+    nname="$(jq -r .name <<<"$net")"
+    router="$(jq -r --argjson net "$net" '[.[] | select(.name == $net.router) | .id] | first // empty' <<<"$peers")"
+    group="$(gid "$(jq -r .group <<<"$net")")"
+    if [ -z "$router" ] || [ -z "$group" ]; then
+      echo "netbird: network $nname waiting on its router or group"
+      continue
+    fi
+    nid="$(id_of "$nname" <<<"$existing_networks")"
+    if [ -z "$nid" ]; then
+      echo "netbird: creating network $nname"
+      nid="$(req -X POST -d "$(jq -n --arg n "$nname" '{name: $n}')" "$NETBIRD_API/networks" | jq -r .id)" || {
+        echo "netbird: WARNING network $nname not created"
+        continue
+      }
+    fi
+    sync_part resources "$(jq -c --arg g "$group" '{name, address: .cidr, enabled: true, groups: [$g]}' <<<"$net")" "$nid"
+    # No masquerade: the router sees who connects.
+    sync_part routers "$(jq -nc --arg p "$router" '{peer: $p, metric: 100, masquerade: false, enabled: true}')" "$nid"
+  done < <(jq -c '.networks[]' "$DESIRED")
+
+  jq -r --argjson d "$(jq '[.networks[].name]' "$DESIRED")" --arg p "$(jq -r .prefix "$DESIRED")" '
+    .[] | select(.name | startswith($p)) | select(.name | IN($d[]) | not) | "\(.id) \(.name)"' \
+    <<<"$existing_networks" |
+    while read -r id name; do
+      echo "netbird: removing network $name"
+      req -X DELETE "$NETBIRD_API/networks/$id" >/dev/null ||
+        echo "netbird: WARNING network $name not removed"
+    done
 
   resolved="$(jq --argjson groups "$groups" '
     def gid($n): [$groups[] | select(.name == $n) | .id] | first;

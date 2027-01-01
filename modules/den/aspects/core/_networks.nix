@@ -1,10 +1,9 @@
 # _networks — the fleet's IPv6 ranges, imported where a host needs one.
 {
-  inputs,
-  lib ? inputs.nixpkgs.lib,
+  inputs ? {},
 }: let
-  # Through an integer, which drops leading zeros: the text equals what DNS returns.
-  group = i: domain: lib.toLower (lib.toHexString (lib.fromHexString (builtins.substring i 4 (builtins.hashString "sha256" domain))));
+  # Without leading zeros: the text equals what DNS returns.
+  group = i: domain: builtins.head (builtins.match "0{0,3}(.+)" (builtins.substring i 4 (builtins.hashString "sha256" domain)));
 in rec {
   # KPN's prefix for the home LAN, private because this repo is public. Also in the IP filter of the
   # Cloudflare token endeavour and pioneer share: a new prefix means updating that too.
@@ -21,6 +20,10 @@ in rec {
   # Names that gaia serves itself (services.app-ingress.edge).
   edgePrefix = "2a01:4f8:c2c:ec19:c::/80";
   edgeNameAddress = domain: "2a01:4f8:c2c:ec19:c:${group 0 domain}:${group 4 domain}:${group 8 domain}";
+
+  # Mesh-only apps on endeavour: ours, routed by NetBird and dropped on every interface but wt0.
+  meshAppPrefix = "fd5c:9a1e:70:b::/64";
+  meshAppAddress = domain: "fd5c:9a1e:70:b:0:${group 0 domain}:${group 4 domain}:${group 8 domain}";
 
   # Our own ranges, used nowhere but at home: unbound on endeavour at ::53, and NAT64. Unlike
   # 64:ff9b::/96, this NAT64 prefix may carry private IPv4 addresses, such as the switch's.

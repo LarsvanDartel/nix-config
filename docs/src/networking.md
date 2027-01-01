@@ -48,6 +48,14 @@ The mesh as nix-topology draws it ([Topology](hosts.md#topology)):
 - **DNS**: with `cosmos.services.app-ingress.publish`, the timer `app-dns` on endeavour keeps an A (gaia), an AAAA and an HTTPS record per name. It touches only records with the comment `nix-app-ingress`, and skips a name that has any other address record. A name with its own AAAA no longer matches the wildcard, hence the A record. The wildcard is made by hand and points at gaia; `lvdar.nl` itself is the website's address, so use `mail.lvdar.nl` for gaia.
 - `auth.lvdar.nl` is pinned to `127.0.0.1` and `::1` in gaia's `/etc/hosts`: NetBird's management must start from the cached login document while endeavour is down.
 
+### Mesh-only apps
+
+Apps with `exposure = "mesh"` get their address from `fd5c:9a1e:70:b::/64` (`meshAppAddress "<domain>"`). Only the fleet's own resolvers give it out, before endeavour's mesh IPv4 address, where Envoy still serves the same names.
+
+- **Route**: the NetBird network `nix-apps` (`cosmos.services.netbird.mesh.networks` on gaia) sends the range to endeavour, for the `fleet` and `operators` groups alone.
+- **Guard**: the chain `mesh-apps` on endeavour drops the range on every interface but `wt0`, so a device at home with a hand-made route gets nothing. These apps see no PROXY header.
+- An assertion fails when a name has such a DNS record but nothing serves its address.
+
 ## Encrypted DNS for the phone
 
 `services.dot` serves DNS over TLS on port 853, so Android's Private DNS can use the fleet's resolvers, with their ad-blocking, on every network and without NetBird. The hostname is `<dot-name>.lvdar.nl`, where `dot-name` is a nix-secrets output that is hard to guess: an open resolver would be abused, so connections naming any other host go nowhere.

@@ -434,6 +434,11 @@ in {
           };
         };
 
+        cosmos.services.app-ingress.names."argocd.lvdar.nl" = {
+          exposure = "mesh";
+          https = "argo-cd-argocd-server.argocd.svc.cluster.local:443";
+        };
+
         # The chart is k3s's, so Argo's own route is a nixidy application of its own.
         cosmos.k8s.isolation.argocd = {
           edge = [8080];
