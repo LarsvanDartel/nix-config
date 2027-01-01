@@ -1,4 +1,4 @@
-# home.remmina — Remmina RDP client with the GEWISMGMT, endeavour and service-PC profiles.
+# home.remmina — Remmina RDP client with the GEWISMGMT and service-PC profiles.
 {den, ...}: {
   den.aspects.home.remmina = {
     # Saved passwords go to the Secret Service, not the profile.
@@ -115,25 +115,6 @@
             # Win key, Alt+Tab and Super+… go to Windows; Right Ctrl toggles.
             keyboard_grab = 1;
             drive = "Downloads,${config.home.homeDirectory}/Downloads";
-          };
-        };
-      };
-
-      xdg.dataFile."remmina/fleet_rdp_endeavour_desktop.lvdar.nl.remmina" = {
-        force = true;
-        text = lib.generators.toINI {} {
-          remmina = {
-            name = "endeavour";
-            group = "fleet";
-            protocol = "RDP";
-            # Mesh only (services.remote-desktop). GDM's greeter then asks for the kanidm login.
-            server = "desktop.lvdar.nl";
-            # endeavour's shared g-r-d credential (grdctl --system), not a kanidm account.
-            username = "rdp";
-            scale = 2;
-            quality = 9;
-            network = "autodetect";
-            keyboard_grab = 1;
           };
         };
       };
