@@ -117,7 +117,7 @@ data:
       value_template: "{{ state_attr('automation.bedroom_wake_up_light', 'current') | int(0) == 0 }}"
     - condition: template
       value_template: |-
-        {# Both sensors hold for 60 s, so clearing over 90 s after the door closed means someone stayed inside. #}
+        {# The sensors can hold for about 130 s after someone left; clearing later than 150 s means someone stayed inside. #}
         {% set door = states.binary_sensor.myggbett_door_window_sensor %}
         {% set open = door.state == 'on' %}
         {% set moved = (now() - door.last_changed).total_seconds() %}
@@ -126,7 +126,7 @@ data:
         {# A restart resets the door's time together with this automation's; that is nobody leaving. #}
         {% set loaded = states.automation.bedroom_lamps_off_when_the_room_is_empty.last_changed %}
         {% set left = not open and (door.last_changed - loaded).total_seconds() > 120
-                      and (seen - door.last_changed).total_seconds() <= 90 %}
+                      and (seen - door.last_changed).total_seconds() <= 150 %}
         {{ trigger.id == 'empty_30'
            or (trigger.id == 'empty_10' and (open or (left and moved < 900)))
            or (trigger.id == 'empty_5' and left and moved < 600) }}
