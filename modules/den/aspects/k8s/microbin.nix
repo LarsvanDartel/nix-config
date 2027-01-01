@@ -123,6 +123,7 @@ in {
               MICROBIN_HIGHLIGHTSYNTAX = "true";
               MICROBIN_QR = "true";
               MICROBIN_DISABLE_UPDATE_CHECKING = "true";
+              MICROBIN_DISABLE_TELEMETRY = "true";
             };
           };
         };
