@@ -22,8 +22,25 @@ The mesh as nix-topology draws it ([Topology](hosts.md#topology)):
 - **netbird-proxy's mesh address changes on every proxy start**, and it is the source of every proxied request. Hosts it targets include `services.netbird.proxy-target`, which follows the address gaia reports and feeds nginx realip and the knot. Do not hardcode it ([notes](notes/services-netbird.md#proxy-address)).
 - **Cluster apps** on endeavour publish the same way, but every HTTP entry targets one port, endeavour's Envoy Gateway NodePort 8120 (`k8s/_edge.nix`), which routes by Host; the entry keeps netbird-proxy's default of passing the Host header. Envoy trusts one `X-Forwarded-For` hop and apps trust the pod CIDR `10.42.0.0/16`. k3s NodePorts bind to mesh and LAN addresses only (`100.64.0.0/10`, `192.168.2.0/24`): the gateway, L4 services and helper ports for host timers ([Kubernetes](kubernetes.md#design)).
 - **Test instances** of cluster apps answer on `<name>-k8s.lvdar.nl`, one label under `lvdar.nl` as netbird-proxy requires, behind the NetBird gate `netbird-k8s-test` (kanidm group of the same name, provisioned by `services.k3s`).
-- **Undertow's voice relay** (`services.undertow-turn`, gaia) is not a `netbird-service`: browsers reach it directly at `turn.lvdar.nl:3480` (UDP and TCP), with relayed audio on UDP 28000–31999. It is a separate coturn because NetBird's own uses one static password, while this one checks the expiring credentials the game signs with `undertow/turn-secret` (`hosts/common`, also in the pod's Secret). Anyone can get credentials by opening the game, so it refuses private and mesh peers, a firewall rule stops it from reaching gaia's own UDP services, and allocations and bandwidth are capped. The name resolves through the `*.lvdar.nl` wildcard.
+- **Undertow's voice relay** (`services.undertow-turn`, gaia) is not a `netbird-service`: browsers reach it directly at `turn.lvdar.nl:3480` (UDP and TCP), with relayed audio on UDP 28000–31999. It is a separate coturn because NetBird's own uses one static password, while this one checks the expiring credentials the game signs with `undertow/turn-secret` (`hosts/common`, also in the pod's Secret). Anyone can get credentials by opening the game, so it refuses private and mesh peers, a firewall rule stops it from reaching gaia's own UDP services, and allocations and bandwidth are capped. The name has its own A record and no AAAA: the relay listens on IPv4 only.
+- **Each family is probed on its own**: `services.blackbox` on gaia requests public names over IPv4 and IPv6 separately, and the `PublicNameDown` alert names the family. Browsers fall back to the other family, so a broken one is easy to miss.
 - Smoke check when debugging publishing/ingress: `curl -I` against the public name (probes DNS → edge TLS → netbird-proxy → app).
+
+## The edge tunnel
+
+`services.edge-tunnel` carries a public prefix home: gaia's Hetzner /64 holds `2a01:4f8:c2c:ec19:a::/80` for endeavour's apps and routes it through a WireGuard tunnel, `wg-edge` (UDP 51821 on gaia). The home address stays hidden, and the KPN Box needs no open ports. It is separate from NetBird, which cannot carry a public prefix to a peer.
+
+- **Addresses** follow from the domain: `appAddress "<domain>"` in `core/_networks.nix` hashes the name. There is no list to keep.
+- **Replies** leave through the tunnel by source address (routing table 5443), except to devices at home, which reach the addresses directly.
+- **Open ports**: the ip6tables chain `edge-inbound` on endeavour lets in 80, 443 and `cosmos.networking.edgePorts`, and drops the rest. Without it, every service that listens on all interfaces would be public.
+- **Bans**: gaia's CrowdSec bouncer covers `FORWARD` as well as `INPUT`, so they also hold for visitors passing through.
+- Keys: `wireguard/edge` in each host's sops file; the public halves are in `core/_networks.nix`.
+
+## Encrypted DNS for the phone
+
+`services.dot` serves DNS over TLS on port 853, so Android's Private DNS can use the fleet's resolvers, with their ad-blocking, on every network and without NetBird. The hostname is `<dot-name>.lvdar.nl`, where `dot-name` is a nix-secrets output that is hard to guess: an open resolver would be abused, so connections naming any other host go nowhere.
+
+Its records are made by hand in Cloudflare, with the comment `dot`: the AAAA is endeavour's (`appAddress`), the A is gaia's. IPv6 networks therefore use endeavour, IPv4-only ones gaia. If the phone has no DNS, set Private DNS to Automatic.
 
 ## The home LAN
 

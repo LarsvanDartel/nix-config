@@ -9,6 +9,8 @@
   # Servers a bare `deploy` covers (meta/deploy.nix); the rest are deployed
   # on their own schedule and would otherwise fire DeployBehind after every push.
   tracked = lib.attrNames (lib.filterAttrs (_: h: h.server && h.deployByDefault) (lib.mergeAttrsList (lib.attrValues den.hosts)));
+  # Public names services.blackbox probes from gaia, over each IP family.
+  probed = ["lvdar.nl" "auth.lvdar.nl" "jellyfin.lvdar.nl" "status.lvdar.nl"];
   behind = ''nixos_configuration_info{instance=~"${lib.concatStringsSep "|" tracked}"} unless on(revision) nix_config_main_info'';
 in {
   den.quirks.scrape-target.description = "Prometheus scrape targets ({job, instance, port}), collected by services.prometheus";
@@ -125,7 +127,33 @@ in {
                 job_name = "prometheus";
                 static_configs = [{targets = ["127.0.0.1:${toString cfg.port}"];}];
               }
-            ];
+            ]
+            ++ map (family: {
+              job_name = "blackbox-${family}";
+              metrics_path = "/probe";
+              params.module = ["http_${family}"];
+              scrape_interval = "60s";
+              static_configs = [
+                {
+                  targets = map (domain: "https://${domain}") probed;
+                  labels = {inherit family;};
+                }
+              ];
+              relabel_configs = [
+                {
+                  source_labels = ["__address__"];
+                  target_label = "__param_target";
+                }
+                {
+                  source_labels = ["__param_target"];
+                  target_label = "instance";
+                }
+                {
+                  target_label = "__address__";
+                  replacement = "gaia.${dnsDomain}:9115";
+                }
+              ];
+            }) ["ipv4" "ipv6"];
 
           alertmanagers = [
             {
@@ -149,6 +177,16 @@ in {
                       annotations = {
                         summary = "{{ $labels.instance }} is not answering";
                         description = "No successful scrape for 5 minutes.";
+                      };
+                    }
+                    {
+                      alert = "PublicNameDown";
+                      expr = "probe_success{job=~\"blackbox-.*\"} == 0";
+                      for = "10m";
+                      labels.severity = "critical";
+                      annotations = {
+                        summary = "{{ $labels.instance }} is not answering over {{ $labels.family }}";
+                        description = "Probed from gaia. Browsers fall back to the other family, so this may be invisible to visitors.";
                       };
                     }
                     {

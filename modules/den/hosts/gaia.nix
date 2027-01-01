@@ -4,7 +4,7 @@
   inputs,
   ...
 }: let
-  inherit (import ../aspects/core/_networks.nix {inherit inputs;}) homePrefix6;
+  inherit (import ../aspects/core/_networks.nix {inherit inputs;}) gaiaAddress6 homePrefix6;
 in {
   den.hosts.x86_64-linux.gaia = {
     users.nixos = {};
@@ -29,8 +29,11 @@ in {
       services.holiday-calendar
       services.birthday-calendar
       services.unbound
+      services.edge-tunnel.server
+      services.dot.edge
       services.undertow-turn
       services.gatus
+      services.blackbox
       services.alloy
       services.restic
     ];
@@ -74,7 +77,7 @@ in {
       networking = {
         interfaces.enp1s0.ipv6.addresses = [
           {
-            address = "2a01:4f8:c2c:ec19::1";
+            address = gaiaAddress6;
             prefixLength = 64;
           }
         ];

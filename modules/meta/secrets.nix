@@ -111,7 +111,7 @@ in {
       packages.secrets = pkgs.writeShellApplication {
         name = "secrets";
         meta.description = "Generate missing sops keys from their declared rules (generate), or check nix-secrets against the manifest (check).";
-        runtimeInputs = [python pkgs.sops pkgs.age pkgs.openssl pkgs.apacheHttpd pkgs.util-linux pkgs.coreutils];
+        runtimeInputs = [python pkgs.sops pkgs.age pkgs.openssl pkgs.apacheHttpd pkgs.util-linux pkgs.coreutils pkgs.wireguard-tools];
         text = ''exec python3 ${./_secrets.py} --manifest ${manifestFile} "$@"'';
       };
 

@@ -24,6 +24,8 @@ in {
       core.impermanence
       services.nginx
       services.unbound
+      services.edge-tunnel.client
+      services.dot.tunnel
       services.remote-builder
       services.kanidm
       services.kanidm-login

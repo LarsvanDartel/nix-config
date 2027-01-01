@@ -331,10 +331,14 @@ in {
 
         services.crowdsec-firewall-bouncer = {
           enable = true;
-          settings.prometheus = {
-            enabled = true;
-            listen_addr = "0.0.0.0";
-            listen_port = bouncerMetricsPort;
+          settings = {
+            # FORWARD: visitors of endeavour's apps pass through (services.edge-tunnel).
+            iptables_chains = ["INPUT" "FORWARD"];
+            prometheus = {
+              enabled = true;
+              listen_addr = "0.0.0.0";
+              listen_port = bouncerMetricsPort;
+            };
           };
         };
 

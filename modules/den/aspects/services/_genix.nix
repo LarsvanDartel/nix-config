@@ -11,7 +11,7 @@
   # gaia's public addresses, the edge for the judge and its kanidm login. The contest firewall and
   # undertow-turn pin them, so a new gaia address must be updated here.
   edgeAddress = "46.225.18.220";
-  edgeAddress6 = "2a01:4f8:c2c:ec19::1";
+  edgeAddress6 = (import ../core/_networks.nix {inherit inputs lib;}).gaiaAddress6;
 
   upstream = inputs.genix.nixosConfigurations.teammachine-iso;
 in {
