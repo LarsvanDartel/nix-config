@@ -117,6 +117,11 @@
       description = "Keyboard and touchpad settings both compositors (niri, Umbriel) render.";
     };
 
+    # keyd switches to the group `keyd` whenever it exists, which the unit may only do as that group.
+    # Always declared: userborn never deletes a group, so a host that once had it would fail without.
+    config.users.groups.keyd = {};
+    config.systemd.services.keyd.serviceConfig.Group = "keyd";
+
     # keyd grabs every keyboard; the escape hatch is backspace+escape+enter.
     config.services.keyd = {
       enable = true;

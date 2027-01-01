@@ -9,8 +9,6 @@
         patches = (old.patches or []) ++ [./_keyd-device-activity.patch];
       });
       # keyd makes its socket 0660 under its own group; `keyd listen` needs it as the user.
-      systemd.services.keyd.serviceConfig.Group = "keyd";
-      users.groups.keyd = {};
       cosmos.user.extraGroups = ["keyd"];
     };
 
