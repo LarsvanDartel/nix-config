@@ -68,7 +68,7 @@ voyager uses the home Wi-Fi without IPv4 (`cosmos.desktop.wifi.ipv6Only`). endea
 - **NAT64**: tayga translates `64:ff9b:1::/96` to IPv4, for home devices only. It reaches the internet and the home LAN, the switch included, but not the cluster or the mesh.
 - **DNS**: unbound also answers on `fd5c:9a1e:70:53::53`, which stays the same when KPN's prefix changes. It hands out no NAT64 addresses (DNS64), which would break DNSSEC.
 - **Routes**: radvd on endeavour announces these two ranges and the app prefix, as unicast to the link-local addresses in `clients`. Housemates' devices get nothing, and the KPN Box stays everyone's default router. Thanks to the app route, these devices reach endeavour's apps without the detour through gaia.
-- **CLAT**: `clatd` on voyager gives programs that only know IPv4 a local IPv4 address, translated through the NAT64. It stops by itself on any network that has IPv4.
+- **CLAT**: `services.clat` on voyager gives programs that only know IPv4 a local IPv4 address, translated through the NAT64. It runs only where endeavour's NAT64 route exists and IPv4 does not, so on eduroam, a hotspot or any other network voyager uses that network's own IPv4 and nothing here is involved.
 
 IPv4-only sites therefore depend on endeavour being up; IPv6 sites do not. The way back is the second Wi-Fi profile, with `(dual-stack)` in its name. It is also needed to cast a local file with `catt`, since the cast device connects back over IPv4.
 
