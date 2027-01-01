@@ -1,0 +1,12 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: gate-tls
+  namespace: prowlarr
+spec:
+  dnsNames:
+    - prowlarr.lvdar.nl
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt
+  secretName: gate-tls

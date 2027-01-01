@@ -9,12 +9,9 @@ in {
   den.aspects.k8s.find-hub = {
     includes = [den.aspects.services.k3s];
 
-    # Gated: it holds Google tokens and live locations and has no login.
-    netbird-service = {host, ...}: {
-      find-hub.targets = edge.targets {inherit host;};
-    };
+    mesh-dns-record = edge.meshDns ["find-hub.lvdar.nl"];
 
-    kanidm-provision = edge.meshOrigin ["find-hub"] (import ../services/_netbird-groups.nix "netbird-find-hub");
+    kanidm-provision = edge.meshOrigin ["find-hub"] {};
 
     nixos = {
       # Root in the pod: the sign-in browser is installed with apt on demand.
@@ -26,8 +23,11 @@ in {
       cosmos.k8s = {
         secrets.find-hub.find-hub.data.SECRETS_ENCRYPTION_KEY.key = "find-hub/secrets-key";
 
+        secrets.find-hub.mesh-oidc = edge.gateSecret "find-hub";
+        tls.find-hub.gate = edge.gate {"find-hub.lvdar.nl" = "find-hub.find-hub.svc:80";};
+
         isolation.find-hub = {
-          edge = [port];
+          edge = [8443];
           to = {
             traccar = [5055];
             # The broker, for Home Assistant's locate and ring buttons.
@@ -40,9 +40,6 @@ in {
           templates.webApp.find-hub = {
             image = "ghcr.io/p6g9yhk6/googlefindmytools:2.6.0";
             inherit port;
-            hostnames = [domain];
-            # The sign-in browser and live updates are WebSockets; Envoy's 15 s default would cut them.
-            requestTimeout = "0s";
             envFrom = ["find-hub"];
             volumes.data = {
               path = stateDir;

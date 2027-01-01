@@ -79,12 +79,9 @@ in {
       den.aspects.services.media
     ];
 
-    # Gated on top of its own login: whoever opens it first creates the admin account.
-    netbird-service = {host, ...}: {
-      music.targets = edge.targets {inherit host;};
-    };
+    mesh-dns-record = edge.meshDns ["music.lvdar.nl"];
 
-    kanidm-provision = edge.meshOrigin ["music"] (import ../services/_netbird-groups.nix "netbird-music");
+    kanidm-provision = edge.meshOrigin ["music"] {};
 
     nixos = {
       users = {
@@ -103,8 +100,11 @@ in {
       # The mobile app cannot pass the NetBird gate, so it connects over the mesh.
       cosmos.services.netbird.client.exposedPorts = [port];
 
+      cosmos.k8s.secrets.music-assistant.mesh-oidc = edge.gateSecret "music-assistant";
+      cosmos.k8s.tls.music-assistant.gate = edge.gate {"music.lvdar.nl" = "music-assistant.music-assistant.svc:80";};
+
       cosmos.k8s.isolation.music-assistant = {
-        edge = [port];
+        edge = [8443];
         mesh.tcp = [port];
         to.home-assistant = [8123];
         internet = true;
@@ -115,9 +115,6 @@ in {
 
         templates.webApp.music-assistant = {
           inherit image port;
-          hostnames = ["music.lvdar.nl"];
-          # The UI is a WebSocket held open; Envoy's 15 s default would cut it.
-          requestTimeout = "0s";
           runAs = {
             uid = id;
             gid = id;

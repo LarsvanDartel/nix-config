@@ -47,12 +47,11 @@ Rejected after checking:
 
 ## Envoy Gateway
 
-It is the one entry inside k3s. gaia passes a public app's TLS through to `endeavour:8121`, where Envoy routes it by SNI to the app's own sidecar; netbird-proxy (TLS on gaia) forwards the other apps' domains to `endeavour:8120`, where Envoy matches the `Host` header against `HTTPRoute`s.
+It is the one entry inside k3s. It passes TLS through by SNI to each app: public names from gaia on `endeavour:8121`, mesh-only ones from mesh devices on :443. netbird-proxy only forwards raw TCP and UDP.
 
 1. New and test hostnames need no ports or firewall changes.
-2. Its built-in OIDC talks to kanidm directly, with per-route rules (microbin's public reads open, writes gated) and no oauth2-proxy.
-3. `ClientTrafficPolicy` restores the visitor's address from netbird-proxy's `X-Forwarded-For`, so apps trust only the pod CIDR.
-4. It is GA and Gateway-API-native, replacing both the archived ingress-nginx and k3s's Traefik.
+2. It routes TLS by SNI without opening it, so every app keeps its own key.
+3. It is GA and Gateway-API-native, replacing both the archived ingress-nginx and k3s's Traefik.
 
 Group gating stays in kanidm: without the client's scope map, kanidm issues no token.
 
@@ -129,4 +128,6 @@ gaia is a rented server, and it decrypted all web traffic, kanidm logins include
 - kanidm behind gaia's nginx did not achieve that: gaia opened its TLS too and re-encrypted it.
 - Each app has its own key, never the `*.lvdar.nl` wildcard: the wildcard's key in every pod would let one hacked app pose as all others, and browsers would reuse connections across apps.
 - The limit: gaia still carries the traffic and holds a Cloudflare token, so a compromised gaia could get its own certificate and impersonate a site. That would show in public certificate logs.
+- Mesh-only, because only the operator uses them: Argo CD, Grafana, Firefly, Paperless, Taskwarrior sync and the apps that had the NetBird gate. The others stay public: they are shared, their phone apps connect from any network, or services call them. Vaultwarden too, as a password may be needed to get NetBird itself working.
+- NetBird's access rules work per port and every mesh-only app shares :443, hence a login in front of the ones that have none.
 - gaia's firewall bouncer is what keeps banned addresses out of passed-through names. The login page's brute force protection is kanidm's own: gaia no longer sees those requests.

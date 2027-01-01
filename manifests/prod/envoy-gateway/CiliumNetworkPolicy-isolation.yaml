@@ -40,17 +40,16 @@ spec:
         - matchExpressions:
             - key: k8s:io.kubernetes.pod.namespace
               operator: Exists
+    - toEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "8124"
+              protocol: TCP
   endpointSelector: {}
   ingress:
     - fromEndpoints:
         - {}
-    - fromCIDR:
-        - 100.64.0.0/10
-        - 192.168.2.0/24
-      toPorts:
-        - ports:
-            - port: "8080"
-              protocol: TCP
     - fromCIDR:
         - 100.64.0.0/10
       toPorts:

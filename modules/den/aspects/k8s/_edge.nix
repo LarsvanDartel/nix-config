@@ -1,7 +1,5 @@
-# _edge — the k3s gateway's NodePort, the netbird-service/kanidm-provision shapes of k8s apps and the oauth2-proxy sidecar image.
+# _edge — Gateway edge's passthrough port and route parent, the login and DNS shapes of k8s apps and the oauth2-proxy image.
 rec {
-  gatewayPort = 8120;
-
   # Never pass --reverse-proxy: nothing in front strips X-Forwarded-Uri, which then skips the login.
   oauth2ProxyImage = "quay.io/oauth2-proxy/oauth2-proxy:v7.15.6";
 
@@ -22,23 +20,40 @@ rec {
     namespace = "envoy-gateway-system";
   };
 
-  # One label under lvdar.nl: the shape netbird-proxy accepts and the public wildcard covers.
+  # The hostname of an app's test instance.
   testDomain = name: "${name}-k8s.lvdar.nl";
 
-  targets = {host, ...}: [
-    {
-      peer = host.name;
-      port = gatewayPort;
-    }
-  ];
-
-  testService = name: {host, ...}: {
-    "${name}-k8s" = {
-      domain = testDomain name;
-      bearerAuth.groups = ["netbird-k8s-test"];
-      targets = targets {inherit host;};
+  # A cosmos.k8s.tls entry for an app with no login of its own, mesh-only behind the shared one.
+  gate = upstreams: {
+    inherit upstreams;
+    exposure = "mesh";
+    login = {
+      clientID = "mesh-apps";
+      secret = "mesh-oidc";
     };
   };
+
+  # That login's Secret in the app's namespace.
+  gateSecret = namespace: {
+    data = {
+      client-secret.key = "mesh-apps/oauth-client-secret";
+      cookie-secret = {
+        key = "${namespace}/mesh-cookie-secret";
+        generate = {
+          rule = "hex";
+          length = 16;
+        };
+      };
+    };
+  };
+
+  # Mesh-only names: IPv4 alone, as Envoy's :443 is a NodePort and the cluster has no IPv6.
+  meshDns = domains: {host, ...}:
+    builtins.listToAttrs (map (name: {
+        inherit name;
+        value = [host.meshAddress];
+      })
+      domains);
 
   # Adds these names' login callbacks to the client the mesh-only apps share.
   meshOrigin = names: base:
@@ -48,11 +63,4 @@ rec {
         (base.oauth2 or {})
         // {mesh-apps.originUrl = map (name: "https://${name}.lvdar.nl/oauth2/callback") names;};
     };
-
-  testOrigin = {
-    client,
-    urls,
-  }: {
-    oauth2.${client}.originUrl = urls;
-  };
 }

@@ -14,16 +14,16 @@ in {
       den.aspects.services.media
     ];
 
-    # Gated: the *arrs have API keys only, no login; this identity gate is their only auth.
-    netbird-service = {host, ...}: {
-      bazarr.targets = edge.targets {inherit host;};
-    };
+    mesh-dns-record = edge.meshDns ["bazarr.lvdar.nl"];
 
-    kanidm-provision = edge.meshOrigin ["bazarr"] (import ../services/_netbird-groups.nix "netbird-bazarr");
+    kanidm-provision = edge.meshOrigin ["bazarr"] {};
 
     nixos = {
+      cosmos.k8s.secrets.bazarr.mesh-oidc = edge.gateSecret "bazarr";
+      cosmos.k8s.tls.bazarr.gate = edge.gate {"bazarr.lvdar.nl" = "bazarr.bazarr.svc:80";};
+
       cosmos.k8s.isolation.bazarr = {
-        edge = [port];
+        edge = [8443];
         to = {
           sonarr = [8989];
           radarr = [7878];
@@ -34,9 +34,6 @@ in {
       cosmos.k8s.applications.bazarr.templates.webApp.bazarr = {
         image = "lscr.io/linuxserver/bazarr:v1.6.3-ls377";
         inherit port;
-        hostnames = ["bazarr.lvdar.nl"];
-        # A manual subtitle search waits on every provider.
-        requestTimeout = "300s";
 
         env = {
           PUID = toString uid;

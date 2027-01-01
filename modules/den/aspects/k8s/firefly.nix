@@ -54,17 +54,12 @@ in {
   den.aspects.k8s.firefly = {
     includes = with den.aspects.services; [k3s nginx netbird.client];
 
-    # Published ungated: oauth2-proxy + kanidm is already a full login.
-    netbird-service = {host, ...}: {
-      firefly = {
-        bearerAuth.enable = false;
-        targets = edge.targets {inherit host;};
-      };
-    };
-
     # Mesh-only, never published, but a real *.lvdar.nl name so nginx can present a
     # browser-trusted cert for Enable Banking's callback redirect.
-    mesh-dns-record = {host, ...}: {${importerDomain} = [host.meshAddress6 host.meshAddress];};
+    mesh-dns-record = {host, ...}: {
+      ${domain} = [host.meshAddress];
+      ${importerDomain} = [host.meshAddress6 host.meshAddress];
+    };
 
     kanidm-provision = {
       groups.firefly-users = {
@@ -269,8 +264,17 @@ in {
           };
         };
 
+        # The sidecar forwards to oauth2-proxy, which leaves /api/ to Firefly's own tokens.
+        tls.firefly.firefly = {
+          upstreams.${domain} = oauthPort;
+          exposure = "mesh";
+          login = "own";
+          # Firefly's /logout calls RemoteUserGuard::logout(), which does not exist; sign out at the proxy instead.
+          locations = "location = /logout { absolute_redirect off; return 302 /oauth2/sign_out; }\n";
+        };
+
         isolation.firefly = {
-          edge = [4180];
+          edge = [8443];
           postgres = true;
           gaia = true;
           mail = true;
@@ -279,7 +283,6 @@ in {
         applications.firefly = {lib, ...}: {
           templates.webApp.firefly = {
             inherit image port;
-            hostnames = [];
             runAs = {
               uid = 33;
               gid = 33;
@@ -343,15 +346,6 @@ in {
               };
             };
 
-            # Routed: the gateway reaches the gate, never the app's own port.
-            services.firefly-web.spec = {
-              selector = labels;
-              ports.http = {
-                port = 80;
-                targetPort = oauthPort;
-              };
-            };
-
             # The classifier's loopback-free path to the gate, on endeavour's address.
             services.firefly-host.spec = {
               type = "NodePort";
@@ -363,65 +357,6 @@ in {
                 nodePort = hostPort;
                 protocol = "TCP";
               };
-            };
-
-            # Firefly's /logout calls RemoteUserGuard::logout(), which does not exist; sign out at the proxy instead.
-            httpRoutes.firefly-logout.spec = {
-              parentRefs = [edge.parentRef];
-              hostnames = [domain];
-              rules = [
-                {
-                  matches = [
-                    {
-                      path = {
-                        type = "Exact";
-                        value = "/logout";
-                      };
-                    }
-                  ];
-                  filters = [
-                    {
-                      type = "RequestRedirect";
-                      requestRedirect = {
-                        path = {
-                          type = "ReplaceFullPath";
-                          replaceFullPath = "/oauth2/sign_out";
-                        };
-                        scheme = "https";
-                        port = 443;
-                        statusCode = 302;
-                      };
-                    }
-                  ];
-                }
-              ];
-            };
-
-            httpRoutes.firefly.spec = {
-              parentRefs = [edge.parentRef];
-              hostnames = [domain];
-              rules = [
-                {
-                  filters = [
-                    {
-                      type = "RequestHeaderModifier";
-                      requestHeaderModifier.set = [
-                        {
-                          name = "X-Forwarded-Proto";
-                          value = "https";
-                        }
-                      ];
-                    }
-                  ];
-                  backendRefs = [
-                    {
-                      name = "firefly-web";
-                      port = 80;
-                    }
-                  ];
-                  timeouts.request = "300s";
-                }
-              ];
             };
 
             cronJobs.firefly-cron.spec = {

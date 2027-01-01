@@ -1,9 +1,5 @@
 # services.k3s — single-node k3s on endeavour; Argo CD syncs manifests/prod from main.
-{
-  den,
-  lib,
-  ...
-}: let
+{den, ...}: let
   target = import ../k8s/_nixidy/target.nix;
   edge = import ../k8s/_edge.nix;
   argoUrl = "https://argocd.lvdar.nl";
@@ -12,7 +8,7 @@
 in {
   den.aspects.services.k3s = {
     includes = [den.aspects.services.app-ingress];
-    kanidm-provision = lib.recursiveUpdate (import ./_netbird-groups.nix "netbird-k8s-test") {
+    kanidm-provision = {
       # One client for the mesh-only apps without a login; each aspect adds its own callback.
       groups.mesh-users = {
         overwriteMembers = false;
@@ -57,13 +53,7 @@ in {
       };
     };
 
-    # Ungated like every app with its own login; without the scope map kanidm issues no token.
-    netbird-service = {host, ...}: {
-      argocd = {
-        bearerAuth.enable = false;
-        targets = edge.targets {inherit host;};
-      };
-    };
+    mesh-dns-record = edge.meshDns ["argocd.lvdar.nl"];
 
     nixos = {
       config,
@@ -73,7 +63,7 @@ in {
     }: let
       inherit (lib.options) mkOption;
       inherit (lib.attrsets) mapAttrs;
-      inherit (lib.types) attrsOf bool deferredModule either enum functionTo listOf nullOr package port str submodule;
+      inherit (lib.types) attrsOf bool deferredModule either enum functionTo lines listOf nullOr package port str submodule;
 
       cfg = config.cosmos.k8s;
       commonSecrets = config.cosmos.security.sops.commonFile;
@@ -191,8 +181,8 @@ in {
           type = attrsOf (attrsOf (submodule ({name, ...}: {
             options = {
               upstreams = mkOption {
-                type = attrsOf port;
-                description = "Hostname → the port the pod serves it on; the certificate names exactly these.";
+                type = attrsOf (either port str);
+                description = "Hostname → the port the pod serves it on, or \"service:port\" to gate another pod from one of its own; the certificate names exactly these.";
               };
               selector = mkOption {
                 type = attrsOf str;
@@ -221,6 +211,11 @@ in {
                 }));
                 default = null;
                 description = "A kanidm login in front of the app; \"own\" for an app that has its own.";
+              };
+              locations = mkOption {
+                type = lines;
+                default = "";
+                description = "More nginx `location` blocks for the sidecar's servers.";
               };
             };
           })));
@@ -400,7 +395,6 @@ in {
               dex.enabled = false;
               notifications.enabled = false;
               configs = {
-                params."server.insecure" = true;
                 cm = {
                   url = argoUrl;
                   # kanidm is the only login; break-glass is `k3s kubectl` on endeavour.
@@ -433,7 +427,7 @@ in {
                   "policy.csv" = "g, admin, role:admin";
                 };
               };
-              # Reached through Gateway `edge` at argocd.lvdar.nl.
+              # Reached through Gateway `edge` at argocd.lvdar.nl, on its own TLS.
               server.service.type = "ClusterIP";
               controller.metrics.enabled = true;
             };
@@ -450,20 +444,47 @@ in {
         cosmos.k8s.applications.argocd = {
           createNamespace = false;
           annotations."argocd.argoproj.io/sync-wave" = "30";
-          resources.httpRoutes.argocd.spec = {
-            parentRefs = [edge.parentRef];
-            hostnames = ["argocd.lvdar.nl"];
-            rules = [
-              {
-                backendRefs = [
+          # argocd-server picks this Secret up by name and serves it itself.
+          yamls = map builtins.toJSON [
+            {
+              apiVersion = "cert-manager.io/v1";
+              kind = "Certificate";
+              metadata = {
+                name = "argocd-server-tls";
+                namespace = "argocd";
+              };
+              spec = {
+                secretName = "argocd-server-tls";
+                dnsNames = ["argocd.lvdar.nl"];
+                issuerRef = {
+                  name = "letsencrypt";
+                  kind = "ClusterIssuer";
+                };
+              };
+            }
+            {
+              apiVersion = "gateway.networking.k8s.io/v1";
+              kind = "TLSRoute";
+              metadata = {
+                name = "argocd";
+                namespace = "argocd";
+              };
+              spec = {
+                parentRefs = [(edge.parentRef // {sectionName = "mesh";})];
+                hostnames = ["argocd.lvdar.nl"];
+                rules = [
                   {
-                    name = "argo-cd-argocd-server";
-                    port = 80;
+                    backendRefs = [
+                      {
+                        name = "argo-cd-argocd-server";
+                        port = 443;
+                      }
+                    ];
                   }
                 ];
-              }
-            ];
-          };
+              };
+            }
+          ];
         };
 
         # The API server, for kubectl from voyager over the mesh.

@@ -27,14 +27,6 @@ spec:
   ingress:
     - fromEndpoints:
         - {}
-    - fromEndpoints:
-        - matchLabels:
-            k8s:app.kubernetes.io/name: envoy
-            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
-      toPorts:
-        - ports:
-            - port: "8080"
-              protocol: TCP
     - fromCIDR:
         - 100.64.0.0/10
         - 192.168.2.0/24

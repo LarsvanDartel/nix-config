@@ -175,7 +175,6 @@ in {
           templates.webApp.traccar = {
             image = config.cosmos.k8s.imageRefs.traccar;
             inherit port;
-            hostnames = [];
             runAs = {
               uid = 65534;
               gid = 65534;

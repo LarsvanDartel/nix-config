@@ -1,4 +1,4 @@
-# k8s.envoy-gateway — Envoy Gateway and Gateway `edge`, the cluster's one HTTP entry, on endeavour's k3s.
+# k8s.envoy-gateway — Envoy Gateway and Gateway `edge`, the cluster's TLS entry, on endeavour's k3s.
 {den, ...}: let
   charts = import ./_nixidy/charts.nix;
   edge = import ./_edge.nix;
@@ -7,19 +7,8 @@ in {
   den.aspects.k8s.envoy-gateway = {
     includes = [den.aspects.services.k3s];
 
-    # Every published k8s app's requests, so scans are banned at gaia's edge.
-    nixos.imports = [
-      (import ./_crowdsec.nix {
-        inherit namespace;
-        container = "envoy";
-        collection = "yanis-kouidri/envoy";
-        type = "envoy";
-      })
-    ];
-
     nixos.cosmos.k8s.isolation.envoy-gateway = {
       inherit namespace;
-      mesh.tcp = [8080];
       # Mesh only: gaia's connections carry a PROXY header a LAN device could forge.
       overlay.tcp = [8443 8444];
       kubeApi = true;
@@ -50,7 +39,7 @@ in {
             };
           };
 
-          # netbird-proxy dials this NodePort over the mesh; the listener port inside is 8080.
+          # gaia dials 8121 over the mesh; mesh devices use endeavour's :443.
           envoyProxies.edge.spec.provider = {
             type = "Kubernetes";
             kubernetes.envoyService = {
@@ -59,10 +48,6 @@ in {
               patch = {
                 type = "StrategicMerge";
                 value.spec.ports = [
-                  {
-                    port = 8080;
-                    nodePort = edge.gatewayPort;
-                  }
                   {
                     port = 8443;
                     nodePort = edge.tlsPort;
@@ -79,12 +64,6 @@ in {
           gateways.edge.spec = {
             gatewayClassName = "envoy";
             listeners = [
-              {
-                name = "http";
-                port = 8080;
-                protocol = "HTTP";
-                allowedRoutes.namespaces.from = "All";
-              }
               # gaia's visitors, passed through unopened to the app's own TLS.
               {
                 name = "tls";
@@ -102,19 +81,6 @@ in {
                 allowedRoutes.namespaces.from = "All";
               }
             ];
-          };
-
-          # One trusted hop, netbird-proxy: only mesh and LAN reach the NodePort.
-          clientTrafficPolicies.edge.spec = {
-            targetRefs = [
-              {
-                group = "gateway.networking.k8s.io";
-                kind = "Gateway";
-                name = "edge";
-                sectionName = "http";
-              }
-            ];
-            clientIPDetection.xForwardedFor.numTrustedHops = 1;
           };
 
           clientTrafficPolicies.edge-tls.spec = {

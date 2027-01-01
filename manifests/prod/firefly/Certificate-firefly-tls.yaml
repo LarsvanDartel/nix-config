@@ -1,0 +1,12 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: firefly-tls
+  namespace: firefly
+spec:
+  dnsNames:
+    - firefly.lvdar.nl
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt
+  secretName: firefly-tls

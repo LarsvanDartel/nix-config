@@ -13,12 +13,9 @@ in {
       den.aspects.services.media
     ];
 
-    # Gated: the *arrs have API keys only, no login; this identity gate is their only auth.
-    netbird-service = {host, ...}: {
-      radarr.targets = edge.targets {inherit host;};
-    };
+    mesh-dns-record = edge.meshDns ["radarr.lvdar.nl"];
 
-    kanidm-provision = edge.meshOrigin ["radarr"] (import ../services/_netbird-groups.nix "netbird-radarr");
+    kanidm-provision = edge.meshOrigin ["radarr"] {};
 
     nixos.cosmos.k8s = {
       secrets.radarr.radarr.data.RADARR__AUTH__APIKEY = {
@@ -29,8 +26,11 @@ in {
         };
       };
 
+      secrets.radarr.mesh-oidc = edge.gateSecret "radarr";
+      tls.radarr.gate = edge.gate {"radarr.lvdar.nl" = "radarr.radarr.svc:80";};
+
       isolation.radarr = {
-        edge = [port];
+        edge = [8443];
         to = {
           downloads = [6336 9091];
           prowlarr = [9696];
@@ -42,9 +42,6 @@ in {
         templates.webApp.radarr = {
           image = "lscr.io/linuxserver/radarr:7.0.3.10918-ls331";
           inherit port;
-          hostnames = ["radarr.lvdar.nl"];
-          # An interactive search waits on every indexer, FlareSolverr's 60 s included.
-          requestTimeout = "300s";
           supplementalGroups = [media.gid];
           envFrom = ["radarr"];
 

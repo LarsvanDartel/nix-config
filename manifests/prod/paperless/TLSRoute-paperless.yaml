@@ -1,0 +1,16 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: TLSRoute
+metadata:
+  name: paperless
+  namespace: paperless
+spec:
+  hostnames:
+    - paperless.lvdar.nl
+  parentRefs:
+    - name: edge
+      namespace: envoy-gateway-system
+      sectionName: mesh
+  rules:
+    - backendRefs:
+        - name: paperless-tls
+          port: 8443

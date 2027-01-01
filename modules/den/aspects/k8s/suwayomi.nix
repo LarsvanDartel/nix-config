@@ -2,6 +2,10 @@
 {den, ...}: let
   stage = "live";
   live = stage == "live";
+  domain =
+    if live
+    then "suwayomi.lvdar.nl"
+    else edge.testDomain "suwayomi";
 
   edge = import ./_edge.nix;
 
@@ -15,12 +19,9 @@ in {
   den.aspects.k8s.suwayomi = {
     includes = [den.aspects.services.k3s];
 
-    # Gated: basic auth is its only login.
-    netbird-service = {host, ...}: {
-      suwayomi.targets = edge.targets {inherit host;};
-    };
+    mesh-dns-record = edge.meshDns [domain];
 
-    kanidm-provision = edge.meshOrigin ["suwayomi"] (import ../services/_netbird-groups.nix "netbird-suwayomi");
+    kanidm-provision = edge.meshOrigin ["suwayomi"] {};
 
     nixos = {
       config,
@@ -40,8 +41,11 @@ in {
           };
         };
 
+        secrets.suwayomi.mesh-oidc = edge.gateSecret "suwayomi";
+        tls.suwayomi.gate = edge.gate {"${domain}" = "suwayomi.suwayomi.svc:80";};
+
         isolation.suwayomi = {
-          edge = [port];
+          edge = [8443];
           to.flaresolverr = [8191];
           internet = true;
         };
@@ -50,13 +54,6 @@ in {
           templates.webApp.suwayomi = {
             image = "ghcr.io/suwayomi/suwayomi-server:v2.4.2373-stable";
             inherit port;
-            hostnames = [
-              (
-                if live
-                then "suwayomi.lvdar.nl"
-                else edge.testDomain "suwayomi"
-              )
-            ];
             runAs = {
               inherit uid;
               gid = uid;

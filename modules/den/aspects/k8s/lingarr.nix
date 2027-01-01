@@ -2,6 +2,10 @@
 {den, ...}: let
   stage = "live";
   live = stage == "live";
+  domain =
+    if live
+    then "lingarr.lvdar.nl"
+    else edge.testDomain "lingarr";
 
   edge = import ./_edge.nix;
   media = import ../services/_media.nix;
@@ -23,12 +27,9 @@ in {
       den.aspects.services.media
     ];
 
-    # Gated: lingarr has no login of its own.
-    netbird-service = {host, ...}: {
-      lingarr.targets = edge.targets {inherit host;};
-    };
+    mesh-dns-record = edge.meshDns [domain];
 
-    kanidm-provision = edge.meshOrigin ["lingarr"] (import ../services/_netbird-groups.nix "netbird-lingarr");
+    kanidm-provision = edge.meshOrigin ["lingarr"] {};
 
     nixos = {
       cosmos.k8s = {
@@ -38,8 +39,11 @@ in {
           SONARR_API_KEY.key = "sonarr/api-key";
         };
 
+        secrets.lingarr.mesh-oidc = edge.gateSecret "lingarr";
+        tls.lingarr.gate = edge.gate {"${domain}" = "lingarr.lingarr.svc:80";};
+
         isolation.lingarr = {
-          edge = [port];
+          edge = [8443];
           to = {
             sonarr = [8989];
             radarr = [7878];
@@ -50,13 +54,6 @@ in {
         applications.lingarr.templates.webApp.lingarr = {
           image = "ghcr.io/lingarr-translate/lingarr:1.5.0";
           inherit port;
-          hostnames = [
-            (
-              if live
-              then "lingarr.lvdar.nl"
-              else edge.testDomain "lingarr"
-            )
-          ];
           runAs = {inherit uid gid;};
           envFrom = ["lingarr"];
 

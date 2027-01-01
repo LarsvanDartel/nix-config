@@ -180,13 +180,9 @@ in {
       den.aspects.services.media
     ];
 
-    # Gated: the web UI's login is its only auth, and the *arrs reach it in-cluster.
-    netbird-service = {host, ...}: {
-      sabnzbd.targets = edge.targets {inherit host;};
-      transmission.targets = edge.targets {inherit host;};
-    };
+    mesh-dns-record = edge.meshDns ["sabnzbd.lvdar.nl" "transmission.lvdar.nl"];
 
-    kanidm-provision = edge.meshOrigin ["sabnzbd" "transmission"] (lib.recursiveUpdate (import ../services/_netbird-groups.nix "netbird-sabnzbd") (import ../services/_netbird-groups.nix "netbird-transmission"));
+    kanidm-provision = edge.meshOrigin ["sabnzbd" "transmission"] {};
 
     nixos = {
       config,
@@ -233,9 +229,16 @@ in {
           '';
         };
 
+        secrets.downloads.mesh-oidc = edge.gateSecret "downloads";
+        # A gate pod of its own, so that no login sits in the VPN pod.
+        tls.downloads.gate = edge.gate {
+          "sabnzbd.lvdar.nl" = "sabnzbd.downloads.svc:6336";
+          "transmission.lvdar.nl" = "transmission.downloads.svc:9091";
+        };
+
         isolation.downloads = {
           # slskd's port is opened by k8s.soularr, its only client.
-          edge = [6336 9091];
+          edge = [8443];
           internet = true;
         };
 
@@ -243,7 +246,6 @@ in {
           templates.webApp.sabnzbd = {
             image = "lscr.io/linuxserver/sabnzbd:5.2.0-ls288";
             port = ports.sabnzbd;
-            hostnames = ["sabnzbd.lvdar.nl"];
             # gluetun's tun device and firewall need the host's user namespace.
             hostUsers = true;
             env = {
@@ -266,21 +268,6 @@ in {
             slskdConfig.resources
             slskdData.resources
             {
-              httpRoutes.transmission.spec = {
-                parentRefs = [edge.parentRef];
-                hostnames = ["transmission.lvdar.nl"];
-                rules = [
-                  {
-                    backendRefs = [
-                      {
-                        name = "transmission";
-                        port = ports.transmission;
-                      }
-                    ];
-                  }
-                ];
-              };
-
               # privileged: gluetun opens /dev/net/tun, which containerd withholds from unprivileged containers.
               namespaces.downloads.metadata.labels."pod-security.kubernetes.io/enforce" = "privileged";
 
@@ -293,7 +280,7 @@ in {
                 "config_merge.py" = builtins.readFile (pkgs.path + "/nixos/modules/services/networking/sabnzbd/config_merge.py");
               };
 
-              # The Service's http port is the HTTPRoute's; this one is the clients' URL, sabnzbd.downloads.svc:6336.
+              # The clients' URL, sabnzbd.downloads.svc:6336.
               services.sabnzbd.spec.ports.sabnzbd = {
                 port = ports.sabnzbd;
                 targetPort = ports.sabnzbd;

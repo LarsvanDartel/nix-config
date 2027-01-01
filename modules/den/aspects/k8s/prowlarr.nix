@@ -13,12 +13,9 @@ in {
       den.aspects.services.media
     ];
 
-    # Gated: the *arrs have API keys only, no login; this identity gate is their only auth.
-    netbird-service = {host, ...}: {
-      prowlarr.targets = edge.targets {inherit host;};
-    };
+    mesh-dns-record = edge.meshDns ["prowlarr.lvdar.nl"];
 
-    kanidm-provision = edge.meshOrigin ["prowlarr"] (import ../services/_netbird-groups.nix "netbird-prowlarr");
+    kanidm-provision = edge.meshOrigin ["prowlarr"] {};
 
     nixos = {
       users.users.prowlarr = {
@@ -35,8 +32,11 @@ in {
         };
       };
 
+      cosmos.k8s.secrets.prowlarr.mesh-oidc = edge.gateSecret "prowlarr";
+      cosmos.k8s.tls.prowlarr.gate = edge.gate {"prowlarr.lvdar.nl" = "prowlarr.prowlarr.svc:80";};
+
       cosmos.k8s.isolation.prowlarr = {
-        edge = [port];
+        edge = [8443];
         to = {
           sonarr = [8989];
           radarr = [7878];
@@ -50,9 +50,6 @@ in {
         templates.webApp.prowlarr = {
           image = "lscr.io/linuxserver/prowlarr:3.1.0.5799-ls173";
           inherit port;
-          hostnames = ["prowlarr.lvdar.nl"];
-          # A manual search waits on every indexer, FlareSolverr's 60 s included.
-          requestTimeout = "300s";
           envFrom = ["prowlarr"];
 
           env = {

@@ -1,22 +1,17 @@
 # services.grafana — dashboards over this host's prometheus, behind its own kanidm OIDC client.
 {den, ...}: let
+  edge = import ../k8s/_edge.nix;
+
   defaultPort = 3000;
+  # A constant, not the option: the mesh-dns-record entry must be static or `{host, ...}:`.
+  defaultDomain = "grafana.lvdar.nl";
+  # nginx's TLS port, which Envoy's mesh listener forwards the name to.
+  tlsPort = 8124;
 in {
   den.aspects.services.grafana = {
-    includes = with den.aspects.services; [netbird.client prometheus loki];
+    includes = with den.aspects.services; [netbird.client nginx prometheus loki];
 
-    # Ungated: own OIDC, and its XHR can't follow the gate's 302 (bare NetworkError).
-    netbird-service = {host, ...}: {
-      grafana = {
-        bearerAuth.enable = false;
-        targets = [
-          {
-            peer = host.name;
-            port = defaultPort;
-          }
-        ];
-      };
-    };
+    mesh-dns-record = edge.meshDns [defaultDomain];
 
     kanidm-provision = {config, ...}: let
       cfg = config.cosmos.services.grafana;
@@ -76,8 +71,9 @@ in {
 
         domain = mkOption {
           type = str;
-          default = "grafana.lvdar.nl";
-          description = "Public name. Must match the published service on gaia.";
+          default = defaultDomain;
+          readOnly = true;
+          description = "Its mesh-only name.";
         };
 
         authDomain = mkOption {
@@ -121,14 +117,85 @@ in {
           }
         ];
 
-        cosmos.services.netbird.client.exposedPorts = [cfg.port];
+        # Envoy passes the connection here, as NodePort 443 holds the mesh address; 8124 is closed to the LAN.
+        services.nginx.virtualHosts.${cfg.domain} = {
+          onlySSL = true;
+          useACMEHost = cfg.domain;
+          listen = [
+            {
+              addr = "0.0.0.0";
+              port = tlsPort;
+              ssl = true;
+            }
+          ];
+          locations."/" = {
+            proxyPass = "http://127.0.0.1:${toString cfg.port}";
+            proxyWebsockets = true;
+          };
+        };
+        # The resolvers answer the name themselves and would hide the challenge record.
+        security.acme.certs.${cfg.domain}.dnsResolver = "1.1.1.1:53";
+
+        # Envoy reaches it through a Service of its own; not through nixidy, as Argo CD ignores EndpointSlices.
+        services.k3s.manifests.grafana.content = [
+          {
+            apiVersion = "v1";
+            kind = "Service";
+            metadata = {
+              name = "grafana";
+              namespace = "envoy-gateway-system";
+            };
+            spec.ports = [{port = tlsPort;}];
+          }
+          {
+            apiVersion = "discovery.k8s.io/v1";
+            kind = "EndpointSlice";
+            metadata = {
+              name = "grafana";
+              namespace = "envoy-gateway-system";
+              labels."kubernetes.io/service-name" = "grafana";
+            };
+            addressType = "IPv4";
+            ports = [{port = tlsPort;}];
+            endpoints = [{addresses = [config.cosmos.k8s.nodeAddress];}];
+          }
+        ];
+        cosmos.k8s.isolation.envoy-gateway.host = [tlsPort];
+        cosmos.k8s.applications.grafana = {
+          namespace = "envoy-gateway-system";
+          createNamespace = false;
+          yamls = [
+            (builtins.toJSON {
+              apiVersion = "gateway.networking.k8s.io/v1";
+              kind = "TLSRoute";
+              metadata = {
+                name = "grafana";
+                namespace = "envoy-gateway-system";
+              };
+              spec = {
+                parentRefs = [(edge.parentRef // {sectionName = "mesh";})];
+                hostnames = [cfg.domain];
+                rules = [
+                  {
+                    backendRefs = [
+                      {
+                        name = "grafana";
+                        port = tlsPort;
+                      }
+                    ];
+                  }
+                ];
+              };
+            })
+          ];
+        };
 
         services.grafana = {
           enable = true;
 
           settings = {
             server = {
-              http_addr = "0.0.0.0";
+              http_addr = "127.0.0.1";
               http_port = cfg.port;
               # Absolute and https: kanidm's strict redirect matching rejects
               # the callback otherwise.

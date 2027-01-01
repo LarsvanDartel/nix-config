@@ -36,13 +36,7 @@ in {
       den.aspects.services.media
     ];
 
-    # Own OIDC.
-    netbird-service = {host, ...}: {
-      paperless = {
-        bearerAuth.enable = false;
-        targets = edge.targets {inherit host;};
-      };
-    };
+    mesh-dns-record = edge.meshDns [domain];
 
     kanidm-provision = {
       groups.paperless-users = {
@@ -84,8 +78,14 @@ in {
           };
         };
 
+        tls.paperless.paperless = {
+          upstreams.${domain} = port;
+          exposure = "mesh";
+          login = "own";
+        };
+
         isolation.paperless = {
-          edge = [port];
+          edge = [8443];
           postgres = true;
           internet = true;
         };
@@ -94,7 +94,6 @@ in {
           templates.webApp.paperless = {
             image = "ghcr.io/paperless-ngx/paperless-ngx:3.5.1";
             inherit port;
-            hostnames = [domain];
             # The newest major paperless's Django supports; the host's dump is 16.
             postgres.imageName = "ghcr.io/cloudnative-pg/postgresql:17.12-system-trixie";
             supplementalGroups = [media.gid];
@@ -129,7 +128,7 @@ in {
               USERMAP_GID = toString media.gid;
               PAPERLESS_ADMIN_USER = "admin";
 
-              # Envoy is the one trusted hop.
+              # The sidecar is the one trusted hop.
               PAPERLESS_TRUSTED_PROXIES = "10.42.0.0/16";
 
               PAPERLESS_TIME_ZONE = "Europe/Amsterdam";

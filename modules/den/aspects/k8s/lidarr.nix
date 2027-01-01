@@ -13,12 +13,9 @@ in {
       den.aspects.services.media
     ];
 
-    # Gated: the *arrs have API keys only, no login; this identity gate is their only auth.
-    netbird-service = {host, ...}: {
-      lidarr.targets = edge.targets {inherit host;};
-    };
+    mesh-dns-record = edge.meshDns ["lidarr.lvdar.nl"];
 
-    kanidm-provision = edge.meshOrigin ["lidarr"] (import ../services/_netbird-groups.nix "netbird-lidarr");
+    kanidm-provision = edge.meshOrigin ["lidarr"] {};
 
     nixos.cosmos.k8s = {
       secrets.lidarr.lidarr.data.LIDARR__AUTH__APIKEY = {
@@ -29,8 +26,11 @@ in {
         };
       };
 
+      secrets.lidarr.mesh-oidc = edge.gateSecret "lidarr";
+      tls.lidarr.gate = edge.gate {"lidarr.lvdar.nl" = "lidarr.lidarr.svc:80";};
+
       isolation.lidarr = {
-        edge = [port];
+        edge = [8443];
         to = {
           downloads = [6336 9091];
           prowlarr = [9696];
@@ -41,9 +41,6 @@ in {
       applications.lidarr.templates.webApp.lidarr = {
         image = "lscr.io/linuxserver/lidarr:3.1.6.5079-ls53";
         inherit port;
-        hostnames = ["lidarr.lvdar.nl"];
-        # An interactive search waits on every indexer, FlareSolverr's 60 s included.
-        requestTimeout = "300s";
         supplementalGroups = [media.gid];
         envFrom = ["lidarr"];
 

@@ -9,7 +9,7 @@
       # Controller layer: the consumers (wave 50) need the Service at start.
       annotations."argocd.argoproj.io/sync-wave" = "40";
 
-      # No hostnames, so no HTTPRoute: an unauthenticated arbitrary-URL fetcher must never be routed from outside.
+      # No cosmos.k8s.tls entry, so no route: an unauthenticated arbitrary-URL fetcher must never be routed from outside.
       templates.webApp.flaresolverr = {
         image = "ghcr.io/flaresolverr/flaresolverr:v3.5.2";
         port = 8191;

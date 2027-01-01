@@ -22,12 +22,9 @@ in {
   den.aspects.k8s.zigbee2mqtt = {
     includes = [den.aspects.services.k3s];
 
-    # Gated: its web UI has no login.
-    netbird-service = {host, ...}: {
-      zigbee2mqtt.targets = edge.targets {inherit host;};
-    };
+    mesh-dns-record = edge.meshDns ["zigbee2mqtt.lvdar.nl"];
 
-    kanidm-provision = edge.meshOrigin ["zigbee2mqtt"] (import ../services/_netbird-groups.nix "netbird-zigbee2mqtt");
+    kanidm-provision = edge.meshOrigin ["zigbee2mqtt"] {};
 
     nixos = {
       users = {
@@ -53,8 +50,11 @@ in {
           };
         };
 
+        secrets.zigbee2mqtt.mesh-oidc = edge.gateSecret "zigbee2mqtt";
+        tls.zigbee2mqtt.gate = edge.gate {"zigbee2mqtt.lvdar.nl" = "zigbee2mqtt.zigbee2mqtt.svc:80";};
+
         isolation.zigbee2mqtt = {
-          edge = [8080];
+          edge = [8443];
           # Device firmware index and images, from GitHub.
           internet = true;
           lan."192.168.2.112" = [6638];
@@ -64,9 +64,6 @@ in {
           templates.webApp.zigbee2mqtt = {
             image = "ghcr.io/koenkk/zigbee2mqtt:2.14.4";
             port = 8080;
-            hostnames = ["zigbee2mqtt.lvdar.nl"];
-            # The UI is a WebSocket held open; Envoy's 15 s default would cut it.
-            requestTimeout = "0s";
             runAs = {
               uid = id;
               gid = id;

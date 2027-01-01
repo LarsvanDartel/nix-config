@@ -1,4 +1,4 @@
-# web-app — the webApp nixidy template: Deployment, Service, HTTPRoute, static PVs and an optional CNPG database.
+# web-app — the webApp nixidy template: Deployment, Service, static PVs and an optional CNPG database.
 {lib}: let
   inherit (lib) mkIf mkMerge mkOption optionalAttrs types;
   inherit (lib.attrsets) mapAttrs mapAttrs' mapAttrsToList nameValuePair;
@@ -17,19 +17,7 @@ in {
 
     port = mkOption {
       type = types.port;
-      description = "The container port the Service and HTTPRoute send to.";
-    };
-
-    hostnames = mkOption {
-      type = types.listOf types.str;
-      default = [];
-      description = "Hostnames routed to the app through Gateway `edge`; empty means no HTTPRoute.";
-    };
-
-    requestTimeout = mkOption {
-      type = types.nullOr types.str;
-      default = null;
-      description = "The HTTPRoute's request timeout; null keeps Envoy's 15 s default.";
+      description = "The container port the Service sends to.";
     };
 
     env = mkOption {
@@ -189,26 +177,6 @@ in {
             ports.http = {
               port = 80;
               targetPort = cfg.port;
-            };
-          };
-
-          httpRoutes = mkIf (cfg.hostnames != []) {
-            ${name}.spec = {
-              parentRefs = [(import ../_edge.nix).parentRef];
-              inherit (cfg) hostnames;
-              rules = [
-                ({
-                    backendRefs = [
-                      {
-                        inherit name;
-                        port = 80;
-                      }
-                    ];
-                  }
-                  // optionalAttrs (cfg.requestTimeout != null) {
-                    timeouts.request = cfg.requestTimeout;
-                  })
-              ];
             };
           };
         }

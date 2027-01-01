@@ -70,7 +70,7 @@ spec:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
       toPorts:
         - ports:
-            - port: "9696"
+            - port: "8443"
               protocol: TCP
     - fromEndpoints:
         - matchLabels:

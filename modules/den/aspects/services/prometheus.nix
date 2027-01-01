@@ -329,13 +329,13 @@ in {
                       };
                     }
                     {
-                      # Only Envoy: gatus probes through it every minute, while the apps' logs go quiet.
-                      alert = "CrowdsecNotReadingEnvoy";
-                      expr = ''sum(rate(cs_lokisource_hits_total{acquis_type="envoy"}[30m])) == 0 or absent(cs_lokisource_hits_total{acquis_type="envoy"})'';
+                      # The sidecars: gatus probes through them every minute, while the apps' logs go quiet.
+                      alert = "CrowdsecNotReadingTlsLogs";
+                      expr = ''sum(rate(cs_lokisource_hits_total{acquis_type="nginx"}[30m])) == 0 or absent(cs_lokisource_hits_total{acquis_type="nginx"})'';
                       for = "30m";
                       labels.severity = "warning";
                       annotations = {
-                        summary = "crowdsec stopped reading Envoy's access log";
+                        summary = "crowdsec stopped reading the TLS sidecars' access logs";
                         description = "Scans of the k3s apps go unbanned: check Loki, Alloy and crowdsec on endeavour.";
                       };
                     }

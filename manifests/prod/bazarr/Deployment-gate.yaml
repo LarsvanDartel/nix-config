@@ -1,0 +1,105 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gate
+  namespace: bazarr
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gate
+  template:
+    metadata:
+      annotations:
+        checksum/tls: a7ef0cc9bae7ebe7bfb733661fc2fe678d1cd12c013798058e540628c3885824
+      labels:
+        app.kubernetes.io/name: gate
+    spec:
+      containers:
+        - args:
+            - --provider=oidc
+            - --oidc-issuer-url=https://auth.lvdar.nl/oauth2/openid/mesh-apps
+            - --client-id=mesh-apps
+            - --http-address=127.0.0.1:4180
+            - --upstream=http://bazarr.bazarr.svc:80
+            - --redirect-url=https://bazarr.lvdar.nl/oauth2/callback
+            - --email-domain=*
+            - --oidc-email-claim=sub
+            - --code-challenge-method=S256
+            - --skip-provider-button
+            - --pass-basic-auth=false
+            - --upstream-timeout=1h
+            - --whitelist-domain=bazarr.lvdar.nl
+            - --cookie-secure=true
+          env:
+            - name: OAUTH2_PROXY_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: client-secret
+                  name: mesh-oidc
+            - name: OAUTH2_PROXY_COOKIE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: cookie-secret
+                  name: mesh-oidc
+          image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
+          name: oauth2-proxy
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+        - command:
+            - /bin/sh
+            - -c
+            - |
+              sed "s/__POD_IP__/$POD_IP/g" /etc/nginx-tls/nginx.conf >/tmp/nginx.conf
+              (while sleep 21600; do nginx -c /tmp/nginx.conf -s reload; done) &
+              exec nginx -c /tmp/nginx.conf -g 'daemon off;'
+          env:
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+          image: nginxinc/nginx-unprivileged:1.30.6-alpine
+          name: tls
+          ports:
+            - containerPort: 8443
+              name: tls
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8449
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsGroup: 101
+            runAsNonRoot: true
+            runAsUser: 101
+          volumeMounts:
+            - mountPath: /certs
+              name: tls-certs
+              readOnly: true
+            - mountPath: /etc/nginx-tls
+              name: tls-config
+              readOnly: true
+            - mountPath: /tmp
+              name: tls-tmp
+      enableServiceLinks: false
+      hostUsers: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: tls-certs
+          secret:
+            secretName: gate-tls
+        - configMap:
+            name: gate-tls
+          name: tls-config
+        - emptyDir: {}
+          name: tls-tmp

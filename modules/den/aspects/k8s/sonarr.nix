@@ -13,12 +13,9 @@ in {
       den.aspects.services.media
     ];
 
-    # Gated: the *arrs have API keys only, no login; this identity gate is their only auth.
-    netbird-service = {host, ...}: {
-      sonarr.targets = edge.targets {inherit host;};
-    };
+    mesh-dns-record = edge.meshDns ["sonarr.lvdar.nl"];
 
-    kanidm-provision = edge.meshOrigin ["sonarr"] (import ../services/_netbird-groups.nix "netbird-sonarr");
+    kanidm-provision = edge.meshOrigin ["sonarr"] {};
 
     nixos.cosmos.k8s = {
       secrets.sonarr.sonarr.data.SONARR__AUTH__APIKEY = {
@@ -29,8 +26,11 @@ in {
         };
       };
 
+      secrets.sonarr.mesh-oidc = edge.gateSecret "sonarr";
+      tls.sonarr.gate = edge.gate {"sonarr.lvdar.nl" = "sonarr.sonarr.svc:80";};
+
       isolation.sonarr = {
-        edge = [port];
+        edge = [8443];
         to = {
           downloads = [6336 9091];
           prowlarr = [9696];
@@ -43,9 +43,6 @@ in {
           # The v5 line, as the host ran: its database is past what v4 accepts.
           image = "lscr.io/linuxserver/sonarr:develop-5.0.0.2997-ls211";
           inherit port;
-          hostnames = ["sonarr.lvdar.nl"];
-          # An interactive search waits on every indexer, FlareSolverr's 60 s included.
-          requestTimeout = "300s";
           supplementalGroups = [media.gid];
           envFrom = ["sonarr"];
 

@@ -50,6 +50,7 @@ spec:
             - --oidc-email-claim=sub
             - --code-challenge-method=S256
             - --skip-provider-button
+            - --pass-basic-auth=false
             - --upstream-timeout=1h
             - --whitelist-domain=devdocs.lvdar.nl
             - --cookie-secure=true
