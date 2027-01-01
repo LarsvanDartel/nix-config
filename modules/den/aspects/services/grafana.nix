@@ -157,7 +157,8 @@ in {
             };
             addressType = "IPv4";
             ports = [{port = tlsPort;}];
-            endpoints = [{addresses = [config.cosmos.k8s.nodeAddress];}];
+            # The LAN address: Cilium does not count wt0's as the host.
+            endpoints = [{addresses = [config.cosmos.k8s.lanAddress];}];
           }
         ];
         cosmos.k8s.isolation.envoy-gateway.host = [tlsPort];
