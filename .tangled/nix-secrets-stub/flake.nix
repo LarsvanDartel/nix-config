@@ -5,6 +5,8 @@
     # Turns off validateSopsFiles: the stub has no sops files.
     stub = true;
     gewis-aliases = ["alias@example.org"];
+    home-prefix6 = "2001:db8::/48";
+    dot-name = "dns-example";
     gewis-address-books.example = "https://dav.example.org/Contacts/example/";
     wifi-networks.example = {
       wifi.ssid = "example";

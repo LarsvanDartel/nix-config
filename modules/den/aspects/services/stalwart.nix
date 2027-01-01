@@ -21,7 +21,7 @@ in {
       };
     };
 
-    mesh-dns-record = {host, ...}: {${relayDomain} = host.meshAddress;};
+    mesh-dns-record = {host, ...}: {${relayDomain} = [host.meshAddress6 host.meshAddress];};
 
     # Every OAuth mail client (Thunderbird, Bulwark) must use this client: Stalwart accepts only
     # tokens whose `aud` is `stalwart` (acceptedAudiences below).

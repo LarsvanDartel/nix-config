@@ -13,7 +13,7 @@
     lib.mapAttrs (name: h: {
       # <name>.nb.lvdar.nl is what home.ssh connects to; gaia's deployAddress differs.
       hostNames = lib.unique (
-        lib.concatMap (a: [a "[${a}]:2222"]) ([h.deployAddress "${name}.nb.lvdar.nl"] ++ lib.optional (h.meshAddress != null) h.meshAddress)
+        lib.concatMap (a: [a "[${a}]:2222"]) ([h.deployAddress "${name}.nb.lvdar.nl"] ++ lib.filter (a: a != null) [h.meshAddress6 h.meshAddress])
         ++ [name]
       );
       publicKey = h.sshHostKey;

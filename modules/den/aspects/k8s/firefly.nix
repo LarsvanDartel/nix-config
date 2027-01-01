@@ -64,7 +64,7 @@ in {
 
     # Mesh-only, never published, but a real *.lvdar.nl name so nginx can present a
     # browser-trusted cert for Enable Banking's callback redirect.
-    mesh-dns-record = {host, ...}: {${importerDomain} = host.meshAddress;};
+    mesh-dns-record = {host, ...}: {${importerDomain} = [host.meshAddress6 host.meshAddress];};
 
     kanidm-provision = {
       groups.firefly-users = {
@@ -597,6 +597,11 @@ in {
         listen = [
           {
             addr = "0.0.0.0";
+            port = importerPort;
+            ssl = true;
+          }
+          {
+            addr = "[::]";
             port = importerPort;
             ssl = true;
           }

@@ -2,7 +2,7 @@
 {den, ...}: let
   inherit (den.lib.policy) pipe;
 in {
-  den.quirks.mesh-dns-record.description = "Mesh-only DNS records (name -> mesh IPv4), answered by every mesh unbound resolver";
+  den.quirks.mesh-dns-record.description = "Mesh-only DNS records (name -> list of addresses), answered by every mesh unbound resolver";
 
   # collectAll, not collect: pioneer (aarch64) produces the idrac record. Payloads must be static
   # or `{host, ...}:`; `{config, ...}:` makes each resolver evaluate the producer's host.
@@ -38,11 +38,12 @@ in {
   in {
     options.cosmos.services.unbound = {
       localRecords = mkOption {
-        type = attrsOf str;
+        type = attrsOf (listOf str);
         default = {};
-        example = {"printer.example.org" = "10.0.0.4";};
+        example = {"printer.example.org" = ["fd00::4" "10.0.0.4"];};
         description = ''
-          Names this resolver answers itself, as name -> IPv4.
+          Names this resolver answers itself, as name -> addresses: an AAAA
+          record for each IPv6 address, an A record for each IPv4 one.
 
           For a name that must resolve differently here than in public DNS, or
           that must keep resolving when the host normally serving it is down.
@@ -187,6 +188,7 @@ in {
                   "192.168.0.0/16 allow"
                   "10.0.0.0/8 allow"
                   "172.16.0.0/12 allow"
+                  "fc00::/7 allow"
                 ]
                 ++ optional cfg.mesh.enable "${cfg.mesh.range} allow";
               private-address = [
@@ -202,6 +204,7 @@ in {
               harden-dnssec-stripped = true;
               use-caps-for-id = false;
               prefetch = true;
+              prefer-ip6 = true;
               edns-buffer-size = 1232;
               hide-identity = "yes";
               hide-version = "yes";
@@ -213,7 +216,13 @@ in {
               # `static`, not `transparent`: transparent falls through to the
               # public wildcard pointing at the edge — the wrong address.
               local-zone = mapAttrsToList (name: _: ''"${name}." static'') cfg.localRecords;
-              local-data = mapAttrsToList (name: addr: ''"${name}. IN A ${addr}"'') cfg.localRecords;
+              local-data = lib.concatLists (mapAttrsToList (name:
+                  map (addr: ''"${name}. IN ${
+                      if lib.hasInfix ":" addr
+                      then "AAAA"
+                      else "A"
+                    } ${addr}"''))
+                cfg.localRecords);
             };
           })
           (mkIf cfg.mesh.enable {

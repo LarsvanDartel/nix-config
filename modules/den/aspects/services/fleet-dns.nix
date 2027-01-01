@@ -1,7 +1,12 @@
 # services.fleet-dns — resolves every name through a local unbound that forwards to the fleet's resolvers.
-{den, ...}: let
+{
+  den,
+  inputs,
+  ...
+}: let
+  inherit (import ../core/_networks.nix {inherit inputs;}) meshPrefix6;
   forwarders = ["endeavour" "gaia"];
-  meshAddress = name: den.hosts.x86_64-linux.${name}.meshAddress;
+  meshAddress = name: den.hosts.x86_64-linux.${name}.meshAddress6;
 in {
   den.aspects.services.fleet-dns = {
     includes = [den.aspects.services.netbird.client];
@@ -128,7 +133,7 @@ in {
 
         meshPrefix = mkOption {
           type = str;
-          default = "100.68.0.0/16";
+          default = meshPrefix6;
           description = ''
             The prefix NetBird puts on wt0. While wt0 is down it is unreachable
             here, so forwarded queries fail at once instead of timing out on the uplink.
@@ -182,8 +187,8 @@ in {
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
-            ExecStart = "${ip} route replace ${meshRoute}";
-            ExecStop = "${ip} route del ${meshRoute}";
+            ExecStart = "${ip} -6 route replace ${meshRoute}";
+            ExecStop = "${ip} -6 route del ${meshRoute}";
           };
         };
 
@@ -233,6 +238,7 @@ in {
               fast-server-num = 1;
               # A campus-only answer need not be covered by the zone's public signatures.
               domain-insecure = cfg.campusDomains;
+              prefer-ip6 = true;
               edns-buffer-size = 1232;
             };
             forward-zone =

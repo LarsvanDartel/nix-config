@@ -95,6 +95,11 @@
               inherit (cfg) port;
               ssl = true;
             }
+            {
+              addr = "[::]";
+              inherit (cfg) port;
+              ssl = true;
+            }
           ];
 
           locations."/" = {

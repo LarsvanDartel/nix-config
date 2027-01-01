@@ -10,6 +10,7 @@
   nixos = name: config.flake.nixosConfigurations.${name}.config;
   meshInterface = name: (nixos name).services.netbird.clients.default.interface;
   edge = nixos "gaia";
+  inherit (import ../den/aspects/core/_networks.nix {inherit inputs;}) meshPrefix6;
   smbios = name: (nixos name).facter.report.smbios.system or {};
 in {
   tack.inputs.nix-topology = {
@@ -26,6 +27,7 @@ in {
       networks.netbird = {
         name = "NetBird mesh";
         cidrv4 = edge.cosmos.services.unbound.mesh.range;
+        cidrv6 = meshPrefix6;
       };
 
       nodes = lib.mkMerge [
@@ -59,7 +61,7 @@ in {
                 network = "netbird";
                 virtual = true;
                 type = "wireguard";
-                addresses = [host.meshAddress];
+                addresses = [host.meshAddress6 host.meshAddress];
               };
             };
           })

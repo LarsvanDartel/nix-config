@@ -9,6 +9,7 @@ in {
   den.hosts.aarch64-linux.pioneer = {
     users.nixos = {};
     meshAddress = "100.68.78.148";
+    meshAddress6 = "fd76:eec9:be98:fa33:966e:efb:7d14:3ae9";
     server = true;
     sshHostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC2O35MjlmLu5JfDRV7zNzG7BrZt3lB1ttIhRZWLjCtD";
     # Copying a closure to the SD card takes far longer than the rest of the
@@ -43,8 +44,8 @@ in {
     ];
 
     # Mesh-only (not in public DNS): the unbound resolvers answer it with
-    # this host's mesh address.
-    mesh-dns-record = {host, ...}: {${idracDomain} = host.meshAddress;};
+    # this host's mesh addresses.
+    mesh-dns-record = {host, ...}: {${idracDomain} = [host.meshAddress6 host.meshAddress];};
 
     nixos = {...}: {
       imports = [
@@ -97,8 +98,7 @@ in {
         })
       ];
 
-      # The Cloudflare tokens are bound to the IPv4 address.
-      cosmos.networking.lanOnlyIPv6 = true;
+      cosmos.networking.homeUplink = "enu1u1u1";
 
       # Pi 3: parsing ~250 profiles each boot is too slow.
       cosmos.security.apparmor.coverage = "daemons";

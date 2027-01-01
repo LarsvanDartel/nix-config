@@ -3,10 +3,13 @@
   den,
   inputs,
   ...
-}: {
+}: let
+  inherit (import ../aspects/core/_networks.nix {inherit inputs;}) homePrefix6;
+in {
   den.hosts.x86_64-linux.gaia = {
     users.nixos = {};
     meshAddress = "100.68.38.155";
+    meshAddress6 = "fd76:eec9:be98:fa33:dbe0:8efd:bdea:2d0a";
     server = true;
     # Its public name, deliberately: gaia runs the mesh control plane, so it
     # must be reachable for deploys when the mesh is broken.
@@ -38,6 +41,7 @@
       ...
     }: let
       endeavourMesh = den.hosts.x86_64-linux.endeavour.meshAddress;
+      endeavourMesh6 = den.hosts.x86_64-linux.endeavour.meshAddress6;
       denHosts = lib.attrNames (lib.mergeAttrsList (lib.attrValues den.hosts));
     in {
       imports = [
@@ -66,9 +70,26 @@
         impermanence.device = "/dev/disk/by-label/nixos";
       };
 
+      # Hetzner announces no IPv6 by DHCP or RA: the /64 and its gateway are static. IPv4 stays on DHCP.
+      networking = {
+        interfaces.enp1s0.ipv6.addresses = [
+          {
+            address = "2a01:4f8:c2c:ec19::1";
+            prefixLength = 64;
+          }
+        ];
+        defaultGateway6 = {
+          address = "fe80::1";
+          interface = "enp1s0";
+        };
+      };
+
+      # home.lvdar.nl (whitelistFqdns) covers only home's IPv4 address.
+      cosmos.services.crowdsec.whitelistCidrs = [homePrefix6];
+
       # endeavour, whose pods (firefly, traccar, vaultwarden) relay through gaia.nb.lvdar.nl:2525;
       # hand-synced with their k8s aspects.
-      cosmos.services.stalwart.relayClients = [endeavourMesh];
+      cosmos.services.stalwart.relayClients = [endeavourMesh endeavourMesh6];
 
       # No LAN behind this host. endeavour keeps :53 global for its LAN.
       cosmos.services.unbound.firewallInterfaces = [
@@ -125,6 +146,7 @@
         knotSsh = "2223";
       in {
         enable = true;
+        enableIPv6 = true;
         externalInterface = "enp1s0";
         forwardPorts = [
           {
@@ -132,14 +154,23 @@
             destination = "${endeavourMesh}:${knotSsh}";
             proto = "tcp";
           }
+          {
+            sourcePort = 22;
+            destination = "[${endeavourMesh6}]:${knotSsh}";
+            proto = "tcp";
+          }
         ];
         extraCommands = ''
           iptables -t nat -A POSTROUTING -d ${endeavourMesh} -p tcp --dport ${knotSsh} -j MASQUERADE
           iptables -A FORWARD -d ${endeavourMesh} -p tcp --dport ${knotSsh} -j ACCEPT
+          ip6tables -t nat -A POSTROUTING -d ${endeavourMesh6} -p tcp --dport ${knotSsh} -j MASQUERADE
+          ip6tables -A FORWARD -d ${endeavourMesh6} -p tcp --dport ${knotSsh} -j ACCEPT
         '';
         extraStopCommands = ''
           iptables -t nat -D POSTROUTING -d ${endeavourMesh} -p tcp --dport ${knotSsh} -j MASQUERADE || true
           iptables -D FORWARD -d ${endeavourMesh} -p tcp --dport ${knotSsh} -j ACCEPT || true
+          ip6tables -t nat -D POSTROUTING -d ${endeavourMesh6} -p tcp --dport ${knotSsh} -j MASQUERADE || true
+          ip6tables -D FORWARD -d ${endeavourMesh6} -p tcp --dport ${knotSsh} -j ACCEPT || true
         '';
       };
 
@@ -152,7 +183,7 @@
       # the proxy needs management.
       cosmos.services.netbird.oidc.idp = {
         domain = "auth.lvdar.nl";
-        upstream = "https://${endeavourMesh}:8443";
+        upstream = "https://[${endeavourMesh6}]:8443";
       };
 
       # netbird-proxy can't serve the apex (see k8s/site.nix, which

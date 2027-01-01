@@ -20,7 +20,7 @@ The ISO is the NixOS minimal installer with the latest kernel and no ZFS, plus `
 
 ## New host
 
-1. Add the host: a `den.hosts.<arch>.<host>` entry and `modules/den/hosts/<host>.nix`. Copy the shape of an existing host: `facter.reportPath = ./_facter/<host>.facter.json`, the disko import from `_hw/<host>/disko.nix`, `system.stateVersion`. Leave `sshHostKey` and `meshAddress` unset for now.
+1. Add the host: a `den.hosts.<arch>.<host>` entry and `modules/den/hosts/<host>.nix`. Copy the shape of an existing host: `facter.reportPath = ./_facter/<host>.facter.json`, the disko import from `_hw/<host>/disko.nix`, `system.stateVersion`. Leave `sshHostKey`, `meshAddress` and `meshAddress6` unset for now.
 2. Generate the host keys outside the repo, on a persisted path:
    ```bash
    nix run .#install-host -- keygen <host> ~/dev/<host>-keys
@@ -37,7 +37,7 @@ The ISO is the NixOS minimal installer with the latest kernel and no ZFS, plus `
    ```
    It refuses to start unless the target booted the cosmos installer and the **pinned** nix-secrets decrypts `hosts/<host>` and `hosts/common` with that age key. A missing facter report is generated from the target first, and every run refreshes it. LUKS layouts prompt for the passphrase, and devices with `fido2-device=auto` in `crypttabExtraOpts` prompt for YubiKeys to enroll, touch only (no PIN: a folded convertible has no keyboard to type it on). Then the target reboots.
 5. Work through the printed checklist: commit `modules/den/hosts/_facter/<host>.facter.json`, set the `sshHostKey` fact, enroll FIDO2 keys it skipped, set `resume_offset` if the host hibernates.
-6. Enrol the host in NetBird with a setup key, then set its `meshAddress` fact.
+6. Enrol the host in NetBird with a setup key, then set its `meshAddress` and `meshAddress6` facts.
 7. Delete the key directory once the host runs: the keys live on the host in `/persist/etc/ssh` and `/persist/etc/sops-nix` (`/etc/…` without impermanence).
 
 Flags: `--port N` (installer SSH port, default 22), `--no-fido2`, `--no-reboot` (leave the target in the installer with `/mnt` mounted).

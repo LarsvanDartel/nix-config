@@ -1,30 +1,32 @@
 # core.networking — base networking + the nameservers option.
-{...}: {
+{inputs, ...}: let
+  inherit (import ./_networks.nix {inherit inputs;}) homePrefix6;
+in {
   den.aspects.core.networking.nixos = {
     config,
     lib,
-    pkgs,
     ...
   }: let
     inherit (lib.options) mkOption;
-    inherit (lib.types) bool listOf str;
+    inherit (lib.types) bool listOf nullOr str;
 
     cfg = config.cosmos.networking;
   in {
     options.cosmos.networking = {
       nameservers = mkOption {
         type = listOf str;
-        default = ["9.9.9.9"];
+        default = ["2620:fe::fe" "9.9.9.9"];
         description = "Global DNS nameservers; a host running unbound resolves through its loopback resolver instead.";
       };
 
-      lanOnlyIPv6 = mkOption {
-        type = bool;
-        default = false;
+      homeUplink = mkOption {
+        type = nullOr str;
+        default = null;
+        example = "eno1";
         description = ''
-          Whether to use IPv6 on the LAN and Thread only, never to the internet.
-          The Cloudflare tokens (acme, ddns) are bound to the host's IPv4
-          address, so their API calls fail when they leave over IPv6.
+          Interface on the home LAN; new IPv6 connections from outside the home
+          are dropped on it. Every host there has a global IPv6 address, and
+          ports opened for the LAN are open on all interfaces.
         '';
       };
 
@@ -55,12 +57,28 @@
 
     config.networking = {
       enableIPv6 = true;
-      firewall.enable = true;
       nameservers = lib.mkDefault cfg.nameservers;
-      # Metric 1 beats the default route dhcpcd takes from router advertisements (metric 1000 and up).
-      localCommands = lib.mkIf cfg.lanOnlyIPv6 ''
-        ${pkgs.iproute2}/bin/ip -6 route replace unreachable default metric 1
-      '';
+
+      # RETURN hands over to the ordinary rules. UDP 51820 is NetBird, whose peers connect from anywhere.
+      firewall = {
+        enable = true;
+        extraCommands = lib.mkIf (cfg.homeUplink != null) ''
+          ip6tables -w -N home-inbound 2>/dev/null || true
+          ip6tables -w -F home-inbound
+          ip6tables -w -D INPUT -i ${cfg.homeUplink} -j home-inbound 2>/dev/null || true
+          ip6tables -w -I INPUT 1 -i ${cfg.homeUplink} -j home-inbound
+          ip6tables -w -A home-inbound -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+          ip6tables -w -A home-inbound -p ipv6-icmp -j RETURN
+          ip6tables -w -A home-inbound -p udp --dport 51820 -j RETURN
+          ip6tables -w -A home-inbound -s fc00::/7,fe80::/10,${homePrefix6} -j RETURN
+          ip6tables -w -A home-inbound -j DROP
+        '';
+        extraStopCommands = lib.mkIf (cfg.homeUplink != null) ''
+          ip6tables -w -D INPUT -i ${cfg.homeUplink} -j home-inbound 2>/dev/null || true
+          ip6tables -w -F home-inbound 2>/dev/null || true
+          ip6tables -w -X home-inbound 2>/dev/null || true
+        '';
+      };
     };
   };
 }

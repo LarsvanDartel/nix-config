@@ -38,7 +38,8 @@ in {
       port = 9090;
     };
 
-    netbird-proxy-reporter = {host, ...}: host.meshAddress;
+    # Bracketed: it is only ever the host part of a URL.
+    netbird-proxy-reporter = {host, ...}: "[${host.meshAddress6}]";
 
     # NetBird replaces auto-groups with the token's claim, so omitting netbird-users strips mesh access
     # on next login; gated apps add their groups the same way (_netbird-groups.nix).

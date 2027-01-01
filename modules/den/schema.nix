@@ -20,6 +20,12 @@
             description = "The host's NetBird mesh IPv4 address.";
           };
 
+          meshAddress6 = lib.mkOption {
+            type = lib.types.nullOr lib.types.str;
+            default = null;
+            description = "The host's NetBird mesh IPv6 address.";
+          };
+
           server = lib.mkOption {
             type = lib.types.bool;
             default = false;

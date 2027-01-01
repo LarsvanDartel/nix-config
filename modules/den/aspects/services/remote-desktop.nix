@@ -21,7 +21,7 @@ in {
       };
     };
 
-    mesh-dns-record = {host, ...}: {${domain} = host.meshAddress;};
+    mesh-dns-record = {host, ...}: {${domain} = [host.meshAddress6 host.meshAddress];};
 
     nixos = {
       config,

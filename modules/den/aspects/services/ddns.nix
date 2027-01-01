@@ -56,7 +56,7 @@
         apiTokenFile = config.sops.secrets.${cfg.secret}.path;
         inherit (cfg) domains;
         ipv4 = true;
-        # The v6 prefix rotates independently; crowdsec matches the v4 source.
+        # crowdsec whitelists home's IPv6 by prefix (hosts/gaia.nix), not by name.
         ipv6 = false;
         proxied = false;
         frequency = "*:0/15";

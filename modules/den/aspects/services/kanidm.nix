@@ -1,6 +1,11 @@
 # services.kanidm — identity provider, provisioning the groups and OAuth2 clients every app declares.
-{den, ...}: let
+{
+  den,
+  inputs,
+  ...
+}: let
   inherit (den.lib.policy) pipe;
+  inherit (import ../core/_networks.nix {inherit inputs;}) meshPrefix6;
 
   # Not a netbird-service: gaia's nginx proxies auth.lvdar.nl here
   # (cosmos.services.netbird.oidc.idp).
@@ -221,14 +226,14 @@ in {
               # mesh; firewall limits 8443 to wt0.
               bindaddress =
                 if config.cosmos.networking.edgeTerminated
-                then "0.0.0.0:${toString port}"
+                then "[::]:${toString port}"
                 else "127.0.0.1:${toString port}";
 
               # Trusting the wrong hop lets clients forge their IP (kanidm
-              # rate-limits per source). 100.64.0.0/10 = NetBird peer range.
+              # rate-limits per source). These are NetBird's peer ranges.
               http_client_address_info.x-forward-for =
                 if config.cosmos.networking.edgeTerminated
-                then ["100.64.0.0/10"]
+                then ["100.64.0.0/10" meshPrefix6]
                 else ["127.0.0.1"];
 
               # Upstream's default is a derivation the null filter recurses into, tripping deprecated-attr

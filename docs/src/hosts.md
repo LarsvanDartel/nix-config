@@ -14,11 +14,11 @@ Users and groups come from **userborn** (`core.userborn`), not the perl activati
 
 ## Host facts
 
-Each host registers `den.hosts.<arch>.<host> = { users.<user> = {}; meshAddress; server; deploy; deployAddress; deployByDefault; sshHostKey; }` in `modules/den/hosts/<host>.nix`; the facts are declared in `modules/den/schema.nix` and are plain data any module can read without evaluating that host.
+Each host registers `den.hosts.<arch>.<host> = { users.<user> = {}; meshAddress; meshAddress6; server; deploy; deployAddress; deployByDefault; sshHostKey; }` in `modules/den/hosts/<host>.nix`; the facts are declared in `modules/den/schema.nix` and are plain data any module can read without evaluating that host.
 
 |fact|meaning|
 |---|---|
-|`meshAddress`|NetBird mesh IPv4, assigned at enrolment; re-check after re-enrolling a peer. Unset on telstar, which is not in the mesh|
+|`meshAddress`, `meshAddress6`|NetBird mesh IPv4 and IPv6, assigned at enrolment; re-check after re-enrolling a peer. Unset on telstar, which is not in the mesh|
 |`server`|headless server: gets `roles.server`|
 |`deploy`|whether deploy-rs has a node for the host (default: `server`; also true on telstar)|
 |`deployAddress`|what deploy-rs connects to (default `<host>.nb.lvdar.nl`; gaia uses `lvdar.nl`, telstar `telstar.lan.lvdar.nl`)|
@@ -27,7 +27,7 @@ Each host registers `den.hosts.<arch>.<host> = { users.<user> = {}; meshAddress;
 
 ## Topology
 
-Rendered from the hosts' configs by [nix-topology](https://github.com/oddlama/nix-topology) on every `nix build .#docs`, and on its own with `nix build .#topology.x86_64-linux.config.output`. Every host imports its NixOS module through `core.topology` (in `roles.default`), which extracts the interfaces and the services it recognizes. `modules/meta/topology.nix` adds what no host config holds, from the host facts and the hosts' own options where they have them: the internet at gaia's NAT interface, the NetBird mesh with each host's `meshAddress`, endeavour's iDRAC, and a hardware line per host (facter's SMBIOS, a literal for pioneer). LAN links are not drawn: no config says which port goes where. The network view is under [Networking & SSH](networking.md#the-mesh-and-publishing).
+Rendered from the hosts' configs by [nix-topology](https://github.com/oddlama/nix-topology) on every `nix build .#docs`, and on its own with `nix build .#topology.x86_64-linux.config.output`. Every host imports its NixOS module through `core.topology` (in `roles.default`), which extracts the interfaces and the services it recognizes. `modules/meta/topology.nix` adds what no host config holds, from the host facts and the hosts' own options where they have them: the internet at gaia's NAT interface, the NetBird mesh with each host's mesh addresses, endeavour's iDRAC, and a hardware line per host (facter's SMBIOS, a literal for pioneer). LAN links are not drawn: no config says which port goes where. The network view is under [Networking & SSH](networking.md#the-mesh-and-publishing).
 
 [![Fleet topology: hosts, interfaces, services and the mesh](topology/main.svg)](topology/main.svg)
 

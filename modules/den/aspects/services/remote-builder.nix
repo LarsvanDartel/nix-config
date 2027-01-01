@@ -2,8 +2,10 @@
 {den, ...}: let
   inherit (den.lib.policy) pipe;
   builder = den.hosts.x86_64-linux.endeavour;
+  # The name, not an address: an IPv6 literal needs brackets in a store URI, and this resolves to IPv6 first.
+  builderHost = "${builder.name}.nb.lvdar.nl";
 in {
-  den.quirks.nix-builder-client.description = "Hosts allowed to build on the remote builder ({address, key}: mesh IP and SSH host key)";
+  den.quirks.nix-builder-client.description = "Hosts allowed to build on the remote builder ({addresses, key}: mesh IPs and SSH host key)";
 
   # collect, not collectAll: every client is x86_64. Payloads must stay `{host, ...}:`;
   # a `{config, ...}:` payload makes endeavour evaluate each client's configuration.
@@ -20,11 +22,15 @@ in {
   den.aspects.services.remote-builder = {
     includes = [den.policies.nix-builder-client];
 
-    nixos = {nix-builder-client, ...}: {
+    nixos = {
+      lib,
+      nix-builder-client,
+      ...
+    }: {
       assertions =
         map (c: {
-          assertion = c.address != null && c.key != null;
-          message = "services.remote-builder: a nix-builder-client host lacks meshAddress or sshHostKey (den.hosts facts)";
+          assertion = !lib.elem null (c.addresses ++ [c.key]);
+          message = "services.remote-builder: a nix-builder-client host lacks meshAddress, meshAddress6 or sshHostKey (den.hosts facts)";
         })
         nix-builder-client;
 
@@ -33,8 +39,8 @@ in {
         protocol = "ssh-ng";
         # ssh-ng builders must be trusted, i.e. root-equivalent on this daemon.
         trusted = true;
-        # from=: a leaked client host key is useless off that client's mesh IP.
-        keys = map (c: ''from="${c.address}" ${c.key}'') nix-builder-client;
+        # from=: a leaked client host key is useless off that client's mesh IPs.
+        keys = map (c: ''from="${lib.concatStringsSep "," c.addresses}" ${c.key}'') nix-builder-client;
       };
 
       boot.binfmt.emulatedSystems = ["aarch64-linux"];
@@ -49,7 +55,7 @@ in {
 
   den.aspects.services.remote-builder.client = {
     nix-builder-client = {host, ...}: {
-      address = host.meshAddress;
+      addresses = [host.meshAddress6 host.meshAddress];
       key = host.sshHostKey;
     };
 
@@ -67,7 +73,7 @@ in {
         };
         buildMachines = [
           {
-            hostName = builder.meshAddress;
+            hostName = builderHost;
             protocol = "ssh-ng";
             sshUser = "nix-ssh";
             # The host key doubles as the client identity: root-only, persisted, no new secret.
@@ -82,7 +88,7 @@ in {
 
       # NetBird owns mesh :22; the daemon's ssh reads only system config.
       programs.ssh.extraConfig = ''
-        Host ${builder.meshAddress}
+        Host ${builderHost}
           Port 2222
           ConnectTimeout 5
           IdentitiesOnly yes

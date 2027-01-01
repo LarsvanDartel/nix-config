@@ -8,6 +8,7 @@
 }: let
   keysDir = cosmosLib.get-flake-path "modules/den/aspects/core/_ssh-keys";
   authorizedKeys = map (f: builtins.readFile (keysDir + "/${f}")) (import (keysDir + "/authorized.nix"));
+  inherit (import ../core/_networks.nix {inherit inputs;}) homePrefix6;
 in {
   # See docs/src/networking.md#coding-agents-on-endeavour.
   den.aspects.services.coding-agents.nixos = {
@@ -254,7 +255,7 @@ in {
         ip6tables -w -A agent-egress -d ::1 -p tcp -m multiport --dports ${devPorts},32768:60999 -j RETURN
         ip46tables -A agent-egress -m addrtype --dst-type LOCAL -j REJECT
         iptables -w -A agent-egress -d 0.0.0.0/8,10.0.0.0/8,100.64.0.0/10,169.254.0.0/16,172.16.0.0/12,192.168.0.0/16,224.0.0.0/4 -j REJECT
-        ip6tables -w -A agent-egress -d fc00::/7,fe80::/10,ff00::/8 -j REJECT
+        ip6tables -w -A agent-egress -d fc00::/7,fe80::/10,ff00::/8,${homePrefix6} -j REJECT
       '';
       extraStopCommands = ''
         ip46tables -D OUTPUT -m owner --uid-owner ${agentUid} -j agent-egress 2>/dev/null || true

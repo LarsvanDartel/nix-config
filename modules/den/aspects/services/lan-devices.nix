@@ -10,7 +10,7 @@
   fqdn = name: "${name}.lan.lvdar.nl";
 in {
   den.aspects.services.lan-devices = {
-    mesh-dns-record = lib.mapAttrs' (name: lib.nameValuePair (fqdn name)) devices;
+    mesh-dns-record = lib.mapAttrs' (name: address: lib.nameValuePair (fqdn name) [address]) devices;
 
     # Not a search domain: every mistyped short name would resolve to the public *.lvdar.nl wildcard.
     nixos.networking.hosts = lib.mapAttrs' (name: address: lib.nameValuePair address [(fqdn name) name]) devices;

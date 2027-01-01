@@ -57,16 +57,8 @@ in {
     options.cosmos.services.crowdsec = {
       whitelistCidrs = mkOption {
         type = listOf str;
-        default = [
-          "127.0.0.1/32"
-          "::1/128"
-          # The mesh: netbird-proxy's embedded client is a peer, so banning
-          # mesh addresses takes out the thing doing the banning.
-          "100.64.0.0/10"
-          "192.168.0.0/16"
-          "10.0.0.0/8"
-        ];
-        description = "Never ban these, whatever they do.";
+        default = [];
+        description = "Never ban these, whatever they do; added to loopback, the mesh and private ranges.";
       };
 
       whitelistFqdns = mkOption {
@@ -81,6 +73,18 @@ in {
     };
 
     config = {
+      # Not the option's default: a host that adds its own would replace these.
+      cosmos.services.crowdsec.whitelistCidrs = [
+        "127.0.0.1/32"
+        "::1/128"
+        # The mesh: netbird-proxy's embedded client is a peer, so banning
+        # mesh addresses takes out the thing doing the banning.
+        "100.64.0.0/10"
+        "192.168.0.0/16"
+        "10.0.0.0/8"
+        "fc00::/7"
+      ];
+
       cosmos.system.impermanence.persist.directories = [
         {
           directory = "/var/lib/crowdsec";
@@ -216,7 +220,7 @@ in {
   den.aspects.services.crowdsec = {
     includes = with den.aspects.services; [crowdsec.agent netbird.client den.policies.crowdsec-machine];
 
-    crowdsec-lapi = {host, ...}: "http://${host.meshAddress}:${toString lapiPort}";
+    crowdsec-lapi = {host, ...}: "http://[${host.meshAddress6}]:${toString lapiPort}";
 
     scrape-target = {host, ...}: {
       job = "crowdsec-firewall-bouncer";

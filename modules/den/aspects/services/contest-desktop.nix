@@ -98,6 +98,7 @@ in {
           iptables -w -A contest-egress -d 127.0.0.1 -p tcp --dport 32768:60999 -j RETURN
           ip6tables -w -A contest-egress -d ::1 -p tcp --dport 32768:60999 -j RETURN
           iptables -w -A contest-egress -d ${genixBase.edgeAddress} -p tcp --dport 443 -j RETURN
+          ip6tables -w -A contest-egress -d ${genixBase.edgeAddress6} -p tcp --dport 443 -j RETURN
           ip46tables -A contest-egress -j REJECT
         '';
         extraStopCommands = ''

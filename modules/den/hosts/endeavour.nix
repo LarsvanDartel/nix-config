@@ -9,6 +9,7 @@ in {
   den.hosts.x86_64-linux.endeavour = {
     users.nixos = {};
     inherit meshAddress;
+    meshAddress6 = "fd76:eec9:be98:fa33:477c:32a6:d913:f752";
     server = true;
     sshHostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN8dP163K/E3NFCJNu0xw4OS1JPGRq5bs5O07bn+6oif";
   };
@@ -169,8 +170,7 @@ in {
       # TLS terminates at gaia's netbird-proxy; no local vhosts.
       cosmos.networking.edgeTerminated = true;
 
-      # The Cloudflare tokens are bound to the IPv4 address.
-      cosmos.networking.lanOnlyIPv6 = true;
+      cosmos.networking.homeUplink = "eno1";
 
       cosmos.services = {
         attic.dataDir = "/fast/atticd";

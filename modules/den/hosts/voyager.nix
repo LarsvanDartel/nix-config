@@ -7,6 +7,7 @@
   den.hosts.x86_64-linux.voyager = {
     users.lvdar = {};
     meshAddress = "100.68.60.163";
+    meshAddress6 = "fd76:eec9:be98:fa33:6995:c8c8:7fb0:f079";
     sshHostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDVfDaFhgvfE2K47EGx8P+eL6od9H/oFKQZNeXvfr6Uh";
     # AppArmor's load cost lands on every daily boot here; see docs/src/apparmor.md#apparmor.
     excludes = with den.aspects; [core.apparmor];
