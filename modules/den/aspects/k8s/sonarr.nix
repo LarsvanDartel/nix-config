@@ -18,7 +18,7 @@ in {
       sonarr.targets = edge.targets {inherit host;};
     };
 
-    kanidm-provision = import ../services/_netbird-groups.nix "netbird-sonarr";
+    kanidm-provision = edge.meshOrigin ["sonarr"] (import ../services/_netbird-groups.nix "netbird-sonarr");
 
     nixos.cosmos.k8s = {
       secrets.sonarr.sonarr.data.SONARR__AUTH__APIKEY = {

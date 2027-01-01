@@ -14,7 +14,7 @@ in {
       find-hub.targets = edge.targets {inherit host;};
     };
 
-    kanidm-provision = import ../services/_netbird-groups.nix "netbird-find-hub";
+    kanidm-provision = edge.meshOrigin ["find-hub"] (import ../services/_netbird-groups.nix "netbird-find-hub");
 
     nixos = {
       # Root in the pod: the sign-in browser is installed with apt on demand.

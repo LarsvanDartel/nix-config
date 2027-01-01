@@ -18,7 +18,7 @@ in {
       prowlarr.targets = edge.targets {inherit host;};
     };
 
-    kanidm-provision = import ../services/_netbird-groups.nix "netbird-prowlarr";
+    kanidm-provision = edge.meshOrigin ["prowlarr"] (import ../services/_netbird-groups.nix "netbird-prowlarr");
 
     nixos = {
       users.users.prowlarr = {

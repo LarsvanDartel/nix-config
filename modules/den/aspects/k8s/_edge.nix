@@ -40,6 +40,15 @@ rec {
     };
   };
 
+  # Adds these names' login callbacks to the client the mesh-only apps share.
+  meshOrigin = names: base:
+    base
+    // {
+      oauth2 =
+        (base.oauth2 or {})
+        // {mesh-apps.originUrl = map (name: "https://${name}.lvdar.nl/oauth2/callback") names;};
+    };
+
   testOrigin = {
     client,
     urls,

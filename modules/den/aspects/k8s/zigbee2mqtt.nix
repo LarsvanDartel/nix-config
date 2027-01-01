@@ -27,7 +27,7 @@ in {
       zigbee2mqtt.targets = edge.targets {inherit host;};
     };
 
-    kanidm-provision = import ../services/_netbird-groups.nix "netbird-zigbee2mqtt";
+    kanidm-provision = edge.meshOrigin ["zigbee2mqtt"] (import ../services/_netbird-groups.nix "netbird-zigbee2mqtt");
 
     nixos = {
       users = {

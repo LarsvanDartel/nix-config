@@ -18,7 +18,7 @@ in {
       lidarr.targets = edge.targets {inherit host;};
     };
 
-    kanidm-provision = import ../services/_netbird-groups.nix "netbird-lidarr";
+    kanidm-provision = edge.meshOrigin ["lidarr"] (import ../services/_netbird-groups.nix "netbird-lidarr");
 
     nixos.cosmos.k8s = {
       secrets.lidarr.lidarr.data.LIDARR__AUTH__APIKEY = {

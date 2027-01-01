@@ -28,7 +28,7 @@ in {
       lingarr.targets = edge.targets {inherit host;};
     };
 
-    kanidm-provision = import ../services/_netbird-groups.nix "netbird-lingarr";
+    kanidm-provision = edge.meshOrigin ["lingarr"] (import ../services/_netbird-groups.nix "netbird-lingarr");
 
     nixos = {
       cosmos.k8s = {

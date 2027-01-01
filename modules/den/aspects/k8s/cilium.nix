@@ -10,7 +10,7 @@ in {
       hubble.targets = edge.targets {inherit host;};
     };
 
-    kanidm-provision = import ../services/_netbird-groups.nix "netbird-hubble";
+    kanidm-provision = edge.meshOrigin ["hubble"] (import ../services/_netbird-groups.nix "netbird-hubble");
 
     nixos = {pkgs, ...}: {
       # Installed by k3s, not Argo CD, whose own pods need the network first.

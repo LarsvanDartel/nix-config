@@ -18,7 +18,7 @@ in {
       radarr.targets = edge.targets {inherit host;};
     };
 
-    kanidm-provision = import ../services/_netbird-groups.nix "netbird-radarr";
+    kanidm-provision = edge.meshOrigin ["radarr"] (import ../services/_netbird-groups.nix "netbird-radarr");
 
     nixos.cosmos.k8s = {
       secrets.radarr.radarr.data.RADARR__AUTH__APIKEY = {

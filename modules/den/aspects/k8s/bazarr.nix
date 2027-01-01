@@ -19,7 +19,7 @@ in {
       bazarr.targets = edge.targets {inherit host;};
     };
 
-    kanidm-provision = import ../services/_netbird-groups.nix "netbird-bazarr";
+    kanidm-provision = edge.meshOrigin ["bazarr"] (import ../services/_netbird-groups.nix "netbird-bazarr");
 
     nixos = {
       cosmos.k8s.isolation.bazarr = {

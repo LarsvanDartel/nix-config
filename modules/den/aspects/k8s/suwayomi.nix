@@ -20,7 +20,7 @@ in {
       suwayomi.targets = edge.targets {inherit host;};
     };
 
-    kanidm-provision = import ../services/_netbird-groups.nix "netbird-suwayomi";
+    kanidm-provision = edge.meshOrigin ["suwayomi"] (import ../services/_netbird-groups.nix "netbird-suwayomi");
 
     nixos = {
       config,

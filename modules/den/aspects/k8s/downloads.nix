@@ -186,7 +186,7 @@ in {
       transmission.targets = edge.targets {inherit host;};
     };
 
-    kanidm-provision = lib.recursiveUpdate (import ../services/_netbird-groups.nix "netbird-sabnzbd") (import ../services/_netbird-groups.nix "netbird-transmission");
+    kanidm-provision = edge.meshOrigin ["sabnzbd" "transmission"] (lib.recursiveUpdate (import ../services/_netbird-groups.nix "netbird-sabnzbd") (import ../services/_netbird-groups.nix "netbird-transmission"));
 
     nixos = {
       config,

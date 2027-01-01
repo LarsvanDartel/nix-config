@@ -84,7 +84,7 @@ in {
       music.targets = edge.targets {inherit host;};
     };
 
-    kanidm-provision = import ../services/_netbird-groups.nix "netbird-music";
+    kanidm-provision = edge.meshOrigin ["music"] (import ../services/_netbird-groups.nix "netbird-music");
 
     nixos = {
       users = {

@@ -13,6 +13,19 @@ in {
   den.aspects.services.k3s = {
     includes = [den.aspects.services.app-ingress];
     kanidm-provision = lib.recursiveUpdate (import ./_netbird-groups.nix "netbird-k8s-test") {
+      # One client for the mesh-only apps without a login; each aspect adds its own callback.
+      groups.mesh-users = {
+        overwriteMembers = false;
+        members = ["lvdar"];
+      };
+      oauth2.mesh-apps = {
+        displayName = "Mesh apps";
+        basicSecret = "mesh-apps/oauth-client-secret";
+        originLanding = "https://auth.lvdar.nl";
+        preferShortUsername = true;
+        scopeMaps.mesh-users = ["openid" "profile" "email"];
+      };
+
       groups.argocd-admins = {
         overwriteMembers = false;
         members = ["lvdar"];
