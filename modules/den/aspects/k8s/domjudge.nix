@@ -34,13 +34,8 @@ in {
   den.aspects.k8s.domjudge = {
     includes = [den.aspects.services.k3s];
 
-    netbird-service = {host, ...}: {
-      judge = {
-        # Ungated: kanidm SSO is a full login, and /api/ falls back to the domserver's basic auth.
-        bearerAuth.enable = false;
-        targets = edge.targets {inherit host;};
-      };
-    };
+    # kanidm SSO is the login, and /api/ falls back to the domserver's basic auth.
+    tls-passthrough = {host, ...}: edge.passthrough host [domain];
 
     kanidm-provision = {
       groups.domjudge-users = {
@@ -222,8 +217,13 @@ in {
           config.Env = ["SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt"];
         };
 
+        tls.domjudge.domjudge-domserver = {
+          upstreams.${domain} = oauthPort;
+          login = "own";
+        };
+
         isolation.domjudge = {
-          edge = [4182];
+          edge = [8443];
           internet = true;
         };
 
@@ -263,32 +263,6 @@ in {
                     targetPort = 80;
                   };
                 };
-
-                # The only routed Service: it reaches the domserver through oauth2-proxy.
-                domjudge-web.spec = {
-                  selector = labels "domjudge-domserver";
-                  ports.http = {
-                    port = oauthPort;
-                    targetPort = oauthPort;
-                  };
-                };
-              };
-
-              httpRoutes.domjudge.spec = {
-                parentRefs = [edge.parentRef];
-                hostnames = [domain];
-                rules = [
-                  {
-                    backendRefs = [
-                      {
-                        name = "domjudge-web";
-                        port = oauthPort;
-                      }
-                    ];
-                    # Slow problem-zip imports run for minutes.
-                    timeouts.request = "600s";
-                  }
-                ];
               };
 
               # Every contest's first import downloads up to ~0.9 GB.

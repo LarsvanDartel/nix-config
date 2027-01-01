@@ -1,0 +1,12 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: microbin-tls
+  namespace: microbin
+spec:
+  dnsNames:
+    - bin.lvdar.nl
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt
+  secretName: microbin-tls

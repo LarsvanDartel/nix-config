@@ -1,17 +1,16 @@
 apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
+kind: TLSRoute
 metadata:
-  name: domjudge
-  namespace: domjudge
+  name: kiwix-docs
+  namespace: kiwix
 spec:
   hostnames:
-    - judge.lvdar.nl
+    - devdocs.lvdar.nl
   parentRefs:
     - name: edge
       namespace: envoy-gateway-system
+      sectionName: tls
   rules:
     - backendRefs:
-        - name: domjudge-web
-          port: 4182
-      timeouts:
-        request: 600s
+        - name: kiwix-docs-tls
+          port: 8443

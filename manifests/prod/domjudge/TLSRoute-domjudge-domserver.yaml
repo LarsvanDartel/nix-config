@@ -1,0 +1,16 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: TLSRoute
+metadata:
+  name: domjudge-domserver
+  namespace: domjudge
+spec:
+  hostnames:
+    - judge.lvdar.nl
+  parentRefs:
+    - name: edge
+      namespace: envoy-gateway-system
+      sectionName: tls
+  rules:
+    - backendRefs:
+        - name: domjudge-domserver-tls
+          port: 8443

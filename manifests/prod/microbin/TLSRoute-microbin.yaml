@@ -1,15 +1,16 @@
 apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
+kind: TLSRoute
 metadata:
-  name: kiwix-docs
-  namespace: kiwix
+  name: microbin
+  namespace: microbin
 spec:
   hostnames:
-    - devdocs.lvdar.nl
+    - bin.lvdar.nl
   parentRefs:
     - name: edge
       namespace: envoy-gateway-system
+      sectionName: tls
   rules:
     - backendRefs:
-        - name: kiwix-docs
-          port: 80
+        - name: microbin-tls
+          port: 8443

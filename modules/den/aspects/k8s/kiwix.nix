@@ -10,13 +10,8 @@ in {
   den.aspects.k8s.kiwix = {
     includes = [den.aspects.services.k3s];
 
-    # Ungated: kanidm SSO in front of the route is a full login.
-    netbird-service = {host, ...}: {
-      devdocs = {
-        bearerAuth.enable = false;
-        targets = edge.targets {inherit host;};
-      };
-    };
+    # Public, as contestants reach it through gaia's address only; the sidecar's kanidm login gates it.
+    tls-passthrough = {host, ...}: edge.passthrough host [docsDomain];
 
     kanidm-provision = {
       groups.kiwix-users = {
@@ -106,9 +101,29 @@ in {
           };
         };
 
-        secrets.kiwix.kiwix-oidc.data.client-secret.key = "kiwix/oauth-client-secret";
+        secrets.kiwix.kiwix-oidc.data = {
+          client-secret.key = "kiwix/oauth-client-secret";
+          cookie-secret = {
+            key = "kiwix/cookie-secret";
+            generate = {
+              rule = "hex";
+              length = 16;
+            };
+          };
+        };
 
-        isolation.kiwix.edge = [port];
+        tls.kiwix.kiwix-docs = {
+          upstreams.${docsDomain} = port;
+          login = {
+            clientID = "kiwix";
+            secret = "kiwix-oidc";
+          };
+        };
+
+        isolation.kiwix = {
+          edge = [8443];
+          gaia = true;
+        };
 
         applications.kiwix = {
           templates.webApp.kiwix-docs = {
@@ -118,36 +133,11 @@ in {
               uid = 940;
               gid = 940;
             };
-            hostnames = [docsDomain];
           };
 
-          resources = {
-            deployments.kiwix-docs.spec.template.spec.containers.kiwix-docs.args =
-              ["--address" "all" "--port" (toString port)]
-              ++ map toString devdocs;
-
-            # Static endpoints: nothing breaks when discovery is down. kanidm gates the group, not Envoy.
-            securityPolicies.kiwix-docs.spec = {
-              targetRefs = [
-                {
-                  group = "gateway.networking.k8s.io";
-                  kind = "HTTPRoute";
-                  name = "kiwix-docs";
-                }
-              ];
-              oidc = {
-                provider = {
-                  issuer = "https://auth.lvdar.nl/oauth2/openid/kiwix";
-                  authorizationEndpoint = "https://auth.lvdar.nl/ui/oauth2";
-                  tokenEndpoint = "https://auth.lvdar.nl/oauth2/token";
-                };
-                clientID = "kiwix";
-                clientSecret.name = "kiwix-oidc";
-                redirectURL = "https://${docsDomain}/oauth2/callback";
-                logoutPath = "/oauth2/logout";
-              };
-            };
-          };
+          resources.deployments.kiwix-docs.spec.template.spec.containers.kiwix-docs.args =
+            ["--address" "all" "--port" (toString port)]
+            ++ map toString devdocs;
         };
       };
     };

@@ -1,4 +1,4 @@
-# k8s.microbin — pastebin and small-file drop, public to read; Envoy OIDC (kanidm) gates writes, on endeavour's k3s.
+# k8s.microbin — pastebin and small-file drop, public to read; oauth2-proxy (kanidm) gates writes, on endeavour's k3s.
 {den, ...}: let
   stage = "live";
   live = stage == "live";
@@ -14,24 +14,15 @@
   # Prefixes that stay open without login, as the nginx allow-list did.
   readPaths = ["/p/" "/u/" "/url/" "/raw/" "/qr/" "/file/" "/secure_file/" "/archive/" "/static/" "/upload/"];
   formPaths = ["/auth/" "/auth_raw/" "/auth_file/"];
-  prefix = value: {
-    path = {
-      type = "PathPrefix";
-      inherit value;
-    };
-  };
-  methods = ms: path: map (method: (prefix path) // {inherit method;}) ms;
+  # `POST /upload/` also creates a pasta, so the read prefixes are read-only; exact /upload matches none.
+  # The auth forms are POSTs that only reveal a pasta the visitor already has the password for.
+  openRoutes = methods: paths: builtins.concatMap (path: map (method: "${method}=^${path}") methods) paths;
 in {
   den.aspects.k8s.microbin = {
     includes = [den.aspects.services.k3s];
 
-    # Ungated at NetBird: reads are public and Envoy's OIDC gates writes.
-    netbird-service = {host, ...}: {
-      bin = {
-        bearerAuth.enable = false;
-        targets = edge.targets {inherit host;};
-      };
-    };
+    # Reads are public; the sidecar's login gates writes.
+    tls-passthrough = {host, ...}: edge.passthrough host [domain];
 
     kanidm-provision = {
       groups.microbin-users = {
@@ -39,7 +30,7 @@ in {
         members = ["lvdar"];
       };
 
-      # Envoy's OIDC callback; kanidm requires PKCE, which Envoy sends.
+      # oauth2-proxy's callback, with PKCE as kanidm requires.
       oauth2.microbin = {
         displayName = "MicroBin";
         basicSecret = "microbin/oauth-client-secret";
@@ -70,18 +61,36 @@ in {
               length = 32;
             };
           };
-          microbin-oidc.data.client-secret = {
-            key = "microbin/oauth-client-secret";
+          microbin-oidc.data = {
+            client-secret.key = "microbin/oauth-client-secret";
+            cookie-secret = {
+              key = "microbin/cookie-secret";
+              generate = {
+                rule = "hex";
+                length = 16;
+              };
+            };
           };
         };
 
-        isolation.microbin.edge = [port];
+        tls.microbin.microbin = {
+          upstreams.${domain} = port;
+          login = {
+            clientID = "microbin";
+            secret = "microbin-oidc";
+            skipRoutes = openRoutes ["GET" "HEAD"] readPaths ++ openRoutes ["GET" "HEAD" "POST"] formPaths;
+          };
+        };
 
-        applications.microbin = {lib, ...}: {
+        isolation.microbin = {
+          edge = [8443];
+          gaia = true;
+        };
+
+        applications.microbin = {
           templates.webApp.microbin = {
             image = "danielszabo99/microbin:2.1.4";
             inherit port;
-            hostnames = [domain];
             runAs = {
               uid = 956;
               gid = 955;
@@ -114,69 +123,6 @@ in {
               MICROBIN_HIGHLIGHTSYNTAX = "true";
               MICROBIN_QR = "true";
               MICROBIN_DISABLE_UPDATE_CHECKING = "true";
-            };
-          };
-
-          resources = {
-            # Exact /upload stays gated (creating a pasta); the open "/upload/" prefix would also match it.
-            httpRoutes.microbin.spec.rules = lib.mkForce [
-              {
-                matches = [
-                  (prefix "/")
-                  {
-                    path = {
-                      type = "Exact";
-                      value = "/upload";
-                    };
-                  }
-                ];
-                backendRefs = [
-                  {
-                    name = "microbin";
-                    port = 80;
-                  }
-                ];
-              }
-            ];
-
-            # `POST /upload/` also creates a pasta, so the open prefixes are read-only. The auth forms
-            # are POSTs that only reveal a pasta the visitor already has the password for.
-            httpRoutes.microbin-public.spec = {
-              parentRefs = [edge.parentRef];
-              hostnames = [domain];
-              rules = [
-                {
-                  matches = lib.concatMap (methods ["GET" "HEAD"]) readPaths ++ lib.concatMap (methods ["GET" "HEAD" "POST"]) formPaths;
-                  backendRefs = [
-                    {
-                      name = "microbin";
-                      port = 80;
-                    }
-                  ];
-                }
-              ];
-            };
-
-            securityPolicies.microbin.spec = {
-              targetRefs = [
-                {
-                  group = "gateway.networking.k8s.io";
-                  kind = "HTTPRoute";
-                  name = "microbin";
-                }
-              ];
-              oidc = {
-                # Static endpoints: nothing breaks when discovery is down.
-                provider = {
-                  issuer = "https://auth.lvdar.nl/oauth2/openid/microbin";
-                  authorizationEndpoint = "https://auth.lvdar.nl/ui/oauth2";
-                  tokenEndpoint = "https://auth.lvdar.nl/oauth2/token";
-                };
-                clientID = "microbin";
-                clientSecret.name = "microbin-oidc";
-                redirectURL = "https://${domain}/oauth2/callback";
-                logoutPath = "/oauth2/logout";
-              };
             };
           };
         };
