@@ -8,13 +8,19 @@
           "device_id": "Remote device ID",
           "channel": "Channel"
         }
+      },
+      "reconfigure": {
+        "data": {
+          "transmitter": "RF transmitter"
+        }
       }
     },
     "error": {
       "not_whole": "Enter a whole number."
     },
     "abort": {
-      "already_configured": "This device ID and channel are already set up."
+      "already_configured": "This device ID and channel are already set up.",
+      "reconfigure_successful": "Transmitter changed."
     }
   }
 }

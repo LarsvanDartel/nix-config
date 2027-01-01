@@ -16,12 +16,12 @@ import voluptuous as vol
 
 from .const import CONF_CHANNEL, CONF_DEVICE_ID, CONF_TRANSMITTER, DOMAIN
 
+TRANSMITTER = EntitySelector(EntitySelectorConfig(domain="radio_frequency"))
+
 SCHEMA = vol.Schema(
     {
         vol.Required(CONF_NAME): str,
-        vol.Required(CONF_TRANSMITTER): EntitySelector(
-            EntitySelectorConfig(domain="radio_frequency")
-        ),
+        vol.Required(CONF_TRANSMITTER): TRANSMITTER,
         vol.Required(CONF_DEVICE_ID): NumberSelector(
             NumberSelectorConfig(min=0, max=67108863, mode="box")
         ),
@@ -62,4 +62,19 @@ class KakuLightFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(SCHEMA, user_input),
             errors=errors,
+        )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        """Move an existing light to another transmitter."""
+        entry = self._get_reconfigure_entry()
+        if user_input is not None:
+            return self.async_update_reload_and_abort(entry, data_updates=user_input)
+
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema({vol.Required(CONF_TRANSMITTER): TRANSMITTER}), entry.data
+            ),
         )

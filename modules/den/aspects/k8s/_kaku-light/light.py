@@ -57,14 +57,18 @@ class KakuLight(RadioFrequencyTransmitterConsumerEntity, LightEntity, RestoreEnt
             if last.state in (STATE_ON, STATE_OFF):
                 self._attr_is_on = last.state == STATE_ON
             self._attr_brightness = last.attributes.get(ATTR_BRIGHTNESS)
-        # The state drops brightness while off, so it is also stored separately.
+        # The state reads "unavailable" without a transmitter and drops brightness while off.
         if extra := await self.async_get_last_extra_data():
-            self._attr_brightness = extra.as_dict()[ATTR_BRIGHTNESS]
+            stored = extra.as_dict()
+            self._attr_brightness = stored[ATTR_BRIGHTNESS]
+            self._attr_is_on = stored.get("is_on", self._attr_is_on)
 
     @property
     def extra_restore_state_data(self) -> RestoredExtraData:
-        """Keep the brightness across restarts, also while off."""
-        return RestoredExtraData({ATTR_BRIGHTNESS: self._attr_brightness})
+        """Keep on/off and brightness across restarts and reloads."""
+        return RestoredExtraData(
+            {ATTR_BRIGHTNESS: self._attr_brightness, "is_on": self._attr_is_on}
+        )
 
     async def _send(self, **kwargs: Any) -> None:
         await self._send_command(
