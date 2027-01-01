@@ -60,7 +60,7 @@ Apps with `exposure = "mesh"` get their address from `fd5c:9a1e:70:b::/64` (`mes
 
 `services.dot` serves DNS over TLS on port 853, so Android's Private DNS can use the fleet's resolvers, with their ad-blocking, on every network and without NetBird. The hostname is `<dot-name>.lvdar.nl`, where `dot-name` is a nix-secrets output that is hard to guess: an open resolver would be abused, so connections naming any other host go nowhere.
 
-Its records are made by hand in Cloudflare, with the comment `dot`: the AAAA is endeavour's (`appAddress`), the A is gaia's. IPv6 networks therefore use endeavour, IPv4-only ones gaia. If the phone has no DNS, set Private DNS to Automatic.
+Its records are made by hand in Cloudflare, with the comment `dot`: the AAAA is endeavour's (`appAddress`), the A is gaia's. IPv6 networks therefore use endeavour, IPv4-only ones gaia. While NetBird is on, Android insists on reaching the server through the VPN, which has no route to those addresses, and otherwise every lookup fails. The name is therefore also a mesh DNS record with both hosts' mesh addresses. If the phone has no DNS, set Private DNS to Automatic.
 
 ## The home LAN
 

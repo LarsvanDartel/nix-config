@@ -12,6 +12,10 @@
   port = 853;
   cert = "/var/lib/acme/lvdar.nl";
 
+  # Android reaches this server through the VPN while NetBird is on, where its public addresses
+  # have no route; without these, every lookup on the phone fails.
+  mesh-dns-record = {host, ...}: {${domain} = [host.meshAddress6];};
+
   server = addresses: {
     networking.firewall.allowedTCPPorts = [port];
     security.acme.certs."lvdar.nl".reloadServices = ["nginx.service"];
@@ -34,13 +38,15 @@
 in {
   den.aspects.services.dot.edge = {
     includes = with den.aspects.services; [nginx unbound];
+    inherit mesh-dns-record;
     nixos = server ["0.0.0.0" "[::]"];
   };
 
   den.aspects.services.dot.tunnel = {
     includes = with den.aspects.services; [nginx unbound edge-tunnel.client];
+    inherit mesh-dns-record;
     nixos = {
-      imports = [(server ["[${appAddress domain}]"])];
+      imports = [(server (map (a: "[${a}]") [(appAddress domain) den.hosts.x86_64-linux.endeavour.meshAddress6]))];
       cosmos.networking.edgePorts.tcp = [port];
     };
   };
