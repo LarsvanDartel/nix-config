@@ -53,12 +53,7 @@ in {
       den.aspects.services.media
     ];
 
-    netbird-service = {host, ...}: {
-      immich = {
-        bearerAuth.enable = false;
-        targets = edge.targets {inherit host;};
-      };
-    };
+    tls-passthrough = {host, ...}: edge.passthrough host [domain];
 
     kanidm-provision = {
       groups = {
@@ -114,8 +109,17 @@ in {
         };
       };
 
+      cosmos.k8s.tls.immich.immich-server = {
+        upstreams.${domain} = 2283;
+        selector = {
+          "app.kubernetes.io/controller" = "main";
+          "app.kubernetes.io/instance" = "immich";
+          "app.kubernetes.io/name" = "server";
+        };
+      };
+
       cosmos.k8s.isolation.immich = {
-        edge = [2283];
+        edge = [8443];
         postgres = true;
         internet = true;
       };
@@ -183,19 +187,6 @@ in {
                     }
                   ];
                 };
-              };
-
-              # Envoy's default 15s route timeout would cut uploads and video streams.
-              route.main = {
-                enabled = true;
-                parentRefs = [edge.parentRef];
-                hostnames = [domain];
-                rules = [
-                  {
-                    backendRefs = [{identifier = "main";}];
-                    timeouts.request = "0s";
-                  }
-                ];
               };
             };
           };

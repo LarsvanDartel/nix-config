@@ -1,15 +1,16 @@
 apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
+kind: TLSRoute
 metadata:
-  name: opencloud-wopi
+  name: collabora
   namespace: opencloud
 spec:
   hostnames:
-    - wopi.lvdar.nl
+    - docs.lvdar.nl
   parentRefs:
     - name: edge
       namespace: envoy-gateway-system
+      sectionName: tls
   rules:
     - backendRefs:
-        - name: opencloud-wopi
-          port: 80
+        - name: collabora-tls
+          port: 8443

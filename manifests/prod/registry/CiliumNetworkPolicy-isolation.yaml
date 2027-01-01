@@ -39,7 +39,7 @@ spec:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
       toPorts:
         - ports:
-            - port: "5000"
+            - port: "8443"
               protocol: TCP
     - fromCIDR:
         - 100.64.0.0/10

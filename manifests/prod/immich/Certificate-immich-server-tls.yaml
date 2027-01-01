@@ -1,0 +1,12 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: immich-server-tls
+  namespace: immich
+spec:
+  dnsNames:
+    - immich.lvdar.nl
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt
+  secretName: immich-server-tls

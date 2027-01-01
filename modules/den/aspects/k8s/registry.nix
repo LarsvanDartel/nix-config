@@ -118,12 +118,7 @@ in {
     includes = [den.aspects.services.k3s];
 
     # Ungated: zot's own auth decides who reads or pushes.
-    netbird-service = {host, ...}: {
-      registry = {
-        bearerAuth.enable = false;
-        targets = edge.targets {inherit host;};
-      };
-    };
+    tls-passthrough = {host, ...}: edge.passthrough host [domain];
 
     kanidm-provision = {
       groups.registry-users = {
@@ -193,8 +188,10 @@ in {
           };
         };
 
+        tls.registry.registry.upstreams.${domain} = port;
+
         isolation.registry = {
-          edge = [port];
+          edge = [8443];
           mesh.tcp = [port];
           gaia = true;
         };
@@ -261,23 +258,6 @@ in {
                   inherit port nodePort;
                   targetPort = port;
                 };
-              };
-
-              # Envoy's default 15 s route timeout would cut layer uploads.
-              httpRoutes.registry.spec = {
-                parentRefs = [edge.parentRef];
-                hostnames = [domain];
-                rules = [
-                  {
-                    backendRefs = [
-                      {
-                        name = "registry";
-                        inherit port;
-                      }
-                    ];
-                    timeouts.request = "0s";
-                  }
-                ];
               };
             }
           ];

@@ -45,9 +45,5 @@ spec:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
       toPorts:
         - ports:
-            - port: "9200"
-              protocol: TCP
-            - port: "9300"
-              protocol: TCP
-            - port: "9980"
+            - port: "8443"
               protocol: TCP

@@ -1,17 +1,16 @@
 apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
+kind: TLSRoute
 metadata:
-  name: registry
-  namespace: registry
+  name: jellyfin
+  namespace: jellyfin
 spec:
   hostnames:
-    - registry.lvdar.nl
+    - jellyfin.lvdar.nl
   parentRefs:
     - name: edge
       namespace: envoy-gateway-system
+      sectionName: tls
   rules:
     - backendRefs:
-        - name: registry
-          port: 5000
-      timeouts:
-        request: 0s
+        - name: jellyfin-tls
+          port: 8443

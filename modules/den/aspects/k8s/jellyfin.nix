@@ -75,12 +75,7 @@ in {
       den.aspects.services.media
     ];
 
-    netbird-service = {host, ...}: {
-      jellyfin = {
-        bearerAuth.enable = false;
-        targets = edge.targets {inherit host;};
-      };
-    };
+    tls-passthrough = {host, ...}: edge.passthrough host [domain];
 
     kanidm-provision = {
       groups = {
@@ -132,8 +127,10 @@ in {
         })
       ];
 
+      cosmos.k8s.tls.jellyfin.jellyfin.upstreams.${domain} = port;
+
       cosmos.k8s.isolation.jellyfin = {
-        edge = [port];
+        edge = [8443];
         mesh.tcp = [port];
         internet = true;
       };
@@ -209,23 +206,6 @@ in {
           {
             # Service links inject JELLYFIN_PORT=tcp://…, and jellyfin reads JELLYFIN_* variables as configuration; the chart has no value for it.
             deployments.jellyfin.spec.template.spec.enableServiceLinks = false;
-
-            # Not the chart's route: Envoy's default 15s route timeout would cut every stream.
-            httpRoutes.jellyfin.spec = {
-              parentRefs = [edge.parentRef];
-              hostnames = [domain];
-              rules = [
-                {
-                  backendRefs = [
-                    {
-                      name = "jellyfin";
-                      inherit port;
-                    }
-                  ];
-                  timeouts.request = "0s";
-                }
-              ];
-            };
 
             # The old port over the mesh and the LAN: jellarr on the host, and the TVs.
             services.jellyfin-host.spec = {

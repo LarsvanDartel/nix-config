@@ -138,34 +138,7 @@
   };
   configData = lib.mapAttrs (_: builtins.toJSON) configFiles;
 
-  # Ungated like the host: the editor iframe and Collabora's server-to-server fetch can't follow a gate.
-  openService = name: {host, ...}: {
-    ${
-      if live
-      then name
-      else "${name}-k8s"
-    } = {
-      domain = domainOf name;
-      bearerAuth.enable = false;
-      targets = edge.targets {inherit host;};
-    };
-  };
-
   labelsOf = name: {"app.kubernetes.io/name" = name;};
-  route = name: hostname: {
-    parentRefs = [edge.parentRef];
-    hostnames = [hostname];
-    rules = [
-      {
-        backendRefs = [
-          {
-            inherit name;
-            port = 80;
-          }
-        ];
-      }
-    ];
-  };
   service = name: port: servicePort: {
     selector = labelsOf name;
     ports.http = {
@@ -178,10 +151,7 @@ in {
     includes = [den.aspects.services.k3s];
 
     # Own OIDC; docs/wopi can't be gated (editor iframe and Collabora server-to-server fetch).
-    netbird-service = {host, ...}:
-      openService "cloud" {inherit host;}
-      // openService "docs" {inherit host;}
-      // openService "wopi" {inherit host;};
+    tls-passthrough = {host, ...}: edge.passthrough host [domain docsDomain wopiDomain];
 
     kanidm-provision = {
       groups = {
@@ -222,8 +192,16 @@ in {
       };
 
       # No Secret: opencloud.yaml on the config volume carries every key.
+      cosmos.k8s.tls.opencloud = {
+        opencloud.upstreams = {
+          ${domain} = ports.cloud;
+          ${wopiDomain} = ports.wopi;
+        };
+        collabora.upstreams.${docsDomain} = ports.docs;
+      };
+
       cosmos.k8s.isolation.opencloud = {
-        edge = [9200 9300 9980];
+        edge = [8443];
         gaia = true;
         mail = true;
       };
@@ -233,7 +211,6 @@ in {
           # Rolling, as deployed: opencloud-production trails it, and OpenCloud cannot downgrade an install.
           image = "opencloudeu/opencloud-rolling:9.2.0";
           port = ports.cloud;
-          hostnames = [domain];
           runAs = {inherit uid gid;};
           volumes = {
             # Everything OpenCloud owns: blobs, the search index, the user database.
@@ -309,9 +286,6 @@ in {
             };
           };
 
-          services.opencloud-wopi.spec = service "opencloud" ports.wopi 80;
-          httpRoutes.opencloud-wopi.spec = route "opencloud-wopi" wopiDomain;
-
           # Rendered server-side; fonts beyond the image's are substituted.
           deployments.collabora.spec = {
             replicas = 1;
@@ -353,7 +327,6 @@ in {
             };
           };
           services.collabora.spec = service "collabora" ports.docs 80;
-          httpRoutes.collabora.spec = route "collabora" docsDomain;
 
           # An unauthenticated parser, reachable only from this namespace's pods and never routed.
           deployments.tika.spec = {

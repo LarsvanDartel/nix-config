@@ -1,0 +1,12 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: jellyfin-tls
+  namespace: jellyfin
+spec:
+  dnsNames:
+    - jellyfin.lvdar.nl
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt
+  secretName: jellyfin-tls

@@ -1,0 +1,13 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: opencloud-tls
+  namespace: opencloud
+spec:
+  dnsNames:
+    - cloud.lvdar.nl
+    - wopi.lvdar.nl
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt
+  secretName: opencloud-tls

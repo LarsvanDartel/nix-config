@@ -14,6 +14,7 @@ spec:
     metadata:
       annotations:
         checksum/config: 7987bbf2bc374239078a9d0433f5075faa1d71b2165329071b69cbc811a834df
+        checksum/tls: 8e4e7bfc19c9eb7b414feb4ac93c26d7b7642570d007e8d611bac79e1077e2b6
       labels:
         app.kubernetes.io/name: opencloud
     spec:
@@ -93,6 +94,45 @@ spec:
             - mountPath: /var/lib/opencloud
               name: data
               readOnly: false
+        - command:
+            - /bin/sh
+            - -c
+            - |
+              sed "s/__POD_IP__/$POD_IP/g" /etc/nginx-tls/nginx.conf >/tmp/nginx.conf
+              (while sleep 21600; do nginx -c /tmp/nginx.conf -s reload; done) &
+              exec nginx -c /tmp/nginx.conf -g 'daemon off;'
+          env:
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+          image: nginxinc/nginx-unprivileged:1.30.6-alpine
+          name: tls
+          ports:
+            - containerPort: 8443
+              name: tls
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8449
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsGroup: 101
+            runAsNonRoot: true
+            runAsUser: 101
+          volumeMounts:
+            - mountPath: /certs
+              name: tls-certs
+              readOnly: true
+            - mountPath: /etc/nginx-tls
+              name: tls-config
+              readOnly: true
+            - mountPath: /tmp
+              name: tls-tmp
       enableServiceLinks: false
       hostUsers: false
       securityContext:
@@ -110,3 +150,11 @@ spec:
         - configMap:
             name: opencloud-config
           name: settings
+        - name: tls-certs
+          secret:
+            secretName: opencloud-tls
+        - configMap:
+            name: opencloud-tls
+          name: tls-config
+        - emptyDir: {}
+          name: tls-tmp

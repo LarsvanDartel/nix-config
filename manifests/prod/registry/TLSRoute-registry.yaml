@@ -1,15 +1,16 @@
 apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
+kind: TLSRoute
 metadata:
-  name: opencloud
-  namespace: opencloud
+  name: registry
+  namespace: registry
 spec:
   hostnames:
-    - cloud.lvdar.nl
+    - registry.lvdar.nl
   parentRefs:
     - name: edge
       namespace: envoy-gateway-system
+      sectionName: tls
   rules:
     - backendRefs:
-        - name: opencloud
-          port: 80
+        - name: registry-tls
+          port: 8443

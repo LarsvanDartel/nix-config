@@ -14,6 +14,7 @@ spec:
     metadata:
       annotations:
         checksum/config: 4192711bf94d59a38f70f109cd48d02fc81fb1784ad38afd567fa0b51aecce73
+        checksum/tls: 16daa530251d622e5ded3e4a7c8815c9ea5446903fc276f2b69015fe7a4bb0e3
       labels:
         app.kubernetes.io/name: registry
     spec:
@@ -35,6 +36,45 @@ spec:
               readOnly: true
             - mountPath: /var/lib/registry
               name: data
+        - command:
+            - /bin/sh
+            - -c
+            - |
+              sed "s/__POD_IP__/$POD_IP/g" /etc/nginx-tls/nginx.conf >/tmp/nginx.conf
+              (while sleep 21600; do nginx -c /tmp/nginx.conf -s reload; done) &
+              exec nginx -c /tmp/nginx.conf -g 'daemon off;'
+          env:
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+          image: nginxinc/nginx-unprivileged:1.30.6-alpine
+          name: tls
+          ports:
+            - containerPort: 8443
+              name: tls
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8449
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsGroup: 101
+            runAsNonRoot: true
+            runAsUser: 101
+          volumeMounts:
+            - mountPath: /certs
+              name: tls-certs
+              readOnly: true
+            - mountPath: /etc/nginx-tls
+              name: tls-config
+              readOnly: true
+            - mountPath: /tmp
+              name: tls-tmp
       enableServiceLinks: false
       hostUsers: false
       priorityClassName: critical-apps
@@ -53,3 +93,11 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: registry-data-7e00a347
+        - name: tls-certs
+          secret:
+            secretName: registry-tls
+        - configMap:
+            name: registry-tls
+          name: tls-config
+        - emptyDir: {}
+          name: tls-tmp

@@ -20,6 +20,8 @@ spec:
     type: Recreate
   template:
     metadata:
+      annotations:
+        checksum/tls: 48ce8f0d115b8a655a7f981426716e62ed79bcf9a53ca911bac3bcbefe876bb0
       labels:
         app.kubernetes.io/instance: jellyfin
         app.kubernetes.io/managed-by: Helm
@@ -81,6 +83,45 @@ spec:
               readOnly: true
             - mountPath: /var/cache/jellyfin
               name: cache-host
+        - command:
+            - /bin/sh
+            - -c
+            - |
+              sed "s/__POD_IP__/$POD_IP/g" /etc/nginx-tls/nginx.conf >/tmp/nginx.conf
+              (while sleep 21600; do nginx -c /tmp/nginx.conf -s reload; done) &
+              exec nginx -c /tmp/nginx.conf -g 'daemon off;'
+          env:
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+          image: nginxinc/nginx-unprivileged:1.30.6-alpine
+          name: tls
+          ports:
+            - containerPort: 8443
+              name: tls
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8449
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsGroup: 101
+            runAsNonRoot: true
+            runAsUser: 101
+          volumeMounts:
+            - mountPath: /certs
+              name: tls-certs
+              readOnly: true
+            - mountPath: /etc/nginx-tls
+              name: tls-config
+              readOnly: true
+            - mountPath: /tmp
+              name: tls-tmp
       enableServiceLinks: false
       securityContext:
         runAsGroup: 988
@@ -105,3 +146,11 @@ spec:
             claimName: jellyfin-library-2cfd1491
         - emptyDir: {}
           name: cache-host
+        - name: tls-certs
+          secret:
+            secretName: jellyfin-tls
+        - configMap:
+            name: jellyfin-tls
+          name: tls-config
+        - emptyDir: {}
+          name: tls-tmp
