@@ -13,7 +13,7 @@ in {
     server = true;
     # Its public name, deliberately: gaia runs the mesh control plane, so it
     # must be reachable for deploys when the mesh is broken.
-    deployAddress = "lvdar.nl";
+    deployAddress = "mail.lvdar.nl";
     sshHostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILT7WtA9mgRcwDlP5Cw6ndr4SjFT1Wfk8idaf8fEA3Q5";
   };
 

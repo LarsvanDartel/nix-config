@@ -192,6 +192,8 @@ in {
           };
         };
 
+        app-ingress.publish = true;
+
         # Hardcodes the knot's on-disk layout and a DID: the first thing to
         # check when DeployBehind fires with main looking stale.
         deploy-drift.repository = "/tank/knot/repos/plc/a3/erncqfgkcxu3yl6fpjfmwf";

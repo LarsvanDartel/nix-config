@@ -21,7 +21,7 @@ Each host registers `den.hosts.<arch>.<host> = { users.<user> = {}; meshAddress;
 |`meshAddress`, `meshAddress6`|NetBird mesh IPv4 and IPv6, assigned at enrolment; re-check after re-enrolling a peer. Unset on telstar, which is not in the mesh|
 |`server`|headless server: gets `roles.server`|
 |`deploy`|whether deploy-rs has a node for the host (default: `server`; also true on telstar)|
-|`deployAddress`|what deploy-rs connects to (default `<host>.nb.lvdar.nl`; gaia uses `lvdar.nl`, telstar `telstar.lan.lvdar.nl`)|
+|`deployAddress`|what deploy-rs connects to (default `<host>.nb.lvdar.nl`; gaia uses `mail.lvdar.nl`, telstar `telstar.lan.lvdar.nl`)|
 |`deployByDefault`|hosts with `deploy` only: whether a bare `deploy` includes it and `DeployBehind` watches it (default true; false on pioneer and telstar)|
 |`sshHostKey`|the host's ed25519 SSH host public key (`ssh-ed25519 AAAA…`, no comment). Pinned in every host's `known_hosts` (core.ssh) and used by endeavour to authorize remote-build clients. Read it with `cut -d' ' -f1,2 /persist/etc/ssh/ssh_host_ed25519_key.pub` on the host (`/etc/ssh` on pioneer), or `ssh-keyscan -t ed25519 -p 2222 <host>.nb.lvdar.nl`. A reinstall with a fresh key updates this fact; the sops age key is separate ([Secrets](secrets.md#where-keys-live))|
 
