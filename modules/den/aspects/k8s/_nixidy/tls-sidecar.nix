@@ -11,6 +11,8 @@
   inherit (lib) attrNames concatStringsSep groupBy mapAttrsToList optional optionalAttrs;
 
   port = 8443;
+  # Plain HTTP for the kubelet, whose probe would send no PROXY header to the TLS port.
+  healthPort = 8449;
   # Behind a login, nginx talks to oauth2-proxy, which talks to the app.
   loginPort = 4180;
   proxyLogin = builtins.isAttrs login;
@@ -80,6 +82,12 @@
       proxy_set_header X-Real-IP $remote_addr;
       proxy_set_header Upgrade $http_upgrade;
       proxy_set_header Connection $connection_upgrade;
+
+      server {
+        listen ${toString healthPort};
+        access_log off;
+        return 204;
+      }
 
     ${concatStringsSep "" (mapAttrsToList server (groupBy (host: toString upstreams.${host}) hosts))}}
   '';
@@ -177,7 +185,10 @@ in
                   command = ["/bin/sh" "-c" script];
                   env.POD_IP.valueFrom.fieldRef.fieldPath = "status.podIP";
                   ports.tls.containerPort = port;
-                  readinessProbe.tcpSocket.port = port;
+                  readinessProbe.httpGet = {
+                    path = "/";
+                    port = healthPort;
+                  };
                   volumeMounts = {
                     "/certs" = {
                       name = "tls-certs";

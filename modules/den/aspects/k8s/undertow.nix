@@ -16,12 +16,7 @@ in {
   den.aspects.k8s.undertow = {
     includes = [den.aspects.services.k3s];
 
-    netbird-service = {host, ...}: {
-      undertow = {
-        bearerAuth.enable = false;
-        targets = edge.targets {inherit host;};
-      };
-    };
+    tls-passthrough = {host, ...}: edge.passthrough host ["undertow.lvdar.nl"];
 
     nixos = {config, ...}: {
       cosmos.k8s = {
@@ -32,19 +27,17 @@ in {
           file = "common";
         };
 
-        isolation.undertow.edge = [port];
+        isolation.undertow.edge = [8443];
+        tls.undertow.undertow.upstreams."undertow.lvdar.nl" = port;
 
         applications.undertow.templates.webApp.undertow = {
           image = config.cosmos.k8s.imageRefs.undertow;
           inherit port;
-          hostnames = ["undertow.lvdar.nl"];
           env = {
             PORT = toString port;
             TURN_URLS = "${turn}?transport=udp,${turn}?transport=tcp";
           };
           envFrom = ["undertow"];
-          # Play is a WebSocket held open; Envoy's 15 s default would cut it.
-          requestTimeout = "0s";
         };
       };
     };

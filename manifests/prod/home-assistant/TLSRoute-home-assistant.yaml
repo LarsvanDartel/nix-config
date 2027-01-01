@@ -1,17 +1,16 @@
 apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
+kind: TLSRoute
 metadata:
-  name: traccar
-  namespace: traccar
+  name: home-assistant
+  namespace: home-assistant
 spec:
   hostnames:
-    - traccar.lvdar.nl
+    - hass.lvdar.nl
   parentRefs:
     - name: edge
       namespace: envoy-gateway-system
+      sectionName: tls
   rules:
     - backendRefs:
-        - name: traccar
-          port: 80
-      timeouts:
-        request: 0s
+        - name: home-assistant-tls
+          port: 8443

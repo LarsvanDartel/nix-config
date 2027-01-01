@@ -22,12 +22,7 @@ in {
     includes = [den.aspects.services.k3s];
 
     # Ungated: XRPC clients carry their own tokens and can't follow a NetBird 302 to kanidm.
-    netbird-service = {host, ...}: {
-      pds = {
-        bearerAuth.enable = false;
-        targets = edge.targets {inherit host;};
-      };
-    };
+    tls-passthrough = {host, ...}: edge.passthrough host [domain];
 
     nixos = {lib, ...}: {
       users = lib.mkIf live {
@@ -59,8 +54,9 @@ in {
           PDS_PLC_ROTATION_KEY_K256_PRIVATE_KEY_HEX.key = "pds/plc-rotation-key";
         };
 
+        tls.pds.pds.upstreams.${domain} = port;
         isolation.pds = {
-          edge = [port];
+          edge = [8443];
           internet = true;
         };
 
@@ -68,7 +64,6 @@ in {
           templates.webApp.pds = {
             image = "ghcr.io/bluesky-social/pds:0.4.600";
             inherit port;
-            hostnames = [domain];
             runAs = {inherit uid gid;};
             envFrom = ["pds"];
             volumes.data = {

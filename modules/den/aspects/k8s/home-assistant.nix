@@ -242,8 +242,8 @@
       stable = {
         server_port = port;
         use_x_forwarded_for = true;
-        # Pods, and netbird-proxy's mesh address: without the latter every visitor looks like the proxy.
-        trusted_proxies = ["10.42.0.0/16" "100.64.0.0/10"];
+        # The TLS sidecar, which connects from the pod's own address.
+        trusted_proxies = ["10.42.0.0/16"];
         ip_ban_enabled = true;
         login_attempts_threshold = 10;
         cors_allowed_origins = ["https://cast.home-assistant.io"];
@@ -275,12 +275,7 @@ in {
     includes = [den.aspects.services.k3s];
 
     # Its own login: the phone app cannot pass the gate.
-    netbird-service = {host, ...}: {
-      hass = {
-        bearerAuth.enable = false;
-        targets = edge.targets {inherit host;};
-      };
-    };
+    tls-passthrough = {host, ...}: edge.passthrough host [domain];
 
     kanidm-provision = {
       groups = {
@@ -350,8 +345,10 @@ in {
       # The Matter fabric's keys are in matterDir: without them every device has to be paired again.
       cosmos.services.restic.paths = [stateDir matterDir];
 
+      cosmos.k8s.tls.home-assistant.home-assistant.upstreams.${domain} = port;
+
       cosmos.k8s.isolation.home-assistant = {
-        edge = [port];
+        edge = [8443];
         to = {
           zigbee2mqtt = [1883];
           traccar = [8082];
@@ -365,9 +362,6 @@ in {
 
         templates.webApp.home-assistant = {
           inherit image port;
-          hostnames = [domain];
-          # The UI is a WebSocket held open; Envoy's 15 s default would cut it.
-          requestTimeout = "0s";
           runAs = {
             uid = id;
             gid = id;

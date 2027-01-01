@@ -12,10 +12,51 @@ spec:
     type: Recreate
   template:
     metadata:
+      annotations:
+        checksum/tls: 35e6f6b94c32140f779111d4829a9473736e039551d5b3a1f40057a2fd720536
       labels:
         app.kubernetes.io/name: traccar
     spec:
       containers:
+        - command:
+            - /bin/sh
+            - -c
+            - |
+              sed "s/__POD_IP__/$POD_IP/g" /etc/nginx-tls/nginx.conf >/tmp/nginx.conf
+              (while sleep 21600; do nginx -c /tmp/nginx.conf -s reload; done) &
+              exec nginx -c /tmp/nginx.conf -g 'daemon off;'
+          env:
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+          image: nginxinc/nginx-unprivileged:1.30.6-alpine
+          name: tls
+          ports:
+            - containerPort: 8443
+              name: tls
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8449
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsGroup: 101
+            runAsNonRoot: true
+            runAsUser: 101
+          volumeMounts:
+            - mountPath: /certs
+              name: tls-certs
+              readOnly: true
+            - mountPath: /etc/nginx-tls
+              name: tls-config
+              readOnly: true
+            - mountPath: /tmp
+              name: tls-tmp
         - env:
             - name: CONFIG_USE_ENVIRONMENT_VARIABLES
               value: "true"
@@ -76,3 +117,11 @@ spec:
       volumes:
         - emptyDir: {}
           name: override
+        - name: tls-certs
+          secret:
+            secretName: traccar-tls
+        - configMap:
+            name: traccar-tls
+          name: tls-config
+        - emptyDir: {}
+          name: tls-tmp

@@ -21,28 +21,21 @@ in {
   den.aspects.k8s.minecraft-packs = {
     includes = [den.aspects.services.k3s];
 
-    # Open: packwiz-installer cannot follow an IdP redirect, and a pack holds
-    # nothing beyond public mod URLs and configs.
-    netbird-service = {host, ...}: {
-      minecraft-packs = {
-        # Baked into every instance zip (`baseUrl` in the modpacks flake): changing it strands them.
-        domain = "packs.lvdar.nl";
-        bearerAuth.enable = false;
-        targets = edge.targets {inherit host;};
-      };
-    };
+    # Open: packwiz-installer cannot follow a login, and a pack holds only public mod URLs and configs.
+    # The name is baked into every instance zip (`baseUrl` in the modpacks flake): changing it strands them.
+    tls-passthrough = {host, ...}: edge.passthrough host ["packs.lvdar.nl"];
 
     nixos = {config, ...}: {
       cosmos.k8s = {
         # Tagged with the pinned modpacks commit, so players sync exactly the revision the servers run.
         ciImages.minecraft-packs = pinRev "modpacks";
 
-        isolation.minecraft-packs.edge = [port];
+        isolation.minecraft-packs.edge = [8443];
+        tls.minecraft-packs.minecraft-packs.upstreams."packs.lvdar.nl" = port;
 
         applications.minecraft-packs.templates.webApp.minecraft-packs = {
           image = config.cosmos.k8s.imageRefs.minecraft-packs;
           inherit port;
-          hostnames = ["packs.lvdar.nl"];
         };
       };
     };

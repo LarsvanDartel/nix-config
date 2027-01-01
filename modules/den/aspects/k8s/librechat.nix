@@ -40,12 +40,7 @@ in {
     includes = [den.aspects.services.k3s];
 
     # SSE streams can't follow a lapsed gate's 302; own OIDC.
-    netbird-service = {host, ...}: {
-      chat = {
-        bearerAuth.enable = false;
-        targets = edge.targets {inherit host;};
-      };
-    };
+    tls-passthrough = {host, ...}: edge.passthrough host [domain];
 
     # The first OIDC login becomes LibreChat's ADMIN account.
     kanidm-provision = {
@@ -108,8 +103,9 @@ in {
           OPENROUTER_KEY.key = "openrouter/api-key";
         };
 
+        tls.librechat.librechat.upstreams.${domain} = port;
         isolation.librechat = {
-          edge = [port];
+          edge = [8443];
           internet = true;
         };
 
@@ -117,7 +113,6 @@ in {
           templates.webApp.librechat = {
             image = "ghcr.io/librechat-ai/librechat:v0.8.9";
             inherit port;
-            hostnames = [domain];
             runAs = librechat;
             envFrom = ["librechat"];
             volumes = {
@@ -166,7 +161,7 @@ in {
               # One replica, Recreate: asserts it so the scheduler arms (else schedule writes 503).
               SCHEDULES_SINGLE_PROCESS = "true";
 
-              # Envoy is the one trusted hop; the visitor address comes from its X-Forwarded-For.
+              # The TLS sidecar is the one trusted hop; the visitor address comes from its X-Forwarded-For.
               TRUST_PROXY = "1";
             };
           };

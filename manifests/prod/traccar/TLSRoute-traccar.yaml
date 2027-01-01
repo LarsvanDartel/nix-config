@@ -1,15 +1,16 @@
 apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
+kind: TLSRoute
 metadata:
-  name: librechat
-  namespace: librechat
+  name: traccar
+  namespace: traccar
 spec:
   hostnames:
-    - chat.lvdar.nl
+    - traccar.lvdar.nl
   parentRefs:
     - name: edge
       namespace: envoy-gateway-system
+      sectionName: tls
   rules:
     - backendRefs:
-        - name: librechat
-          port: 80
+        - name: traccar-tls
+          port: 8443

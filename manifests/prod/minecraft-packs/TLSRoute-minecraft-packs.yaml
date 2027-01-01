@@ -1,0 +1,16 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: TLSRoute
+metadata:
+  name: minecraft-packs
+  namespace: minecraft-packs
+spec:
+  hostnames:
+    - packs.lvdar.nl
+  parentRefs:
+    - name: edge
+      namespace: envoy-gateway-system
+      sectionName: tls
+  rules:
+    - backendRefs:
+        - name: minecraft-packs-tls
+          port: 8443

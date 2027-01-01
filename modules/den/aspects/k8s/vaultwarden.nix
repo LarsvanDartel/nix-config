@@ -20,12 +20,7 @@ in {
 
     # Bitwarden clients authenticate to the API themselves and can't
     # follow the gate's redirect; kanidm SSO is the login.
-    netbird-service = {host, ...}: {
-      vault = {
-        bearerAuth.enable = false;
-        targets = edge.targets {inherit host;};
-      };
-    };
+    tls-passthrough = {host, ...}: edge.passthrough host [domain];
 
     kanidm-provision = {
       # The only signup gate (SSO_ONLY below).
@@ -56,8 +51,9 @@ in {
           key = "vaultwarden/oauth-client-secret";
         };
 
+        tls.vaultwarden.vaultwarden.upstreams.${domain} = port;
         isolation.vaultwarden = {
-          edge = [port];
+          edge = [8443];
           mail = true;
           internet = true;
         };
@@ -66,7 +62,6 @@ in {
           templates.webApp.vaultwarden = {
             image = "vaultwarden/server:1.37.5";
             inherit port;
-            hostnames = [domain];
             runAs = {
               inherit uid;
               gid = uid;

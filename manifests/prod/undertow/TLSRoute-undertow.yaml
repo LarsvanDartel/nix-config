@@ -1,5 +1,5 @@
 apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
+kind: TLSRoute
 metadata:
   name: undertow
   namespace: undertow
@@ -9,9 +9,8 @@ spec:
   parentRefs:
     - name: edge
       namespace: envoy-gateway-system
+      sectionName: tls
   rules:
     - backendRefs:
-        - name: undertow
-          port: 80
-      timeouts:
-        request: 0s
+        - name: undertow-tls
+          port: 8443

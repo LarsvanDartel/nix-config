@@ -18,15 +18,11 @@ in {
   den.aspects.k8s.traccar = {
     includes = [den.aspects.services.k3s];
 
+    tls-passthrough = {host, ...}: edge.passthrough host [domain];
+
+    # One L4 listener per decoder, reaching its NodePort on endeavour.
     netbird-service = {host, ...}:
-      {
-        traccar = {
-          bearerAuth.enable = false;
-          targets = edge.targets {inherit host;};
-        };
-      }
-      # One L4 listener per decoder, reaching its NodePort on endeavour.
-      // lib.mapAttrs' (name: port:
+      lib.mapAttrs' (name: port:
         lib.nameValuePair "traccar-${name}" {
           mode = "tcp";
           listenPort = port;
@@ -161,8 +157,9 @@ in {
           };
         };
 
+        tls.traccar.traccar.upstreams.${domain} = port;
         isolation.traccar = {
-          edge = [port];
+          edge = [8443];
           # Its command sender rings tags through the web UI there.
           to.find-hub = [4321];
           mesh.tcp = [5023 5055];
@@ -207,23 +204,6 @@ in {
             deployments.traccar.spec.template.spec = {
               volumes.override.emptyDir = {};
               containers.traccar.volumeMounts.${builtins.unsafeDiscardStringContext "${traccar}/override"}.name = "override";
-            };
-
-            # /api/socket is a WebSocket held open; Envoy's 15 s default would cut it.
-            httpRoutes.traccar.spec = {
-              parentRefs = [edge.parentRef];
-              hostnames = [domain];
-              rules = [
-                {
-                  backendRefs = [
-                    {
-                      name = "traccar";
-                      port = 80;
-                    }
-                  ];
-                  timeouts.request = "0s";
-                }
-              ];
             };
 
             # The decoders' L4 targets on gaia; mesh-borne, so Local.

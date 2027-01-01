@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/tls: 8530efc35d2eabcb8a0178558e092b6da02a8d8db706ea09e380afa1925dbdf0
+        checksum/tls: 79c462d1748b01219d8dcd4cdad03cad10078fc16ca1a3eae2cb4ec26ca436f6
       labels:
         app.kubernetes.io/name: typstnique
     spec:
@@ -36,8 +36,9 @@ spec:
             - containerPort: 8443
               name: tls
           readinessProbe:
-            tcpSocket:
-              port: 8443
+            httpGet:
+              path: /
+              port: 8449
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

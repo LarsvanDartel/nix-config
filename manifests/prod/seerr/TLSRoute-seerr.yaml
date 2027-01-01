@@ -1,15 +1,16 @@
 apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
+kind: TLSRoute
 metadata:
-  name: tino
-  namespace: tino
+  name: seerr
+  namespace: seerr
 spec:
   hostnames:
-    - tino.lvdar.nl
+    - seerr.lvdar.nl
   parentRefs:
     - name: edge
       namespace: envoy-gateway-system
+      sectionName: tls
   rules:
     - backendRefs:
-        - name: tino
-          port: 80
+        - name: seerr-tls
+          port: 8443

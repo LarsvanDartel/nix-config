@@ -1,5 +1,5 @@
 apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
+kind: TLSRoute
 metadata:
   name: pds
   namespace: pds
@@ -9,7 +9,8 @@ spec:
   parentRefs:
     - name: edge
       namespace: envoy-gateway-system
+      sectionName: tls
   rules:
     - backendRefs:
-        - name: pds
-          port: 80
+        - name: pds-tls
+          port: 8443

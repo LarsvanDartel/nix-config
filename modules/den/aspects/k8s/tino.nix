@@ -21,12 +21,7 @@ in {
   den.aspects.k8s.tino = {
     includes = [den.aspects.services.k3s];
 
-    netbird-service = {host, ...}: {
-      tino = {
-        bearerAuth.enable = false;
-        targets = edge.targets {inherit host;};
-      };
-    };
+    tls-passthrough = {host, ...}: edge.passthrough host [domain];
 
     kanidm-provision = {
       groups = {
@@ -146,8 +141,9 @@ in {
         # add each new committee bucket to the key's access map.
         secrets.tino.watcher.data.TINO_API_KEY.key = "gewis-minutes-watcher/tino-api-key";
 
+        tls.tino.tino.upstreams.${domain} = port;
         isolation.tino = {
-          edge = [port];
+          edge = [8443];
           internet = true;
         };
 
@@ -155,7 +151,6 @@ in {
           templates.webApp.tino = {
             image = config.cosmos.k8s.imageRefs.tino;
             inherit port;
-            hostnames = [domain];
             runAs = {inherit uid gid;};
             envFrom = ["tino"];
             volumes.data = {

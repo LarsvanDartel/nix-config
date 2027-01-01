@@ -16,12 +16,7 @@ in {
       den.aspects.services.media
     ];
 
-    netbird-service = {host, ...}: {
-      seerr = {
-        bearerAuth.enable = false;
-        targets = edge.targets {inherit host;};
-      };
-    };
+    tls-passthrough = {host, ...}: edge.passthrough host ["seerr.lvdar.nl"];
 
     nixos = {
       config,
@@ -42,8 +37,9 @@ in {
           };
         };
 
+        tls.seerr.seerr.upstreams."seerr.lvdar.nl" = port;
         isolation.seerr = {
-          edge = [port];
+          edge = [8443];
           to = {
             sonarr = [8989];
             radarr = [7878];
@@ -56,7 +52,6 @@ in {
         applications.seerr.templates.webApp.seerr = {
           image = config.cosmos.k8s.imageRefs.seerr;
           inherit port;
-          hostnames = ["seerr.lvdar.nl"];
           runAs = {
             inherit uid;
             gid = uid;

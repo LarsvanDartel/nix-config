@@ -12,6 +12,8 @@ spec:
     type: Recreate
   template:
     metadata:
+      annotations:
+        checksum/tls: 51c9ba0cd1b67339da3ca3ba77e01ce7a3dedc83c9e2f35cb8fcccd93ade29f9
       labels:
         app.kubernetes.io/name: tino
     spec:
@@ -47,6 +49,45 @@ spec:
             - mountPath: /var/lib/tino
               name: data
               readOnly: false
+        - command:
+            - /bin/sh
+            - -c
+            - |
+              sed "s/__POD_IP__/$POD_IP/g" /etc/nginx-tls/nginx.conf >/tmp/nginx.conf
+              (while sleep 21600; do nginx -c /tmp/nginx.conf -s reload; done) &
+              exec nginx -c /tmp/nginx.conf -g 'daemon off;'
+          env:
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+          image: nginxinc/nginx-unprivileged:1.30.6-alpine
+          name: tls
+          ports:
+            - containerPort: 8443
+              name: tls
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8449
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsGroup: 101
+            runAsNonRoot: true
+            runAsUser: 101
+          volumeMounts:
+            - mountPath: /certs
+              name: tls-certs
+              readOnly: true
+            - mountPath: /etc/nginx-tls
+              name: tls-config
+              readOnly: true
+            - mountPath: /tmp
+              name: tls-tmp
       enableServiceLinks: false
       hostUsers: false
       priorityClassName: critical-apps
@@ -59,3 +100,11 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: tino-data-3b95d392
+        - name: tls-certs
+          secret:
+            secretName: tino-tls
+        - configMap:
+            name: tino-tls
+          name: tls-config
+        - emptyDir: {}
+          name: tls-tmp

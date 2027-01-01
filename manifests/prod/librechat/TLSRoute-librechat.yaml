@@ -1,15 +1,16 @@
 apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
+kind: TLSRoute
 metadata:
-  name: minecraft-packs
-  namespace: minecraft-packs
+  name: librechat
+  namespace: librechat
 spec:
   hostnames:
-    - packs.lvdar.nl
+    - chat.lvdar.nl
   parentRefs:
     - name: edge
       namespace: envoy-gateway-system
+      sectionName: tls
   rules:
     - backendRefs:
-        - name: minecraft-packs
-          port: 80
+        - name: librechat-tls
+          port: 8443
