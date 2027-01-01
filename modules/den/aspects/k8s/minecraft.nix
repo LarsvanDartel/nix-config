@@ -59,7 +59,12 @@ in {
       };
     };
 
-    nixos = {
+    nixos = {config, ...}: {
+      cosmos.services.app-ingress.names."create.lvdar.nl" = {
+        tcp.${toString gamePort} = "${config.cosmos.k8s.nodeAddress}:${toString gamePort}";
+        udp.${toString voicePort} = "${config.cosmos.k8s.nodeAddress}:${toString voicePort}";
+      };
+
       users = {
         users.minecraft = {
           isSystemUser = true;

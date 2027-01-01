@@ -25,7 +25,7 @@ in {
   den.aspects.services.kanidm = {
     # Only the kanidm host collects: a fleet-wide collect on every host would
     # make each host's evaluation pull in every other host's config.
-    includes = [den.policies.kanidm-provision];
+    includes = [den.policies.kanidm-provision den.aspects.services.app-ingress];
 
     nixos = {
       config,
@@ -80,6 +80,7 @@ in {
 
       config = {
         cosmos.services.netbird.client.exposedPorts = [port];
+        cosmos.services.app-ingress.names."auth.lvdar.nl".https = "127.0.0.1:${toString port}";
 
         cosmos.system.impermanence.persist.directories = [
           {
@@ -232,7 +233,7 @@ in {
               # A trusted address must send the PROXY header, so only gaia's is listed.
               http_client_address_info =
                 if config.cosmos.networking.edgeTerminated
-                then {proxy-v1 = ["${gaia.meshAddress}/32" "${gaia.meshAddress6}/128"];}
+                then {proxy-v1 = ["${gaia.meshAddress}/32" "${gaia.meshAddress6}/128" "${config.cosmos.services.app-ingress.localSource}/32"];}
                 else {x-forward-for = ["127.0.0.1"];};
 
               # Upstream's default is a derivation the null filter recurses into, tripping deprecated-attr

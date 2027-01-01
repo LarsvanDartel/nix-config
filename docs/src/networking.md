@@ -37,6 +37,16 @@ The mesh as nix-topology draws it ([Topology](hosts.md#topology)):
 - **Bans**: gaia's CrowdSec bouncer covers `FORWARD` as well as `INPUT`, so they also hold for visitors passing through.
 - Keys: `wireguard/edge` in each host's sops file; the public halves are in `core/_networks.nix`.
 
+## An address per app
+
+`services.app-ingress` gives every public name on endeavour an IPv6 address of its own, `appAddress "<domain>"`. nginx there listens on each address and hands the connection, unopened and with a PROXY header, to that one app, which ends TLS itself. The address alone selects the app; nothing looks at the name. Visitors arrive through the [edge tunnel](#the-edge-tunnel), devices at home directly. IPv4 visitors still come in at gaia, which splits by name.
+
+- **What is covered**: apps with a public `cosmos.k8s.tls` entry and names in `services.tls-front` are in it by themselves. Anything else sets `cosmos.services.app-ingress.names.<domain>`, with extra `tcp` and `udp` ports where needed. An assertion fails when a name passes through gaia but has no address.
+- **gaia's own names** (`ntfy`, `status`, `webmail`) have addresses in `2a01:4f8:c2c:ec19:c::/80` on gaia (`services.app-ingress.edge`).
+- **Local backends** see these connections from `127.0.0.2` and trust its PROXY header, not that of `127.0.0.1`, which other local clients use.
+- **DNS**: with `cosmos.services.app-ingress.publish`, the timer `app-dns` on endeavour keeps an A (gaia), an AAAA and an HTTPS record per name. It touches only records with the comment `nix-app-ingress`, and skips a name that has any other address record. A name with its own AAAA no longer matches the wildcard, hence the A record.
+- `auth.lvdar.nl` is pinned to `127.0.0.1` in gaia's `/etc/hosts`: NetBird's management must start from the cached login document while endeavour is down.
+
 ## Encrypted DNS for the phone
 
 `services.dot` serves DNS over TLS on port 853, so Android's Private DNS can use the fleet's resolvers, with their ad-blocking, on every network and without NetBird. The hostname is `<dot-name>.lvdar.nl`, where `dot-name` is a nix-secrets output that is hard to guess: an open resolver would be abused, so connections naming any other host go nowhere.

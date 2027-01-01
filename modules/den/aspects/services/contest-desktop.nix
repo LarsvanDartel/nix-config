@@ -9,6 +9,7 @@
   gidNumber = 65600;
   gid = toString gidNumber;
   genixBase = import ./_genix.nix {inherit inputs lib;};
+  inherit (import ../core/_networks.nix {inherit inputs lib;}) appAddress;
   # team's other dotfiles hard-code /home/team. Copied: the apps rewrite them (VS Code's settings,
   # Firefox's profile). .vscode only links the 1.4 GB read-only extensions.
   copied = [".config/Code" ".mozilla" ".config/nvim" ".config/autostart"];
@@ -99,6 +100,7 @@ in {
           ip6tables -w -A contest-egress -d ::1 -p tcp --dport 32768:60999 -j RETURN
           iptables -w -A contest-egress -d ${genixBase.edgeAddress} -p tcp --dport 443 -j RETURN
           ip6tables -w -A contest-egress -d ${genixBase.edgeAddress6} -p tcp --dport 443 -j RETURN
+          ${lib.concatMapStringsSep "\n" (name: "ip6tables -w -A contest-egress -d ${appAddress "${name}.lvdar.nl"} -p tcp --dport 443 -j RETURN") ["judge" "auth" "devdocs"]}
           ip46tables -A contest-egress -j REJECT
         '';
         extraStopCommands = ''

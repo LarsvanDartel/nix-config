@@ -136,6 +136,9 @@ in {
         };
       };
     in {
+      cosmos.services.app-ingress.names.${domain}.tcp =
+        lib.mapAttrs' (_: port: lib.nameValuePair (toString port) "${config.cosmos.k8s.nodeAddress}:${toString port}") protocolPorts;
+
       cosmos.k8s = {
         images.traccar = pkgs.dockerTools.streamLayeredImage {
           name = "traccar";

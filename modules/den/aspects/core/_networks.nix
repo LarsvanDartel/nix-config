@@ -10,12 +10,17 @@ in rec {
   # Cloudflare token endeavour and pioneer share: a new prefix means updating that too.
   homePrefix6 = inputs.nix-secrets.home-prefix6;
 
-  # gaia itself. Its /64 is Hetzner's: leaving Hetzner means a new value here and in appPrefix.
+  # gaia itself. Its /64 is Hetzner's: leaving Hetzner means a new value here, in appPrefix and in edgePrefix.
+  gaiaAddress4 = "46.225.18.220";
   gaiaAddress6 = "2a01:4f8:c2c:ec19::1";
 
   # Public apps on endeavour, through services.edge-tunnel. Each domain's address follows from its name.
   appPrefix = "2a01:4f8:c2c:ec19:a::/80";
   appAddress = domain: "2a01:4f8:c2c:ec19:a:${group 0 domain}:${group 4 domain}:${group 8 domain}";
+
+  # Names that gaia serves itself (services.app-ingress.edge).
+  edgePrefix = "2a01:4f8:c2c:ec19:c::/80";
+  edgeNameAddress = domain: "2a01:4f8:c2c:ec19:c:${group 0 domain}:${group 4 domain}:${group 8 domain}";
 
   # Our own ranges, used nowhere but at home: unbound on endeavour at ::53, and NAT64. Unlike
   # 64:ff9b::/96, this NAT64 prefix may carry private IPv4 addresses, such as the switch's.

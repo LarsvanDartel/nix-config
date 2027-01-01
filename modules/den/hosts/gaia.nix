@@ -31,6 +31,7 @@ in {
       services.unbound
       services.edge-tunnel.server
       services.dot.edge
+      services.app-ingress.edge
       services.undertow-turn
       services.gatus
       services.blackbox
@@ -93,6 +94,9 @@ in {
       # endeavour, whose pods (firefly, traccar, vaultwarden) relay through gaia.nb.lvdar.nl:2525;
       # hand-synced with their k8s aspects.
       cosmos.services.stalwart.relayClients = [endeavourMesh endeavourMesh6];
+
+      # DNS gives its address on endeavour. NetBird must use the copy here: it starts while endeavour is down.
+      networking.hosts."127.0.0.1" = ["auth.lvdar.nl"];
 
       # No LAN behind this host. endeavour keeps :53 global for its LAN.
       cosmos.services.unbound.firewallInterfaces = [

@@ -162,6 +162,7 @@ in {
         cosmos.services.tls-front.${cfg.hostname} = "http://127.0.0.1:${toString cfg.port}";
 
         cosmos.services.netbird.client.exposedPorts = [cfg.sshPort];
+        cosmos.services.app-ingress.names.${cfg.hostname}.tcp."22" = "127.0.0.1:${toString cfg.sshPort}";
       };
     };
   };

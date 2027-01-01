@@ -1,5 +1,9 @@
 # services.k3s — single-node k3s on endeavour; Argo CD syncs manifests/prod from main.
-{lib, ...}: let
+{
+  den,
+  lib,
+  ...
+}: let
   target = import ../k8s/_nixidy/target.nix;
   edge = import ../k8s/_edge.nix;
   argoUrl = "https://argocd.lvdar.nl";
@@ -7,6 +11,7 @@
   backupDir = "/persist/var/backup/k3s";
 in {
   den.aspects.services.k3s = {
+    includes = [den.aspects.services.app-ingress];
     kanidm-provision = lib.recursiveUpdate (import ./_netbird-groups.nix "netbird-k8s-test") {
       groups.argocd-admins = {
         overwriteMembers = false;

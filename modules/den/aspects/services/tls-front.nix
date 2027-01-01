@@ -4,7 +4,7 @@
   port = 8122;
 in {
   den.aspects.services.tls-front = {
-    includes = with den.aspects.services; [nginx netbird.client];
+    includes = with den.aspects.services; [nginx netbird.client app-ingress];
 
     nixos = {
       config,
@@ -25,6 +25,8 @@ in {
 
       config = {
         cosmos.services.netbird.client.exposedPorts = [port];
+
+        cosmos.services.app-ingress.names = lib.mapAttrs (_: _: {https = "127.0.0.1:${toString port}";}) cfg;
 
         security.acme.certs = lib.mapAttrs (_: _: {}) cfg;
 
@@ -56,6 +58,7 @@ in {
             };
             extraConfig = ''
               set_real_ip_from ${gaia};
+              set_real_ip_from ${config.cosmos.services.app-ingress.localSource};
               real_ip_header proxy_protocol;
               client_max_body_size 0;
               proxy_request_buffering off;
