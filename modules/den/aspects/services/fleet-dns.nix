@@ -241,20 +241,21 @@ in {
               prefer-ip6 = true;
               edns-buffer-size = 1232;
             };
-            forward-zone =
-              [
-                {
-                  name = ".";
-                  forward-addr = map meshAddress forwarders;
-                  # Mesh down: recurse from this network instead of failing.
-                  forward-first = "yes";
-                }
-              ]
-              ++ map (zone: {
-                name = "${zone}.";
-                forward-addr = cfg.campusResolvers;
-                # Off campus they answer only as the zone's authority; recurse when that falls short.
+            forward-zone = [
+              {
+                name = ".";
+                forward-addr = map meshAddress forwarders;
+                # Mesh down: recurse from this network instead of failing.
                 forward-first = "yes";
+              }
+            ];
+            # Not forward-zone: off campus they refer delegated names (www.tue.nl) to other servers, which a
+            # forwarder's client takes for an empty answer.
+            stub-zone =
+              map (zone: {
+                name = "${zone}.";
+                stub-addr = cfg.campusResolvers;
+                stub-first = "yes";
               })
               cfg.campusDomains;
           };

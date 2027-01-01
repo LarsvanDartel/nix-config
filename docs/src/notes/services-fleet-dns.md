@@ -20,7 +20,7 @@ Until NetBird brings `wt0` up, nothing routes the mesh's IPv6 prefix, over which
 
 ## Campus-only answers
 
-Web traffic keeps its campus source whichever resolver answered, because routing does not depend on DNS. What can depend on the resolver is the answer itself, when a zone gives campus resolvers a different view. `campusDomains` (`tue.nl`) therefore always go to TU/e's resolvers. Off campus, those resolvers still answer `tue.nl` authoritatively but do not recurse, so the zones also use `forward-first`. They are `domain-insecure`, because a campus-only answer need not be covered by the public zone's signatures.
+Web traffic keeps its campus source whichever resolver answered, because routing does not depend on DNS. What can depend on the resolver is the answer itself, when a zone gives campus resolvers a different view. `campusDomains` (`tue.nl`) therefore always go to TU/e's resolvers. Off campus, those resolvers still answer `tue.nl` authoritatively but do not recurse: for a delegated name such as `www.tue.nl` (`w3.tue.nl` is at Amazon) they return a referral. The zones are therefore `stub-zone`s, whose referrals unbound follows; as `forward-zone`s, such names got an empty answer. `stub-first` falls back to normal resolution. They are `domain-insecure`, because a campus-only answer need not be covered by the public zone's signatures.
 
 ## Captive portals
 
