@@ -64,7 +64,7 @@ spec:
               value: 0.0.0.0:3030
             - name: RUST_LOG
               value: info,hyper=warn,sqlx=warn,tower=warn
-          image: registry.k3s.internal:5500/typstnique:1cfb1891eaebb3ab221f11ef0b6a0a393e13d389
+          image: registry.k3s.internal:5500/typstnique:22704aebd42bf16de305b1fd08c768147aaaa6e5
           name: typstnique
           ports:
             - containerPort: 3030

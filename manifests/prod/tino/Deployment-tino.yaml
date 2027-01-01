@@ -20,7 +20,7 @@ spec:
       containers:
         - env:
             - name: GIT_CONFIG_SYSTEM
-              value: /nix/store/zc5jqhaxf617l51jlf92qpa2jl5ml0y0-tino-gitconfig/etc/tino-gitconfig
+              value: /nix/store/5g263yh1n07nq787ysm4mz6s9d3ss161-tino-gitconfig/etc/tino-gitconfig
             - name: HOME
               value: /var/lib/tino
             - name: TINO_ACCENT_COLOUR
@@ -40,7 +40,7 @@ spec:
           envFrom:
             - secretRef:
                 name: tino
-          image: registry.k3s.internal:5500/tino:5bpn8c2ing49243d4fwlsgmfqj10pr97
+          image: registry.k3s.internal:5500/tino:0kr3jqhxkh2m8nw78pa8q7bk6qm9kis9
           name: tino
           ports:
             - containerPort: 3040

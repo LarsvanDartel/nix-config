@@ -166,7 +166,7 @@ spec:
             name: home-assistant-automations
           name: automations
         - image:
-            reference: registry.k3s.internal:5500/home-assistant-components:n30hjh1nis4fssf9hkcxg7d9cw2pmnap
+            reference: registry.k3s.internal:5500/home-assistant-components:0317c738z8lvgd74vqrb8z53k5b40ml4
           name: components
         - name: config
           persistentVolumeClaim:
