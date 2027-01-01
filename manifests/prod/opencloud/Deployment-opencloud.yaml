@@ -14,7 +14,7 @@ spec:
     metadata:
       annotations:
         checksum/config: 7987bbf2bc374239078a9d0433f5075faa1d71b2165329071b69cbc811a834df
-        checksum/tls: 8e4e7bfc19c9eb7b414feb4ac93c26d7b7642570d007e8d611bac79e1077e2b6
+        checksum/tls: 986fd218a579aae530e7ae91f9552bf2fcbb83e3b803cb778b872d2868938324
       labels:
         app.kubernetes.io/name: opencloud
     spec:

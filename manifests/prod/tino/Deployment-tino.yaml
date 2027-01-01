@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/tls: 51c9ba0cd1b67339da3ca3ba77e01ce7a3dedc83c9e2f35cb8fcccd93ade29f9
+        checksum/tls: f6c18267ccc8e99a3cca8df77503f1573d5d3a38f2df6768a32c16e964177487
       labels:
         app.kubernetes.io/name: tino
     spec:

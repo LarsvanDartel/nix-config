@@ -99,7 +99,6 @@ spec:
             - --skip-provider-button
             - --pass-user-headers=true
             - --skip-auth-route=^/api/
-            - --reverse-proxy
             - --whitelist-domain=firefly.lvdar.nl
             - --cookie-secure=true
           env:
@@ -113,7 +112,7 @@ spec:
                 secretKeyRef:
                   key: cookie-secret
                   name: firefly-oidc
-          image: quay.io/oauth2-proxy/oauth2-proxy:v7.12.0
+          image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
           name: oauth2-proxy
           ports:
             - containerPort: 4180

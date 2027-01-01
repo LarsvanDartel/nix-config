@@ -23,7 +23,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/tls: 985219c04cd6e57bd6a54904a195886c206f593113d1b738e76a31d13b4f4c1e
+        checksum/tls: e0900f992148d20078f92dc92229965d7e05fb0ab3c0d1509686c817cb3324e3
       labels:
         app.kubernetes.io/controller: main
         app.kubernetes.io/instance: immich

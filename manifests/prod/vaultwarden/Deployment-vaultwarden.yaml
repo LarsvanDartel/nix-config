@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/tls: 3f5a02233b713532cd5f7ce260e85b6de82218110e493d9a2857dd39020ead74
+        checksum/tls: 6127acfbc6e3325c56d46f7f21bf026d9465b41ebfc35826cf94ef4c5e9f3c7e
       labels:
         app.kubernetes.io/name: vaultwarden
     spec:

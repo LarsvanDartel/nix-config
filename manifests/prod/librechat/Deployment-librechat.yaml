@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/tls: 608688f9997ca521086ff1ce067cc32c874e9615c0e99454d55779e8153d0083
+        checksum/tls: 49b5fa9e585b607c5f89dbc954326778488a3c9fe2900eec6a7d6c7e461ad688
       labels:
         app.kubernetes.io/name: librechat
     spec:

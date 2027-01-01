@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/tls: 79c462d1748b01219d8dcd4cdad03cad10078fc16ca1a3eae2cb4ec26ca436f6
+        checksum/tls: add0b110df816530e267a13433dacbeda33c6f2f3f3faac77fac2249cc61f762
       labels:
         app.kubernetes.io/name: typstnique
     spec:

@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/tls: 15c5e153216bddf4caecc6071103ef5dfc5a93c9e949f912df31706d31f834c1
+        checksum/tls: fbfdc9485d7c0f47dcde506b84dbc3be755c59548e00864dee7401167cfc2323
       labels:
         app.kubernetes.io/name: minecraft-packs
     spec:

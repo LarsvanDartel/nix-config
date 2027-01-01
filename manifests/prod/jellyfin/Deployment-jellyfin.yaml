@@ -21,7 +21,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/tls: 48ce8f0d115b8a655a7f981426716e62ed79bcf9a53ca911bac3bcbefe876bb0
+        checksum/tls: ef716c5853ac94c8bbdbc48b089e4c0be31b9e680eed97b6b9d88e85b3166be0
       labels:
         app.kubernetes.io/instance: jellyfin
         app.kubernetes.io/managed-by: Helm

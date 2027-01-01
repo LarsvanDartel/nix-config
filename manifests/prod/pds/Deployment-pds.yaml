@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/tls: ed35b40e6209f4145742c75b2cac9cb7c0cf9dc02fd57ad2edc1d20f5fc56ae3
+        checksum/tls: 6e0b2b42fad87b4dc3cf1bcbbb7996989c53dcac83240cc70ee78b94c1ff4ea4
       labels:
         app.kubernetes.io/name: pds
     spec:

@@ -66,7 +66,6 @@
       }
       client_max_body_size 0;
       large_client_header_buffers 4 32k;
-      underscores_in_headers on;
       proxy_request_buffering off;
       proxy_buffering off;
       proxy_buffer_size 32k;
@@ -128,8 +127,6 @@
         "--code-challenge-method=S256"
         "--skip-provider-button"
         "--upstream-timeout=1h"
-        # --whitelist-domain is required: with an empty list, --reverse-proxy rejects every redirect.
-        "--reverse-proxy"
         "--whitelist-domain=${builtins.head hosts}"
         "--cookie-secure=true"
       ]

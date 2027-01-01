@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/tls: e142eeb5a2608c6045d42d51764b7a058480c4707aea3fed33c241c64585ca37
+        checksum/tls: 3d6cd517b0c44aae8d3280d3baa77f38034bddead1eb17eb40a348b19d93c929
       labels:
         app.kubernetes.io/name: seerr
     spec:

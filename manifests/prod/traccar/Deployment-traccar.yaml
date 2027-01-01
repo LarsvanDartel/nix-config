@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/tls: 35e6f6b94c32140f779111d4829a9473736e039551d5b3a1f40057a2fd720536
+        checksum/tls: 117323789ce7c7f2835b93ff15cc6f1df091c55cd3684a2109361f58262dae44
       labels:
         app.kubernetes.io/name: traccar
     spec:

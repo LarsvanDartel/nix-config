@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/tls: 2f0ddec5cfb58de38da5be08ad5257417bbd0bd3390f45196d9d62ea0abce809
+        checksum/tls: 9858b834c1220fe6b276ae184d218734679cea01b0a2ced3ca22a3d59a48ed78
       labels:
         app.kubernetes.io/name: undertow
     spec:

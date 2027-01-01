@@ -366,8 +366,6 @@ in {
                     "--set-xauthrequest=false"
                     # The API uses HTTP basic auth (submit CLI, judgehosts): the domserver answers 401 itself.
                     "--skip-auth-route=^/api/"
-                    # --whitelist-domain is required: with an empty list, --reverse-proxy rejects every redirect.
-                    "--reverse-proxy"
                     "--whitelist-domain=${domain}"
                     "--cookie-secure=true"
                   ];

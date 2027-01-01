@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/tls: 5299657e6b186fd4267b58cf87cace0ddf1c3149d892f3112f22d70749b1e33c
+        checksum/tls: 43bac04338f4884cd3d9722633ab7e19e03d1ba9752a714e410400c66299f324
       labels:
         app.kubernetes.io/name: collabora
     spec:

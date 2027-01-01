@@ -317,8 +317,6 @@ in {
                   "--skip-provider-button"
                   "--pass-user-headers=true"
                   "--skip-auth-route=^/api/"
-                  # --whitelist-domain is required: with an empty list, --reverse-proxy rejects every redirect.
-                  "--reverse-proxy"
                   "--whitelist-domain=${domain}"
                   "--cookie-secure=true"
                 ];
