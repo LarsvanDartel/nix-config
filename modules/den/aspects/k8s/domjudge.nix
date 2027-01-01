@@ -1,4 +1,4 @@
-# k8s.domjudge — the DOMjudge contest judge: MariaDB, the domserver behind kanidm and four judgehosts, on endeavour's k3s.
+# k8s.domjudge — the DOMjudge contest judge: MariaDB, the domserver behind kanidm and the judgehosts, on endeavour's k3s.
 {den, ...}: let
   edge = import ./_edge.nix;
   static = import ./_nixidy/static-volume.nix;

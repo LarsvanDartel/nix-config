@@ -31,4 +31,3 @@
   - [services.netbird](notes/services-netbird.md)
   - [services.stalwart](notes/services-stalwart.md)
   - [services.tangled](notes/services-tangled.md)
-  - [services.waydroid](notes/services-waydroid.md)

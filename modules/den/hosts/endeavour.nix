@@ -26,8 +26,6 @@ in {
       services.remote-builder
       services.kanidm
       services.kanidm-login
-      services.remote-desktop
-      services.contest-desktop
       services.kavita
       k8s.microbin
       k8s.paperless
@@ -91,7 +89,6 @@ in {
       k8s.cluster-config
       k8s.registry
       k8s.kiwix
-      k8s.regexr
       k8s.zigbee2mqtt
       k8s.home-assistant
       k8s.music-assistant

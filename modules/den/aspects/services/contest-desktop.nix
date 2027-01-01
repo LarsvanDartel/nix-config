@@ -27,7 +27,7 @@ in {
     kanidm-provision.posixGroups.${group} = gidNumber;
     kanidm-provision.groups = {
       ${group}.overwriteMembers = false;
-      # Nested: the judge and devdocs, not wiki (kiwix-wiki-users).
+      # Nested: the judge and devdocs.
       domjudge-users.members = [group];
       kiwix-users.members = [group];
     };

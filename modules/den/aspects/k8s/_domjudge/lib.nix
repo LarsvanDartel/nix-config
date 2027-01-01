@@ -1,15 +1,19 @@
 # _domjudge/lib — the judge's constants and the admin-API job script shared by the languages and contests jobs.
-rec {
+let
+  # How many submissions are judged at once; at least 1. Each judgehost takes a whole physical core.
+  judgehosts = 1;
+  cpuList = builtins.concatStringsSep ",";
+in rec {
   api = "http://domjudge-domserver/api/v4";
 
   # Distinct, as each id is the judgedaemon's -n, pinning its runs to CPU <id>. The last cores, so their offline
   # siblings are the highest CPUs: Cilium logs no event from a CPU above an offline one.
-  judgehostIds = [32 33 34 35];
+  judgehostIds = builtins.genList (n: 36 - judgehosts + n) judgehosts;
   # CPU n + 36 is CPU n's hyperthread sibling (2 sockets x 18 cores x 2).
   judgehostSibling = id: id + 36;
-  # The kubelet's reserved CPUs and every CPU but judgehostIds and their siblings; update together with judgehostIds.
-  judgeCpus = "32-35";
-  otherCpus = "0-31,36-67";
+  # The kubelet's reserved CPUs and every CPU but judgehostIds and their siblings.
+  judgeCpus = cpuList (map toString judgehostIds);
+  otherCpus = cpuList ["0-${toString (35 - judgehosts)}" "36-${toString (71 - judgehosts)}"];
   # The base clock holds ±1.5% under any load where turbo varies ±8%;
   # languages.nix's time factors are fitted at this clock.
   judgeKHz = 2100000;
