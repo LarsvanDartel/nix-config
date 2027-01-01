@@ -67,7 +67,7 @@ The KPN Box (`192.168.2.254`) runs one flat `192.168.2.0/24` for the whole house
 
 `services.own-network` makes endeavour the router of a second network on its `eno2`, for one room with its own switch and access point. Until the cable is plugged in, it runs without clients.
 
-- **Addresses**: `192.168.20.0/24` from Kea, the ULA `fd5c:9a1e:70:20::/64`, and a public /64 from the /56 that the KPN Box delegates to endeavour (Prefix Delegation, a setting in the KPN Box). dhcpcd's state is persisted, because a new DUID would mean a new prefix.
+- **Addresses**: `192.168.20.0/24` from Kea, the ULA `fd5c:9a1e:70:20::/64`, and a public /64 from the /56 that the KPN Box delegates to endeavour (Prefix Delegation, a setting in the KPN Box). dhcpcd's state is persisted, because a new DUID would mean a new prefix. The box has one /56 to give: if `journalctl -u dhcpcd` on endeavour says `no prefix for this ia`, set its *IPv6 prefix delegation* to Off, save, set it to *Enabled with DHCPv6* again, and run `systemctl reload dhcpcd` (a restart also cuts Zigbee2MQTT's connection for some seconds).
 - **IPv6-mostly**: devices that ask for DHCP option 108 go without IPv4 and use the NAT64; others get a lease. Router advertisements carry the NAT64 prefix and the DNS address `fd5c:9a1e:70:53::53`.
 - **Direction**: new connections go from this network to the house and the internet, never the other way, also not through the NAT64. The cluster's pod and service ranges are out of reach, as is the mesh.
 - **`house0`**: endeavour cannot reach its own pods with a [LAN interface](kubernetes.md#lan-interfaces) over `eno1`, so traffic for `.104` and `.105` takes this sibling macvlan. A new pod with a LAN address has to be added to `house.pods`.
