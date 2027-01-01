@@ -42,5 +42,5 @@ spec:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
       toPorts:
         - ports:
-            - port: "3031"
+            - port: "8443"
               protocol: TCP

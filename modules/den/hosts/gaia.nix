@@ -189,10 +189,6 @@ in {
         upstream = "https://[${endeavourMesh6}]:8443";
       };
 
-      # netbird-proxy can't serve the apex (see k8s/site.nix, which
-      # publishes www). Ungated: a public blog. Envoy's NodePort routes by Host.
-      cosmos.services.netbird.localVhosts."lvdar.nl".upstream = "http://${endeavourMesh}:8120";
-
       # Dotted names probe as written, bare labels as subdomains. Explicit, not derived from netbird.services:
       # the order is the status page's, and not every target is a proxy service or worth probing.
       cosmos.services.gatus.endpoints = [

@@ -14,14 +14,8 @@ in {
   den.aspects.k8s.site = {
     includes = [den.aspects.services.k3s];
 
-    # www only: management rejects the apex as a proxy service, so gaia serves it via
-    # netbird.localVhosts. The app 301s www to the apex.
-    netbird-service = {host, ...}: {
-      www = {
-        bearerAuth.enable = false;
-        targets = edge.targets {inherit host;};
-      };
-    };
+    # The app 301s www to the apex.
+    tls-passthrough = {host, ...}: edge.passthrough host ["lvdar.nl" "www.lvdar.nl"];
 
     nixos = {config, ...}: let
       # Deployment settings; the image sets its own LEPTOS_* paths.
@@ -36,7 +30,7 @@ in {
         SITE_SHOW_DRAFTS = "false";
         RUST_LOG = "info,hyper=warn,tower=warn";
 
-        # Handled in-app: TLS ends on gaia, netbird-proxy forwards the original Host.
+        # Handled in-app: the TLS sidecar forwards the original Host.
         SITE_REDIRECT_HOST = "www.lvdar.nl";
 
         # Must stay public: the pod has no git credentials.
@@ -49,15 +43,19 @@ in {
       cosmos.k8s = {
         ciImages.site = pinRev "site";
 
+        tls.site.site.upstreams = {
+          "lvdar.nl" = port;
+          "www.lvdar.nl" = port;
+        };
+
         isolation.site = {
-          edge = [port];
+          edge = [8443];
           internet = true;
         };
 
         applications.site.templates.webApp.site = {
           image = config.cosmos.k8s.imageRefs.site;
           inherit port env;
-          hostnames = ["www.lvdar.nl" "lvdar.nl"];
         };
       };
     };

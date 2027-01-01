@@ -52,7 +52,7 @@ Comments are a last resort. Code, names and option `description`s explain *what*
 
 - `flake.nix` — hand-written stub with no inputs: `nixConfig.abort-on-warn = true`, outputs from `default.nix`.
 - `.tack/` — pins and lock ([Pins](pins.md)); `pins.toml` is generated, never edit it.
-- `modules/den/hosts/gaia.nix` — the edge: NetBird control plane, `localVhosts`, oidc.idp. Published services are declared by their own aspects (`netbird-service` key).
+- `modules/den/hosts/gaia.nix` — the edge: NetBird control plane, `passthrough`, oidc.idp. Published services are declared by their own aspects (`netbird-service` key).
 - `modules/den/hosts/voyager.nix` — niri and Umbriel desktops (both greeter sessions); `provides.lvdar` holds the user's host-specific home config.
 - `modules/den/aspects/core/{sops,impermanence,impermanence-options,networking,users-base,userborn}.nix` — secrets, persistence, `edgeTerminated`, primary user, user database.
 - `modules/meta/{nixpkgs,formatter,pre-commit,devshell,deploy,wrappers,docs,topology}.nix` — flake machinery.

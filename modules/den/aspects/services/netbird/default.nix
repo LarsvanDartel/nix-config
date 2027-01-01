@@ -112,7 +112,7 @@ in {
 
       # Names only what the SNI splitter routes to nginx, never the wildcard; see docs/src/networking.md#the-mesh-and-publishing.
       edgeCert = "netbird-edge";
-      edgeDomains = [cfg.domain] ++ lib.optional (cfg.oidc.idp.domain != null) cfg.oidc.idp.domain ++ lib.attrNames cfg.localVhosts;
+      edgeDomains = [cfg.domain] ++ lib.optional (cfg.oidc.idp.domain != null) cfg.oidc.idp.domain;
 
       # Bouncer key is minted by cscli at runtime on this host, so it is not in sops.
       crowdsecKeyFile = "/var/lib/netbird-proxy/crowdsec-bouncer.key";
@@ -390,22 +390,6 @@ in {
       };
     in {
       options.cosmos.services.netbird = {
-        localVhosts = mkOption {
-          type = attrsOf (submodule {
-            options.upstream = mkOption {
-              type = str;
-              example = "http://100.68.151.172:3031";
-              description = "Mesh address to forward to; a literal, since den cannot read another host's config.";
-            };
-          });
-          default = {};
-          description = ''
-            Domains this host's nginx serves instead of netbird-proxy, for names
-            the proxy rejects (the apex is not a label beneath baseDomain).
-            They bypass CrowdSec and the identity gate: public content only.
-          '';
-        };
-
         # Not through netbird-proxy: management exits without OIDC discovery, and the proxy needs management.
         oidc.idp = {
           domain = mkOption {
@@ -765,16 +749,7 @@ in {
                 proxy_ssl_verify off;
               '';
             };
-          }
-          # Plain HTTP inside WireGuard.
-          // lib.mapAttrs (_: vhost:
-            edgeVhost {
-              locations."/" = {
-                proxyPass = vhost.upstream;
-                proxyWebsockets = true;
-              };
-            })
-          cfg.localVhosts;
+          };
 
         # inactive=365d so the entry survives an IdP outage of any length.
         services.nginx.appendHttpConfig = lib.mkIf (cfg.oidc.idp.domain != null) ''
