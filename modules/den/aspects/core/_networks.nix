@@ -21,6 +21,12 @@ in rec {
   # 64:ff9b::/96, this NAT64 prefix may carry private IPv4 addresses, such as the switch's.
   homeDnsPrefix = "fd5c:9a1e:70:53::/64";
   nat64Prefix = "64:ff9b:1::/96";
+  # What NAT64 clients look like on the IPv4 side.
+  nat64Pool4 = "172.31.64.128/25";
+
+  # Our own home network, behind endeavour (services.own-network). Its public prefix is KPN's.
+  ownPrefix4 = "192.168.20.0/24";
+  ownPrefix6 = "fd5c:9a1e:70:20::/64";
 
   # Public halves of `wireguard/edge` in each host's sops file.
   edgeKeys = {

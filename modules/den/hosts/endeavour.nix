@@ -27,6 +27,7 @@ in {
       services.edge-tunnel.client
       services.dot.tunnel
       services.nat64
+      services.own-network
       services.remote-builder
       services.kanidm
       services.kanidm-login

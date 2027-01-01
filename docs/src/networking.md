@@ -51,6 +51,7 @@ The KPN Box (`192.168.2.254`) runs one flat `192.168.2.0/24` for the whole house
 |---|---|
 |`.100` `.101` `.102` `.103`|voyager, endeavour, pioneer, telstar|
 |`.104` `.105`|the home-assistant and music-assistant pods on endeavour ([LAN interfaces](kubernetes.md#lan-interfaces)), MAC `02:00:c0:a8:02:68` and `:69`|
+|`.106`|endeavour's second address, `house0` ([our own network](#our-own-network)), MAC `02:00:c0:a8:02:6a`|
 |`.110`|`switch`, the Netgear GS724Tv4|
 |`.111`|`idrac`, endeavour's iDRAC|
 |`.112`|`mr5u`, the SMLIGHT SLZB-MR5U (Zigbee and Thread)|
@@ -61,6 +62,17 @@ The KPN Box (`192.168.2.254`) runs one flat `192.168.2.0/24` for the whole house
 - **IPv6**: the KPN Box announces two prefixes, KPN's public one (private to us, see *IPv6 first* above) and the ULA `fd4e:3732:3233::/64`. It blocks inbound IPv6.
 - **telstar's ports**: Music Assistant reaches the player on TCP 8928 and Home Assistant reports sleep mode on TCP 8929. The firewall opens each only to the LAN address of that app's pod (`.105` and `.104`).
 - **Switch**: g1 is the uplink to the house, g7 endeavour, g8 the iDRAC, g24 pioneer. It has a web UI only, no CLI. IGMP snooping stays on with **Block Unknown Multicast Address** disabled: blocking drops IPv6 multicast, and with it router advertisements and Matter. That option needs firmware 6.3.1.19 or newer.
+
+### Our own network
+
+`services.own-network` makes endeavour the router of a second network on its `eno2`, for one room with its own switch and access point. Until the cable is plugged in, it runs without clients.
+
+- **Addresses**: `192.168.20.0/24` from Kea, the ULA `fd5c:9a1e:70:20::/64`, and a public /64 from the /56 that the KPN Box delegates to endeavour (Prefix Delegation, a setting in the KPN Box). dhcpcd's state is persisted, because a new DUID would mean a new prefix.
+- **IPv6-mostly**: devices that ask for DHCP option 108 go without IPv4 and use the NAT64; others get a lease. Router advertisements carry the NAT64 prefix and the DNS address `fd5c:9a1e:70:53::53`.
+- **Direction**: new connections go from this network to the house and the internet, never the other way, also not through the NAT64. The cluster's pod and service ranges are out of reach, as is the mesh.
+- **`house0`**: endeavour cannot reach its own pods with a [LAN interface](kubernetes.md#lan-interfaces) over `eno1`, so traffic for `.104` and `.105` takes this sibling macvlan. A new pod with a LAN address has to be added to `house.pods`.
+- **Casting**: Avahi repeats mDNS between this network and the house, so both see each other's device names.
+- **Never connect its switch to the house network while it is connected to `eno2`**: housemates would get endeavour's DHCP and router advertisements. If endeavour is down, move the cable from `eno2` to the Netgear; the room then belongs to the house network.
 
 ### IPv6-only devices
 

@@ -5,14 +5,15 @@
   lib,
   ...
 }: let
-  inherit (import ../core/_networks.nix {inherit inputs lib;}) appPrefix homeDnsPrefix homePrefix6 nat64Prefix;
+  inherit (import ../core/_networks.nix {inherit inputs lib;}) appPrefix homeDnsPrefix homePrefix6 nat64Pool4 nat64Prefix;
 
   interface = "nat64";
-  pool4 = {
-    address = "172.31.64.128";
-    prefixLength = 25;
+  split = cidr: let
+    parts = lib.splitString "/" cidr;
+  in {
+    address = lib.head parts;
+    prefixLength = lib.toInt (lib.last parts);
   };
-  pool4Cidr = "${pool4.address}/${toString pool4.prefixLength}";
 
   # Link-local addresses of the devices that get the routes. Housemates' devices must never see them.
   clients = {
@@ -35,16 +36,11 @@ in {
         enable = true;
         ipv4 = {
           router.address = "172.31.64.1";
-          pool = pool4;
+          pool = split nat64Pool4;
         };
         ipv6 = {
           router.address = "fd5c:9a1e:70:64::1";
-          pool = let
-            parts = lib.splitString "/" nat64Prefix;
-          in {
-            address = lib.head parts;
-            prefixLength = lib.toInt (lib.last parts);
-          };
+          pool = split nat64Prefix;
         };
         settings = {
           tun-device = interface;
@@ -70,8 +66,8 @@ in {
       # NAT64 is for home devices, and no way into the cluster or the mesh.
       networking.firewall = {
         extraCommands = ''
-          iptables -w -t nat -D POSTROUTING -s ${pool4Cidr} -o ${uplink} -j MASQUERADE 2>/dev/null || true
-          iptables -w -t nat -A POSTROUTING -s ${pool4Cidr} -o ${uplink} -j MASQUERADE
+          iptables -w -t nat -D POSTROUTING -s ${nat64Pool4} -o ${uplink} -j MASQUERADE 2>/dev/null || true
+          iptables -w -t nat -A POSTROUTING -s ${nat64Pool4} -o ${uplink} -j MASQUERADE
 
           iptables -w -N nat64-out 2>/dev/null || true
           iptables -w -F nat64-out
@@ -87,7 +83,7 @@ in {
           ip6tables -w -A nat64-in -j DROP
         '';
         extraStopCommands = ''
-          iptables -w -t nat -D POSTROUTING -s ${pool4Cidr} -o ${uplink} -j MASQUERADE 2>/dev/null || true
+          iptables -w -t nat -D POSTROUTING -s ${nat64Pool4} -o ${uplink} -j MASQUERADE 2>/dev/null || true
           iptables -w -D FORWARD -i ${interface} -j nat64-out 2>/dev/null || true
           iptables -w -F nat64-out 2>/dev/null || true
           iptables -w -X nat64-out 2>/dev/null || true
