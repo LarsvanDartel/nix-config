@@ -165,11 +165,6 @@ exclude_follow = ["nixpkgs"]
 group = "services"
 url = "git+https://tangled.org/tangled.org/core"
 
-[inputs.tile-traccar]
-group = "own"
-type = "fetch"
-url = "knot:did:plc:becwtf6zuchk6brq4ffzelxc"
-
 [inputs.treefmt-nix]
 group = "infra"
 url = "github:numtide/treefmt-nix"

@@ -1,12 +1,10 @@
-# k8s.traccar — GPS tracking (patched gt06 decoder, OIDC via kanidm) on Postgres, with the Tile feeder, on endeavour's k3s.
+# k8s.traccar — GPS tracking (patched gt06 decoder, OIDC via kanidm) on Postgres, on endeavour's k3s.
 {
   den,
   lib,
   ...
 }: let
   edge = import ./_edge.nix;
-  pinRev = import ./_pin-rev.nix;
-  static = import ./_nixidy/static-volume.nix;
 
   domain = "traccar.lvdar.nl";
   port = 8082;
@@ -16,18 +14,7 @@
     gt06 = 5023;
   };
   labels."app.kubernetes.io/name" = "traccar";
-  tileUid = 968;
-  tileStateDir = "/persist/var/lib/tile-traccar";
-  tileState = static.mk "tile-traccar" "state" tileStateDir;
-  tileLabels."app.kubernetes.io/name" = "tile-traccar";
 in {
-  # Only its commit: the repo's CI pushes the tile-traccar image tagged with it.
-  tack.inputs.tile-traccar = {
-    url = "knot:did:plc:becwtf6zuchk6brq4ffzelxc";
-    type = "fetch";
-    group = "own";
-  };
-
   den.aspects.k8s.traccar = {
     includes = [den.aspects.services.k3s];
 
@@ -151,19 +138,6 @@ in {
         };
       };
     in {
-      # The owner of the client id on the host; pinned now that no NixOS module declares it.
-      users = {
-        users.tile-traccar = {
-          isSystemUser = true;
-          uid = tileUid;
-          group = "tile-traccar";
-        };
-        groups.tile-traccar.gid = tileUid;
-      };
-
-      # The pod runs as tileUid; the state dir predates it, so take it over.
-      systemd.tmpfiles.rules = ["d ${tileStateDir} 0750 ${toString tileUid} ${toString tileUid} - -"];
-
       cosmos.k8s = {
         images.traccar = pkgs.dockerTools.streamLayeredImage {
           name = "traccar";
@@ -176,8 +150,6 @@ in {
           };
         };
 
-        ciImages.tile-traccar = pinRev "tile-traccar";
-
         secrets.traccar = {
           traccar.data = {
             OPENID_CLIENT_SECRET = {
@@ -185,7 +157,6 @@ in {
             };
             NOTIFICATOR_TRACCAR_KEY.key = "traccar/notifications-key";
           };
-          tile.data.password.key = "tile/password";
         };
 
         isolation.traccar = {
@@ -214,104 +185,58 @@ in {
             };
           };
 
-          resources = lib.mkMerge [
-            tileState.resources
-            {
-              deployments.traccar.spec.template.spec.containers.traccar = {
-                env = {
-                  DATABASE_USER.valueFrom.secretKeyRef = {
-                    name = "traccar-db-app";
-                    key = "username";
-                  };
-                  DATABASE_PASSWORD.valueFrom.secretKeyRef = {
-                    name = "traccar-db-app";
-                    key = "password";
-                  };
+          resources = {
+            deployments.traccar.spec.template.spec.containers.traccar = {
+              env = {
+                DATABASE_USER.valueFrom.secretKeyRef = {
+                  name = "traccar-db-app";
+                  key = "username";
                 };
-                ports = lib.mapAttrs (_: p: {containerPort = p;}) protocolPorts;
-              };
-              # Traccar creates ./override under its working directory, the read-only store path.
-              deployments.traccar.spec.template.spec = {
-                volumes.override.emptyDir = {};
-                containers.traccar.volumeMounts.${builtins.unsafeDiscardStringContext "${traccar}/override"}.name = "override";
-              };
-
-              # /api/socket is a WebSocket held open; Envoy's 15 s default would cut it.
-              httpRoutes.traccar.spec = {
-                parentRefs = [edge.parentRef];
-                hostnames = [domain];
-                rules = [
-                  {
-                    backendRefs = [
-                      {
-                        name = "traccar";
-                        port = 80;
-                      }
-                    ];
-                    timeouts.request = "0s";
-                  }
-                ];
-              };
-
-              # The decoders' L4 targets on gaia; mesh-borne, so Local.
-              services.traccar-decoders.spec = {
-                type = "NodePort";
-                externalTrafficPolicy = "Local";
-                selector = labels;
-                ports =
-                  lib.mapAttrs (_: p: {
-                    port = p;
-                    targetPort = p;
-                    nodePort = p;
-                    protocol = "TCP";
-                  })
-                  protocolPorts;
-              };
-
-              deployments.tile-traccar.spec = {
-                replicas = 1;
-                strategy.type = "Recreate";
-                selector.matchLabels = tileLabels;
-                template = {
-                  metadata.labels = tileLabels;
-                  spec = {
-                    hostUsers = false;
-                    enableServiceLinks = false;
-                    securityContext = {
-                      seccompProfile.type = "RuntimeDefault";
-                      runAsUser = tileUid;
-                      runAsGroup = tileUid;
-                    };
-                    containers.tile-traccar = {
-                      image = config.cosmos.k8s.imageRefs.tile-traccar;
-                      env = {
-                        TILE_EMAIL.value = "tile@lvdar.nl";
-                        TILE_PASSWORD_FILE.value = "/run/secrets/tile/password";
-                        TRACCAR_ENDPOINT.value = "http://traccar-decoders.traccar.svc:5055";
-                        POLL_INTERVAL.value = "20";
-                        DISCOVERY_INTERVAL.value = "900";
-                        MAX_AGE.value = "3600";
-                        # The phone carrying the Tile app; Traccar gets it via OsmAnd.
-                        IGNORED_TILES.value = builtins.toJSON ["p!fb79d495c0cb30211d73a246a5cc3c13"];
-                        CLIENT_UUID_FILE.value = "/var/lib/tile-traccar/client-uuid";
-                      };
-                      volumeMounts = {
-                        "/var/lib/tile-traccar".name = "state";
-                        "/run/secrets/tile" = {
-                          name = "tile";
-                          readOnly = true;
-                        };
-                      };
-                    };
-                    volumes = {
-                      state.persistentVolumeClaim.claimName = tileState.claim;
-                      tile.secret.secretName = "tile";
-                    };
-                  };
+                DATABASE_PASSWORD.valueFrom.secretKeyRef = {
+                  name = "traccar-db-app";
+                  key = "password";
                 };
               };
-            }
-          ];
+              ports = lib.mapAttrs (_: p: {containerPort = p;}) protocolPorts;
+            };
+            # Traccar creates ./override under its working directory, the read-only store path.
+            deployments.traccar.spec.template.spec = {
+              volumes.override.emptyDir = {};
+              containers.traccar.volumeMounts.${builtins.unsafeDiscardStringContext "${traccar}/override"}.name = "override";
+            };
+
+            # /api/socket is a WebSocket held open; Envoy's 15 s default would cut it.
+            httpRoutes.traccar.spec = {
+              parentRefs = [edge.parentRef];
+              hostnames = [domain];
+              rules = [
+                {
+                  backendRefs = [
+                    {
+                      name = "traccar";
+                      port = 80;
+                    }
+                  ];
+                  timeouts.request = "0s";
+                }
+              ];
+            };
+
+            # The decoders' L4 targets on gaia; mesh-borne, so Local.
+            services.traccar-decoders.spec = {
+              type = "NodePort";
+              externalTrafficPolicy = "Local";
+              selector = labels;
+              ports =
+                lib.mapAttrs (_: p: {
+                  port = p;
+                  targetPort = p;
+                  nodePort = p;
+                  protocol = "TCP";
+                })
+                protocolPorts;
+            };
+          };
         };
       };
     };

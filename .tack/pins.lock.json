@@ -35,7 +35,6 @@
     "stylix": "github:nix-community/stylix",
     "tack": "github:manic-systems/tack",
     "tangled": "git+https://tangled.org/tangled.org/core",
-    "tile-traccar": "git+https://knot.lvdar.nl/did:plc:becwtf6zuchk6brq4ffzelxc",
     "treefmt-nix": "github:numtide/treefmt-nix",
     "typstnique": "git+https://knot.lvdar.nl/did:plc:6a3m23qfarmtw43jgrzvwbcy",
     "undertow": "git+https://knot.lvdar.nl/did:plc:purgmveb25strpy4u2dgdbi2",
@@ -245,9 +244,9 @@
     "type": "git",
     "url": "ssh://git@github.com/LarsvanDartel/nix-secrets.git",
     "ref": "HEAD",
-    "rev": "05c57db953956512c13ca162013b1a164d14bbd8",
-    "narHash": "sha256-Nb2taoPw0hwqk6sAVeA9P18AqxYIYi7qTSUNKKHxP4E=",
-    "lastModified": 1798817349
+    "rev": "4506c9860fc2abc6fcd0776359c61ea9e35b2d76",
+    "narHash": "sha256-cC6Unkt/4fmUHKgKSqb75zqTCqGbCF+DSJ53vVMV17E=",
+    "lastModified": 1798820313
   },
   "nix-topology": {
     "type": "github",
@@ -446,14 +445,6 @@
     "rev": "4d1fb87b42000396ce073d156833e16be0e3e1bf",
     "narHash": "sha256-yR86Mj7d6ndY9E2UjYOA8SzAlpI13b4zlc8tecAZ1/s=",
     "lastModified": 1798241309
-  },
-  "tile-traccar": {
-    "type": "git",
-    "url": "https://knot.lvdar.nl/did:plc:becwtf6zuchk6brq4ffzelxc",
-    "ref": "HEAD",
-    "rev": "e962544f128d5fb0eec07a8eaa6f3eab2e95b5ed",
-    "narHash": "sha256-opN4nBiBlOuaeVHLAiYUwXAcxJQS6HIIIlE2dgp5NyQ=",
-    "lastModified": 1797786447
   },
   "treefmt-nix": {
     "type": "github",
