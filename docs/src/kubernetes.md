@@ -4,8 +4,10 @@ endeavour runs a single-node k3s for its app workloads; everything host-bound st
 
 ```mermaid
 flowchart LR
-  inet((internet)) --> gaia[gaia netbird-proxy<br/>TLS, optional NetBird gate]
-  gaia -- "HTTP: endeavour:8120" --> envoy[Envoy Gateway 'edge'<br/>Host routing, OIDC]
+  inet((internet)) --> sni[gaia nginx<br/>reads the hostname only]
+  sni -- "TLS passthrough: endeavour:8121" --> envoy[Envoy Gateway 'edge']
+  sni -- everything else --> gaia[gaia netbird-proxy<br/>TLS, NetBird gate]
+  gaia -- "HTTP: endeavour:8120" --> envoy
   gaia -- "L4" --> np[mesh NodePorts]
   envoy --> pods[app pods, a namespace per app]
   np --> pods
@@ -26,7 +28,8 @@ flowchart LR
 |`k8s/registry.nix`|zot, the OCI registry for config-built images and the apps' CI pushes ([Images](#images-built-from-the-flake)), public at `registry.lvdar.nl`; nothing is anonymous. Its web UI and search sign in with the htpasswd accounts or through kanidm (client `registry`, group `registry-users`; `lvdar` reads via the `reader` policy); the session cookie keys are the `session-keys.json` secret key|
 |`k8s/*.nix`|one aspect per application set: the platform (`envoy-gateway`, `cnpg`, `gpu`, `monitoring`, `cluster-config`) and, later, each app. Each sets `cosmos.k8s.applications.<name>` to a nixidy application module|
 |`k8s/_nixidy/`|the nixidy environment: target (`target.nix`), chart pins (`charts.nix`), typed CRDs, the `webApp` template (`web-app.nix`), a pod's own LAN address (`lan-interface.nix`), the network policies (`isolation.nix`), node facts (`node.nix`)|
-|`k8s/_edge.nix`|the gateway port and the `netbird-service`/`kanidm-provision` shapes of k8s apps|
+|`k8s/cert-manager.nix`|certificates for the apps that end their own TLS ([TLS in the app](#tls-in-the-app))|
+|`k8s/_edge.nix`|the gateway ports and the `tls-passthrough`, `netbird-service` and `kanidm-provision` shapes of k8s apps|
 |`modules/meta/nixidy.nix`|`nixidyEnvs.x86_64-linux.prod`, the `nixidy` CLI in the dev shell, `checks.k8s-manifests`|
 |`manifests/prod/`|the rendered manifests Argo applies; generated, never edited|
 
@@ -42,10 +45,10 @@ flowchart LR
 
 ## Design
 
-- **HTTP**: every app has a ClusterIP Service and an `HTTPRoute` on Gateway `edge` (namespace `envoy-gateway-system`, listener `http`, port 8080). Envoy cuts a request after 15 s (a 504 in the app's UI); a route with slow requests (streams, uploads, the *arrs' interactive searches) sets `timeouts.request`, through `requestTimeout` on a `webApp`. Envoy's Service is NodePort **8120** with `externalTrafficPolicy: Local`, set through the `EnvoyProxy` resource. A k8s app's `netbird-service` targets `_edge.targets` (port 8120) and keeps the Host header.
+- **HTTP**: public apps end their own TLS ([TLS in the app](#tls-in-the-app)). The rest (the NetBird-gated apps, Argo CD, Firefly, Paperless, Taskwarrior sync) have a ClusterIP Service and an `HTTPRoute` on Gateway `edge` (namespace `envoy-gateway-system`, listener `http`, port 8080). Envoy cuts a request after 15 s (a 504 in the app's UI); a route with slow requests (streams, uploads, the *arrs' interactive searches) sets `timeouts.request`, through `requestTimeout` on a `webApp`. Envoy's Service is NodePort **8120** with `externalTrafficPolicy: Local`, set through the `EnvoyProxy` resource. Such an app's `netbird-service` targets `_edge.targets` (port 8120) and keeps the Host header.
 - **NodePorts** bind only to mesh and LAN addresses (`nodeport-addresses=100.64.0.0/10,192.168.2.0/24`), range `1024-32767`, always set explicitly. They carry L4 (minecraft) and host helpers on an app's old port. A NodePort shadows a host listener on the same port on those addresses: the registry is on 5500 because kavita holds 5000. One reached over the mesh must be `externalTrafficPolicy: Local`, and k3s runs without its network policy controller (Cilium enforces policies instead): NetBird's forward filter drops a mesh packet whose ACL mark kube-proxy or kube-router changed ([notes](notes/kubernetes.md#platform-choices)).
 - **Pod network**: Cilium, with kube-proxy kept ([why](notes/kubernetes.md#pod-network)). containerd reads `/etc/cni/net.d/00-multus.conf`: Multus calls Cilium for every pod and adds further interfaces only where a pod's annotation asks for them. Policies are enforced: a violation is dropped and logged with the verdict `DROPPED`. Hubble records the flows. `hubble.lvdar.nl` (behind the NetBird gate) draws them per namespace, the Grafana dashboard "Cluster network" counts them by verdict, and on the command line: `kubectl -n kube-system port-forward svc/hubble-relay 4245:80`, then `hubble observe` in the dev shell. Dropped flows are also in `/run/cilium/hubble/events*.log` on endeavour, in RAM.
-- **Client IP**: a `ClientTrafficPolicy` trusts one `X-Forwarded-For` hop, netbird-proxy; only mesh and LAN reach 8120. Apps trust `10.42.0.0/16`.
+- **Client IP**: on 8120 a `ClientTrafficPolicy` trusts one `X-Forwarded-For` hop, netbird-proxy; on 8121 the PROXY header gaia sends, which is why the LAN cannot reach it. Apps trust `10.42.0.0/16` either way.
 - **State stays in place**: static `local` PVs (storageClass `static`, `Retain`, node affinity `endeavour`) on the existing paths, so restic and sanoid are unchanged. Media and download paths are mounted at the same path in the container, because the arr apps and download clients store absolute paths. CNPG uses k3s's local-path provisioner under `/tank/k8s`.
 - **Host helpers** of an app stay in its k8s aspect's `nixos` block and reach the app through a helper NodePort on its old port, or through its files.
 - **Namespaces**: one per app, labelled `pod-security.kubernetes.io/enforce: baseline`; `privileged` only where a pod needs host access (`monitoring` for Alloy's hostPath; `downloads` for gluetun's tun device; later `opencloud`). The device plugin runs in `kube-system`.
@@ -159,7 +162,7 @@ An app built from the flake ([Images](#images-built-from-the-flake)) skips the t
 
 **Test merge**: `modules/den/aspects/k8s/X.nix` (header `# k8s.X — <description>, on endeavour's k3s.`) with a top-level `stage = "test";` from which everything stage-dependent derives; `services.X` stays included.
 
-1. Quirks: `netbird-service = _edge.testService "X";` per HTTP domain, and for apps with a kanidm client `kanidm-provision = _edge.testOrigin { client = "X"; urls = <the client's originUrl with domains → testDomain>; };`.
+1. Quirks: `netbird-service = _edge.testService "X";` per HTTP domain (a public app then moves to [TLS in the app](#tls-in-the-app) when it goes live), and for apps with a kanidm client `kanidm-provision = _edge.testOrigin { client = "X"; urls = <the client's originUrl with domains → testDomain>; };`.
 2. `cosmos.k8s.applications.X`: the upstream chart, or `templates.webApp.X`. Hostnames, external URLs and redirects are the real domains in `live` and `_edge.testDomain` in `test`. Volumes are the prod path in `live` and `/tank/k8s-test/X/<volume>` in `test`; media is the prod path in both, read-only in test. Secrets come from `envFrom`/`secretKeyRef` on Secret `X`.
 3. `cosmos.k8s.secrets.X.X.data` maps the sops keys, and `cosmos.k8s.isolation.X` lists the traffic that may cross the namespace's boundary ([Network isolation](#network-isolation)).
 4. Ownership: `stat -c '%u %g' <prod path>` on endeavour is the uid/gid to run as (`runAs`, or `PUID`/`PGID` on linuxserver images); pin it and keep the host's `users.users.X` declaring that uid, so NixOS never hands it to another user; add `supplementalGroups = [987]` (`media`) for `/tank/media`. An image that cannot run as an arbitrary uid keeps the app on NixOS.
@@ -191,7 +194,7 @@ The rendered manifests contain the tag, so every `write-tack` that moves an inpu
 
 - **Argo UI**: `https://argocd.lvdar.nl`, logging in with kanidm (public client `argocd`, PKCE). Members of the kanidm group `argocd-admins` get Argo's `role:admin` through the `argocd_roles` claim; nobody else gets a token. The local `admin` account is off: with kanidm down, use `k3s kubectl` as root on endeavour (`ssh -p 2222 root@endeavour.nb.lvdar.nl`). Argo itself is installed by k3s (`services/k3s.nix`), its HTTPRoute by the nixidy application `argocd`.
 - **kubectl**: on voyager, `kubectl` (home.kubectl) logs in through kanidm with kubelogin: the first call opens the browser (public client `kubernetes`, PKCE, `localhost:8000`). Members of the kanidm group `kubernetes-admins` are `cluster-admin` through the `kubernetes_groups` claim and a ClusterRoleBinding on `oidc:cluster-admin`; the API server is `endeavour.nb.lvdar.nl:6443` over the mesh. The dev shell has `kubectl`, `kubelogin-oidc`, `k9s`, `stern`, `helm`, `argocd`, `kubectl-cnpg` and `kubeconform`. The cluster CA is committed (`home/cli/_kube/endeavour-ca.crt`): after a restore from backup k3s gets a new one, so refetch `/var/lib/rancher/k3s/server/tls/server-ca.crt`. Break-glass with kanidm down: `k3s kubectl …` as root on endeavour (`ssh -p 2222 root@endeavour.nb.lvdar.nl`). If k3s ever fails to start because the OIDC issuer is unreachable, drop the `oidc-*` flags from `services/k3s.nix` and use the admin kubeconfig (`/etc/rancher/k3s/k3s.yaml`, with `server` set to `https://endeavour.nb.lvdar.nl:6443`).
-- **Debugging a route**: `curl -I https://<domain>` (DNS → edge TLS → netbird-proxy → Envoy); on endeavour `curl -sI -H 'Host: <domain>' http://100.68.151.172:8120/` skips gaia; then `k3s kubectl -n X get pods,events,httproute`. An unknown Host answers 404 from Envoy.
+- **Debugging a route**: `curl -I https://<domain>` (DNS → gaia → Envoy → app). To skip gaia's split for a passed-through app, on gaia: `curl --haproxy-protocol --resolve <domain>:8121:100.68.151.172 https://<domain>:8121/`; its sidecar logs with `k3s kubectl -n X logs deploy/<name> -c tls`. For a netbird-proxy app, on endeavour: `curl -sI -H 'Host: <domain>' http://100.68.151.172:8120/`. Then `k3s kubectl -n X get pods,events,httproute,tlsroute,certificate`.
 - **k9s**: on voyager, `home.k9s` sets the stylix skin, which follows the light/dark mode at the next launch, and these plugins:
 
   | View | Key | Action |

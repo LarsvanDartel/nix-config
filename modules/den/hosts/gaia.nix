@@ -186,7 +186,9 @@ in {
       # the proxy needs management.
       cosmos.services.netbird.oidc.idp = {
         domain = "auth.lvdar.nl";
-        upstream = "https://[${endeavourMesh6}]:8443";
+        upstream = "[${endeavourMesh6}]:8443";
+        # Public ones included: `auth.lvdar.nl` resolves to them here. Hand-synced with the isolation `gaia` class.
+        ownAddresses = ["127.0.0.1" "::1" "46.225.18.220" gaiaAddress6 den.hosts.x86_64-linux.gaia.meshAddress den.hosts.x86_64-linux.gaia.meshAddress6];
       };
 
       # Dotted names probe as written, bare labels as subdomains. Explicit, not derived from netbird.services:

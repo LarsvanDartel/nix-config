@@ -47,7 +47,7 @@ Rejected after checking:
 
 ## Envoy Gateway
 
-It is the one HTTP entry inside k3s. netbird-proxy (TLS on gaia) forwards every k8s app's domain to `endeavour:8120`; Envoy matches the `Host` header against `HTTPRoute`s and forwards to the app's ClusterIP Service.
+It is the one entry inside k3s. gaia passes a public app's TLS through to `endeavour:8121`, where Envoy routes it by SNI to the app's own sidecar; netbird-proxy (TLS on gaia) forwards the other apps' domains to `endeavour:8120`, where Envoy matches the `Host` header against `HTTPRoute`s.
 
 1. New and test hostnames need no ports or firewall changes.
 2. Its built-in OIDC talks to kanidm directly, with per-route rules (microbin's public reads open, writes gated) and no oauth2-proxy.
@@ -121,3 +121,12 @@ What remains, and why nothing replaces it yet:
 An app stays on NixOS when its upstream image or chart cannot express something it relies on; no patches, overlays or glue scripts make it fit. Planned to stay from the start: kanidm, firefly and everything host-bound ([Kubernetes](../kubernetes.md#what-stays-on-nixos)). Apps that were meant to move and stayed are listed here with the reason.
 
 - **kavita**: its proxy trust cannot be expressed. Kavita reads only `config/appsettings.json` (it clears every other configuration source, environment included), and its forwarded-headers trust is `KnownProxies` there, exact IP addresses with no CIDR. Envoy's pod address changes, so `X-Forwarded-Proto` would be ignored and the OIDC redirect would go out as `http://`, which kanidm rejects. Fixing it means writing `appsettings.json` from an init container or pinning a pod address, both workarounds.
+
+## TLS ends in the app
+
+gaia is a rented server, and it decrypted all web traffic, kanidm logins included. It now reads only the hostname of the passed-through names.
+
+- kanidm behind gaia's nginx did not achieve that: gaia opened its TLS too and re-encrypted it.
+- Each app has its own key, never the `*.lvdar.nl` wildcard: the wildcard's key in every pod would let one hacked app pose as all others, and browsers would reuse connections across apps.
+- The limit: gaia still carries the traffic and holds a Cloudflare token, so a compromised gaia could get its own certificate and impersonate a site. That would show in public certificate logs.
+- gaia's firewall bouncer is what keeps banned addresses out of passed-through names. The login page's brute force protection is kanidm's own: gaia no longer sees those requests.

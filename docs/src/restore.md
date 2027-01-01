@@ -159,7 +159,9 @@ reachable over the mesh that management brings up. `services/netbird/default.nix
 mitigates this with an nginx `proxy_cache` of the discovery document
 (`inactive=365d`, `proxy_cache_use_stale`) at
 `/var/cache/nginx/oidc-bootstrap` — which is **not** in gaia's backup paths and
-is empty on a fresh machine.
+is empty on a fresh machine. Only gaia's own requests pass through that copy:
+its nginx passes every other visitor of `auth.lvdar.nl` through unopened, and
+fills the cache when management or netbird-proxy fetch the document.
 
 This happened on 2026-08-12 and needed a reverse SSH tunnel and a hand-written
 DNAT. If you are restoring both hosts, bring **endeavour's kanidm up first**, or

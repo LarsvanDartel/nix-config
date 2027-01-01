@@ -94,6 +94,8 @@ in {
       # debug endpoints) and 9090 (management metrics).
       localTlsPort = 4443;
       proxyPort = 9444;
+      # Adds the PROXY header kanidm expects to what this host's own copy of it sends on.
+      idpRelayPort = 4445;
 
       tokenExpiryWarnDays = 21;
 
@@ -106,7 +108,6 @@ in {
 
       # Names only what the SNI splitter routes to nginx, never the wildcard; see docs/src/networking.md#the-mesh-and-publishing.
       edgeCert = "netbird-edge";
-      edgeDomains = [cfg.domain] ++ lib.optional (cfg.oidc.idp.domain != null) cfg.oidc.idp.domain;
 
       # Bouncer key is minted by cscli at runtime on this host, so it is not in sops.
       crowdsecKeyFile = "/var/lib/netbird-proxy/crowdsec-bouncer.key";
@@ -365,15 +366,23 @@ in {
             type = nullOr str;
             default = null;
             example = "auth.lvdar.nl";
-            description = "OIDC provider domain served from this host's nginx.";
+            description = "OIDC provider domain: passed through to the IdP, except for this host's own requests.";
           };
           upstream = mkOption {
             type = nullOr str;
             default = null;
-            example = "https://100.68.151.172:8443";
+            example = "100.68.151.172:8443";
             description = ''
-              The IdP peer's mesh address. An address, not a name: nginx resolves
-              a literal proxy_pass host at startup, before NetBird's resolver is up.
+              The IdP peer's mesh address and port, which must expect PROXY protocol from this host.
+              An address, not a name: nginx starts before NetBird's resolver is up.
+            '';
+          };
+          ownAddresses = mkOption {
+            type = listOf str;
+            default = [];
+            description = ''
+              This host's addresses. Their connections are decrypted here, with the discovery
+              document cached, so management starts while the IdP peer is down.
             '';
           };
         };
@@ -663,10 +672,9 @@ in {
           };
         };
 
-        security.acme.certs.${edgeCert} = {
-          domain = lib.head edgeDomains;
-          extraDomainNames = lib.tail edgeDomains;
-        };
+        security.acme.certs =
+          {${edgeCert}.domain = cfg.domain;}
+          // lib.optionalAttrs (cfg.oidc.idp.domain != null) {${cfg.oidc.idp.domain} = {};};
 
         # Loopback-only; the SNI splitter owns the public socket.
         services.nginx.virtualHosts =
@@ -689,35 +697,38 @@ in {
           }
           # proxy_ssl_verify off: the peer's cert cannot match the mesh address; the hop is inside WireGuard.
           // lib.optionalAttrs (cfg.oidc.idp.domain != null) {
-            ${cfg.oidc.idp.domain} = edgeVhost {
-              locations = {
-                "/".proxyPass = cfg.oidc.idp.upstream;
-                # Management needs this document over the mesh it brings up; serve it stale from cache.
-                # See docs/src/restore.md#the-cold-start-deadlock.
-                "= ${oidcPath}" = {
-                  proxyPass = "${cfg.oidc.idp.upstream}${oidcPath}";
-                  extraConfig = ''
-                    proxy_ssl_verify off;
-                    proxy_cache oidc_bootstrap;
-                    # kanidm sends no-store, which nginx honours by caching nothing. Ignoring it is safe only
-                    # here: the discovery document is public metadata with no session or token material.
-                    proxy_ignore_headers Cache-Control Expires Set-Cookie;
-                    proxy_cache_valid 200 10m;
-                    proxy_cache_use_stale error timeout
-                      http_500 http_502 http_503 http_504;
-                    proxy_cache_background_update on;
-                    proxy_cache_lock on;
-                    # Bounded so a dead peer fails over to the cache quickly
-                    # instead of sitting in management's startup timeout.
-                    proxy_connect_timeout 3s;
-                    proxy_read_timeout 5s;
-                  '';
+            # Its own certificate: on the dashboard's, browsers would send logins down that connection.
+            ${cfg.oidc.idp.domain} =
+              edgeVhost {
+                locations = {
+                  "/".proxyPass = "https://127.0.0.1:${toString idpRelayPort}";
+                  # Management needs this document over the mesh it brings up; serve it stale from cache.
+                  # See docs/src/restore.md#the-cold-start-deadlock.
+                  "= ${oidcPath}" = {
+                    proxyPass = "https://127.0.0.1:${toString idpRelayPort}${oidcPath}";
+                    extraConfig = ''
+                      proxy_ssl_verify off;
+                      proxy_cache oidc_bootstrap;
+                      # kanidm sends no-store, which nginx honours by caching nothing. Ignoring it is safe only
+                      # here: the discovery document is public metadata with no session or token material.
+                      proxy_ignore_headers Cache-Control Expires Set-Cookie;
+                      proxy_cache_valid 200 10m;
+                      proxy_cache_use_stale error timeout
+                        http_500 http_502 http_503 http_504;
+                      proxy_cache_background_update on;
+                      proxy_cache_lock on;
+                      # Bounded so a dead peer fails over to the cache quickly
+                      # instead of sitting in management's startup timeout.
+                      proxy_connect_timeout 3s;
+                      proxy_read_timeout 5s;
+                    '';
+                  };
                 };
-              };
-              extraConfig = ''
-                proxy_ssl_verify off;
-              '';
-            };
+                extraConfig = ''
+                  proxy_ssl_verify off;
+                '';
+              }
+              // {useACMEHost = cfg.oidc.idp.domain;};
           };
 
         # inactive=365d so the entry survives an IdP outage of any length.
@@ -729,8 +740,20 @@ in {
 
         # Must not terminate: netbird-proxy answers ACME tls-alpn-01 on this socket.
         services.nginx.streamConfig = ''
+          ${lib.optionalString (cfg.oidc.idp.domain != null) ''
+            map $remote_addr $idp_upstream {
+            ${lib.concatMapStrings (a: "  ${a}  127.0.0.1:${toString localTlsPort};\n") cfg.oidc.idp.ownAddresses}  default  ${cfg.oidc.idp.upstream};
+            }
+
+            server {
+              listen 127.0.0.1:${toString idpRelayPort};
+              proxy_protocol on;
+              proxy_pass ${cfg.oidc.idp.upstream};
+            }
+          ''}
           map $ssl_preread_server_name $netbird_upstream {
-          ${lib.concatMapStrings (d: "  ${d}  127.0.0.1:${toString localTlsPort};\n") edgeDomains}${lib.concatStrings (lib.mapAttrsToList (d: upstream: "  ${d}  ${upstream};\n") cfg.passthrough)}  default  127.0.0.1:${toString proxyPort};
+            ${cfg.domain}  127.0.0.1:${toString localTlsPort};
+          ${lib.optionalString (cfg.oidc.idp.domain != null) "  ${cfg.oidc.idp.domain}  $idp_upstream;\n"}${lib.concatStrings (lib.mapAttrsToList (d: upstream: "  ${d}  ${upstream};\n") cfg.passthrough)}  default  127.0.0.1:${toString proxyPort};
           }
 
           server {

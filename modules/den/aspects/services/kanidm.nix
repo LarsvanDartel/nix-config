@@ -1,15 +1,11 @@
 # services.kanidm — identity provider, provisioning the groups and OAuth2 clients every app declares.
-{
-  den,
-  inputs,
-  ...
-}: let
+{den, ...}: let
   inherit (den.lib.policy) pipe;
-  inherit (import ../core/_networks.nix {inherit inputs;}) meshPrefix6;
 
-  # Not a netbird-service: gaia's nginx proxies auth.lvdar.nl here
+  # Not a netbird-service: gaia passes auth.lvdar.nl through to here
   # (cosmos.services.netbird.oidc.idp).
   port = 8443;
+  gaia = den.hosts.x86_64-linux.gaia;
 in {
   # Entries take services.kanidm.provision.{groups,systems.oauth2} values and `posixGroups.<group> = <gid or null>`; a confidential
   # client names a sops key as `basicSecret`, read from the host's own secrets file.
@@ -212,6 +208,9 @@ in {
 
         users.users.kanidm.extraGroups = ["acme"];
 
+        # Its own name only: the wildcard would let browsers send other apps' requests to kanidm.
+        security.acme.certs."auth.lvdar.nl".postRun = "systemctl try-restart kanidm.service";
+
         services.kanidm = {
           package = pkgs.kanidmWithSecretProvisioning_1_12;
           server = {
@@ -219,22 +218,22 @@ in {
             settings = {
               domain = "lvdar.nl";
               origin = "https://auth.lvdar.nl";
-              tls_chain = "/var/lib/acme/lvdar.nl/fullchain.pem";
-              tls_key = "/var/lib/acme/lvdar.nl/key.pem";
+              tls_chain = "/var/lib/acme/auth.lvdar.nl/fullchain.pem";
+              tls_key = "/var/lib/acme/auth.lvdar.nl/key.pem";
 
-              # Under edge termination netbird-proxy dials peer:8443 over the
-              # mesh; firewall limits 8443 to wt0.
+              # Under edge termination gaia dials peer:8443 over the mesh;
+              # firewall limits 8443 to wt0.
               bindaddress =
                 if config.cosmos.networking.edgeTerminated
                 then "[::]:${toString port}"
                 else "127.0.0.1:${toString port}";
 
-              # Trusting the wrong hop lets clients forge their IP (kanidm
-              # rate-limits per source). These are NetBird's peer ranges.
-              http_client_address_info.x-forward-for =
+              # Trusting the wrong hop lets clients forge their IP (kanidm rate-limits per source).
+              # A trusted address must send the PROXY header, so only gaia's is listed.
+              http_client_address_info =
                 if config.cosmos.networking.edgeTerminated
-                then ["100.64.0.0/10" meshPrefix6]
-                else ["127.0.0.1"];
+                then {proxy-v1 = ["${gaia.meshAddress}/32" "${gaia.meshAddress6}/128"];}
+                else {x-forward-for = ["127.0.0.1"];};
 
               # Upstream's default is a derivation the null filter recurses into, tripping deprecated-attr
               # warnings fatal under abort-on-warn. Revisit if server.entryManagement.migrations is used.
