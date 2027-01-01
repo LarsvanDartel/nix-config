@@ -1,0 +1,17 @@
+# usenet-trial-reminder — ask on the phone, before the trial ends on 31 January 2027, whether usenet can go.
+id: '1798813200000'
+alias: 'Reminder: usenet trial'
+triggers:
+- trigger: time
+  at: '18:00:00'
+conditions:
+- condition: template
+  value_template: "{{ now().date().isoformat() in ['2027-01-24', '2027-01-30'] }}"
+actions:
+- action: notify.send_message
+  target:
+    entity_id: notify.gos_pixel_7
+  data:
+    title: Usenet trial ends 31 January
+    message: Did torrents cover everything? Let usenet lapse, or renew it and undo the trial.
+mode: single

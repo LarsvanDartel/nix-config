@@ -16,8 +16,9 @@
       configarr = let
         blockIds = ["lvdar-block-no-release-group" "lvdar-block-executable-lure" "lvdar-block-not-english-original"];
         scores = score: names: map (name: {inherit name score;}) names;
-        torrentFirst = {
-          enableUsenet = true;
+        # Trial without usenet: also off in lidarr's delay profile below and in _soularr/rescue.py.
+        torrentOnly = {
+          enableUsenet = false;
           enableTorrent = true;
           preferredProtocol = "torrent";
           usenetDelay = 120;
@@ -176,7 +177,7 @@
             ignore = ["Any"];
           };
           root_folders = ["/tank/media/library/shows" "/tank/media/library/anime"];
-          delay_profiles.default = torrentFirst;
+          delay_profiles.default = torrentOnly;
           download_clients = clients {tv_category = "sonarr";} {
             recent_tv_priority = -100;
             older_tv_priority = -100;
@@ -257,7 +258,7 @@
             ignore = ["Any"];
           };
           root_folders = ["/tank/media/library/movies"];
-          delay_profiles.default = torrentFirst;
+          delay_profiles.default = torrentOnly;
           download_clients = clients {movie_category = "radarr";} {
             recent_movie_priority = -100;
             older_movie_priority = -100;
@@ -327,7 +328,7 @@
               {
                 name = "Usenet";
                 protocol = "UsenetDownloadProtocol";
-                allowed = true;
+                allowed = false;
                 delay = 0;
               }
               {
@@ -454,7 +455,7 @@
                   definition = "Knaben";
                   enable = true;
                   priority = 10;
-                  sync_profile = public;
+                  sync_profile = "Standard";
                   fields.baseUrl = "https://knaben.org/";
                 }
                 {
@@ -462,7 +463,7 @@
                   definition = "nyaasi";
                   enable = true;
                   priority = 15;
-                  sync_profile = public;
+                  sync_profile = "Standard";
                   fields = {
                     prefer_magnet_links = true;
                     sonarr_compatibility = false;
@@ -491,7 +492,7 @@
                   definition = "thepiratebay";
                   enable = true;
                   priority = 15;
-                  sync_profile = public;
+                  sync_profile = "Standard";
                   fields = {
                     apiurl = "apibay.org";
                     top100 = 6;

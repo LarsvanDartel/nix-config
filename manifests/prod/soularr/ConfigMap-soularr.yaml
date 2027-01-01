@@ -134,7 +134,8 @@ data:
             return False
         if album["albumType"] != "Single" and SINGLE.search(release["title"].replace("_", " ")):
             return False
-        if torrent and (release.get("seeders") or 0) < MIN_SEEDERS:
+        # Usenet is off for the trial in configarr.nix; a parse rejection would otherwise overrule that.
+        if not torrent or (release.get("seeders") or 0) < MIN_SEEDERS:
             return False
         # Lidarr's own approval stands; otherwise only parsing may be overruled, and our match decides.
         rejections = release.get("rejections", [])
