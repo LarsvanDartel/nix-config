@@ -28,9 +28,16 @@ conditions:
   value_template: "{{ state_attr('automation.bedroom_wake_up_light', 'current') | int(0) == 0 }}"
 - condition: template
   value_template: |-
-    {% set open = is_state('binary_sensor.myggbett_door_window_sensor', 'on') %} {% set moved = (now() - states.binary_sensor.myggbett_door_window_sensor.last_changed).total_seconds() %} {{ trigger.id == 'empty_30'
-       or (trigger.id == 'empty_10' and (open or moved < 900))
-       or (trigger.id == 'empty_5' and not open and moved < 600) }}
+    {# Both sensors hold for 60 s, so clearing over 90 s after the door closed means someone stayed inside. #}
+    {% set door = states.binary_sensor.myggbett_door_window_sensor %}
+    {% set open = door.state == 'on' %}
+    {% set moved = (now() - door.last_changed).total_seconds() %}
+    {% set seen = [states.binary_sensor.bedroom_sensor_presence.last_changed,
+                   states.binary_sensor.bedroom_sensor_pir_detection.last_changed] | max %}
+    {% set left = not open and (seen - door.last_changed).total_seconds() <= 90 %}
+    {{ trigger.id == 'empty_30'
+       or (trigger.id == 'empty_10' and (open or (left and moved < 900)))
+       or (trigger.id == 'empty_5' and left and moved < 600) }}
 actions:
 - action: light.turn_off
   target:
