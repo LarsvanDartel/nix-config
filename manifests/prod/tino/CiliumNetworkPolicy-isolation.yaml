@@ -19,6 +19,12 @@ spec:
               protocol: UDP
     - icmps:
         - fields:
+            - family: IPv6
+              type: 1
+      toCIDR:
+        - fd5c:9a1e:70:4300::a/128
+    - icmps:
+        - fields:
             - family: IPv4
               type: 3
       toCIDR:

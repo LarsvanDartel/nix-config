@@ -7,7 +7,7 @@
 }: let
   inherit (lib) mkOption;
   inherit (lib.types) attrsOf bool enum nullOr str submodule;
-  inherit (import ../core/_networks.nix {inherit inputs;}) appAddress edgeNameAddress edgePrefix gaiaAddress4 meshAppAddress meshAppPrefix;
+  inherit (import ../core/_networks.nix {inherit inputs;}) appAddress clusterDns4 edgeNameAddress edgePrefix gaiaAddress4 meshAppAddress meshAppPrefix;
 
   # Served by gaia itself. Not netbird and mail: STUN, SMTP and reverse DNS need gaia's main address.
   gaiaNames = ["ntfy.lvdar.nl" "status.lvdar.nl" "webmail.lvdar.nl"];
@@ -56,7 +56,7 @@ in {
           ${
           if lib.hasInfix ".svc.cluster.local:" backend
           then ''
-            resolver 10.43.0.10 valid=30s ipv6=off;
+            resolver ${clusterDns4} valid=30s ipv6=off;
             set $app_backend ${backend};
             proxy_pass $app_backend;''
           else "proxy_pass ${backend};"

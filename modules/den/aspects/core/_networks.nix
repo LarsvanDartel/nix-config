@@ -38,6 +38,9 @@ in rec {
   podPrefix6 = "fd5c:9a1e:70:4200::/56";
   servicePrefix4 = "10.43.0.0/16";
   servicePrefix6 = "fd5c:9a1e:70:4300::/112";
+  # kube-dns: k3s gives it the tenth address of each range.
+  clusterDns4 = "10.43.0.10";
+  clusterDns6 = "fd5c:9a1e:70:4300::a";
 
   # Our own home network, behind endeavour (services.own-network). Its public prefix is KPN's.
   ownPrefix4 = "192.168.20.0/24";

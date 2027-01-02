@@ -4,7 +4,7 @@
   isolation,
 }: let
   inherit (lib) attrValues concatMap filter mapAttrs mapAttrsToList optional;
-  inherit (import ../../core/_networks.nix {}) appPrefix gaiaAddress4 gaiaPrefix6;
+  inherit (import ../../core/_networks.nix {}) appPrefix clusterDns4 clusterDns6 gaiaAddress4 gaiaPrefix6;
 
   entries = attrValues isolation;
   namespaces = map (e: e.namespace) entries;
@@ -104,9 +104,22 @@
         toEndpoints = inNamespace "kube-system" {"k8s:k8s-app" = "kube-dns";};
         toPorts = toPorts [53] [53];
       }
-      # A resolver rejects a DNS reply that comes after it stopped waiting, to kube-dns's Service address.
+      # A resolver rejects a DNS reply that comes after it stopped waiting, to kube-dns's Service addresses.
       {
-        toCIDR = ["10.43.0.10/32"];
+        toCIDR = ["${clusterDns6}/128"];
+        icmps = [
+          {
+            fields = [
+              {
+                family = "IPv6";
+                type = 1;
+              }
+            ];
+          }
+        ];
+      }
+      {
+        toCIDR = ["${clusterDns4}/32"];
         icmps = [
           {
             fields = [
