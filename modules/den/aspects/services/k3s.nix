@@ -157,6 +157,7 @@ in {
           };
           gaia = flagOption "HTTPS of the fleet's own public names, kanidm included. Implied by `internet`.";
           mail = flagOption "The mail relay on gaia, over the mesh.";
+          mdns6 = flagOption "mDNS over IPv6 on the pod network, where nobody answers: for an app that sends it on every interface and would otherwise count as blocked.";
           kubeApi = flagOption "The Kubernetes API server.";
           cluster = flagOption "Every pod on every port; for controllers.";
           host = portsOption "Ports on endeavour itself.";

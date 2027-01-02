@@ -148,6 +148,10 @@
       toCIDR = ["100.68.38.155/32"];
       toPorts = toPorts [2525] [];
     }
+    ++ optional e.mdns6 {
+      toCIDR = ["ff02::fb/128"];
+      toPorts = toPorts [] [5353];
+    }
     ++ optional (e.kubeApi || e.postgres) {
       toEntities = ["host" "kube-apiserver"];
       toPorts = toPorts [6443] [];

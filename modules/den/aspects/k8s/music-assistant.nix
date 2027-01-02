@@ -106,6 +106,7 @@ in {
       cosmos.k8s.isolation.music-assistant = {
         edge = [8443];
         mesh.tcp = [port];
+        mdns6 = true;
         to.home-assistant = [8123];
         internet = true;
       };
