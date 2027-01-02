@@ -27,19 +27,23 @@
       ...
     }: let
       inherit (osConfig.cosmos.services.sendspin) speaker;
+      output = "bluez_output.${lib.replaceStrings [":"] ["_"] speaker}.1";
       systemctl = "${osConfig.systemd.package}/bin/systemctl --user";
       bluetoothctl = "${osConfig.hardware.bluetooth.package}/bin/bluetoothctl";
 
       connect = pkgs.writeShellApplication {
         name = "speaker-connect";
-        runtimeInputs = [pkgs.coreutils pkgs.gnugrep];
+        runtimeInputs = [pkgs.coreutils pkgs.gnugrep osConfig.services.pipewire.package];
         text = ''
-          connected() { ${bluetoothctl} info ${speaker} | grep -q "Connected: yes"; }
-          # Also when it seems connected: just after PipeWire restarts, the old connection is about to drop.
-          for _ in 1 2 3; do
+          # Not BlueZ's "Connected": a connection made before a restarted PipeWire is ready has no output, and drops.
+          ready() { pw-cli ls Node | grep -F 'node.name = "${output}"' >/dev/null; }
+          for _ in {1..5}; do
+            ready && exit 0
             timeout 20 ${bluetoothctl} connect ${speaker} || true
-            sleep 2
-            connected && exit 0
+            for _ in {1..4}; do
+              sleep 1
+              ready && exit 0
+            done
           done
           exit 1
         '';
@@ -55,7 +59,7 @@
             };
             Service = {
               # Not the default output, which can be another device. PipeWire uses that one until the speaker connects.
-              Environment = ["PIPEWIRE_NODE=bluez_output.${lib.replaceStrings [":"] ["_"] speaker}.1"];
+              Environment = ["PIPEWIRE_NODE=${output}"];
               # Software volume: the hardware volume would be that of the output in use before the speaker connects.
               ExecStart = lib.escapeShellArgs [
                 (lib.getExe' pkgs.sendspin "sendspin")
