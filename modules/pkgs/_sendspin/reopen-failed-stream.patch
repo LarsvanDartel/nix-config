@@ -1,0 +1,139 @@
+diff --git a/sendspin/audio.py b/sendspin/audio.py
+index 5bf1a63..97bc59b 100644
+--- a/sendspin/audio.py
++++ b/sendspin/audio.py
+@@ -138,6 +138,9 @@ class AudioPlayer:
+     _CORRECTION_START_GRACE_US: Final[int] = 750_000
+     """Delay sync corrections after startup so DAC/time-sync estimates can settle."""
+ 
++    _REOPEN_INTERVAL_US: Final[int] = 1_000_000
++    """Minimum time between attempts to reopen a failed stream."""
++
+     def __init__(
+         self,
+         compute_client_time: Callable[[int], int],
+@@ -172,6 +175,11 @@ class AudioPlayer:
+         self._stream: sounddevice.RawOutputStream | None = None
+         self._closed = False
+         self._stream_started = False
++        self._stream_stopping = False  # Set by the executor while it stops a stream itself
++        self._stream_failed = False  # Set when the stream ended by itself or did not open
++        self._next_reopen_us: int = 0
++        self._device: AudioDevice | None = None
++        self._audio_format: AudioFormat | None = None
+         self._stream_executor = concurrent.futures.ThreadPoolExecutor(
+             max_workers=1, thread_name_prefix="sendspin-audio"
+         )
+@@ -254,22 +262,32 @@ class AudioPlayer:
+         """
+         pcm_format = audio_format.pcm_format
+         self._format = pcm_format
++        self._audio_format = audio_format
++        self._device = device
+         self._close_stream()
+ 
+         # Reset state on format change
+         self._stream_started = False
+         self._first_real_chunk = True
+ 
+         # Low latency settings for accurate playback (chunks arrive 5+ seconds early)
+-        self._stream = sounddevice.RawOutputStream(
+-            samplerate=pcm_format.sample_rate,
+-            channels=pcm_format.channels,
+-            dtype=SOUNDDEVICE_DTYPE_MAP[pcm_format.bit_depth],
+-            blocksize=self._BLOCKSIZE,
+-            callback=self._audio_callback,
+-            latency="high",
+-            device=device.device_id,
+-        )
++        try:
++            self._stream = sounddevice.RawOutputStream(
++                samplerate=pcm_format.sample_rate,
++                channels=pcm_format.channels,
++                dtype=SOUNDDEVICE_DTYPE_MAP[pcm_format.bit_depth],
++                blocksize=self._BLOCKSIZE,
++                callback=self._audio_callback,
++                latency="high",
++                device=device.device_id,
++                finished_callback=self._on_stream_finished,
++            )
++        except sounddevice.PortAudioError as error:
++            logger.warning("Could not open the audio stream, retrying: %s", error)
++            self._stream_failed = True
++            self._next_reopen_us = self._now_us() + self._REOPEN_INTERVAL_US
++            return
++        self._stream_failed = False
+         self._output_latency_us = int(self._stream.latency * self._MICROSECONDS_PER_SECOND)
+         logger.info(
+             "Audio stream configured: codec=%s, sample_rate=%d, channels=%d, bit_depth=%d, blocksize=%d, latency=high, output_latency=%.1f ms, device=%s",
+@@ -322,11 +340,13 @@ class AudioPlayer:
+ 
+         Thread-safe: called from the worker thread while the PortAudio
+         callback thread updates ``_current_chunk``.  Also returns True
+-        when the stream is not actively playing (nothing to drain).
++        when the stream is not actively playing or has failed (nothing to drain).
+         """
+         # Chunks may be buffered before the stream has started (waiting for
+         # the startup buffer to fill); treat them as not-yet-drained so
+         # format switches don't skip the drain loop and play stale PCM.
++        if self._stream_failed:
++            return True
+         if not self._queue.empty():
+             return False
+         if not self._stream_started:
+@@ -1146,6 +1166,10 @@ class AudioPlayer:
+             self.clear()
+             logger.info("Cleared audio queue after underflow (deferred from audio thread)")
+ 
++        # Nothing consumes the queue of a stream that ended, e.g. because PipeWire restarted
++        if self._stream_failed and not self._reopen_stream():
++            return
++
+         if self._format is None:
+             logger.debug("Audio format missing; dropping audio chunk")
+             return
+@@ -1291,20 +1315,43 @@ class AudioPlayer:
+                 self._queued_duration_us / 1_000_000,
+             )
+ 
++    def _on_stream_finished(self) -> None:
++        """Note a stream that ends without being stopped (called by PortAudio)."""
++        if not self._stream_stopping:
++            self._stream_failed = True
++
++    def _reopen_stream(self) -> bool:
++        """Replace a failed stream; return False while that does not work."""
++        if self._now_us() < self._next_reopen_us:
++            return False
++        if self._audio_format is None or self._device is None:
++            return False
++        self._next_reopen_us = self._now_us() + self._REOPEN_INTERVAL_US
++        logger.warning("Audio stream ended unexpectedly; reopening it")
++        self.clear()
++        self.set_format(self._audio_format, self._device)
++        return self._stream is not None
++
+     def _close_stream(self) -> None:
+         """Close the audio output stream."""
+         stream = self._stream
+         self._stream = None
+         if stream is not None:
+             self._stream_executor.submit(self._call_stream, stream.stop, stream.close)
+ 
+-    @staticmethod
+     def _call_stream(
++        self,
+         *calls: Callable[[], object],
+     ) -> None:
+         """Run stream operations with exception logging (runs in executor thread)."""
+         for call in calls:
++            starting = call.__name__ == "start"
++            self._stream_stopping = not starting
+             try:
+                 call()
+             except Exception:
+                 logger.exception("Stream operation %s failed", call.__name__)
++                if starting:
++                    self._stream_failed = True
++            finally:
++                self._stream_stopping = False

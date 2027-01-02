@@ -1,4 +1,4 @@
-# sendspin — built against the aiosendspin 10 it requires; nixpkgs pairs it with 14, which it cannot import (nixpkgs PR #608411).
+# sendspin — built against the aiosendspin 10 it requires (nixpkgs PR #608411), and recovering when its audio stream breaks.
 {...}: {
   nixpkgs.overlays = [
     (_final: prev: {
@@ -27,12 +27,22 @@
               # Its pyproject.toml already has the right version, on which the version patch hook fails.
               nativeBuildInputs = [];
             });
+            # PortAudio PR #1038, rebased: an ALSA error repeated forever, and nothing could stop the stream.
+            sounddevice = pyPrev.sounddevice.override {
+              portaudio = prev.portaudio.overrideAttrs (old: {
+                patches = (old.patches or []) ++ [./_sendspin/portaudio-alsa-error-loop.patch];
+              });
+            };
+            # Else it queues music for a broken stream without end, and stays silent.
+            sendspin = pyPrev.sendspin.overridePythonAttrs (old: {
+              patches = (old.patches or []) ++ [./_sendspin/reopen-failed-stream.patch];
+            });
           };
         };
       in
-        lib.warnIf (prev.sendspin.version != "9.1.0" || !tooNew) ''
-          modules/pkgs/sendspin-aiosendspin.nix: nixpkgs' sendspin is now ${prev.sendspin.version}, or no longer takes aiosendspin 11 or later.
-          Check whether it builds unpatched; delete this file or bump this guard.
+        lib.warnIf (prev.sendspin.version != "9.1.0" || !tooNew || prev.portaudio.version != "190700_20210406") ''
+          modules/pkgs/sendspin-aiosendspin.nix: nixpkgs' sendspin is now ${prev.sendspin.version}, its portaudio ${prev.portaudio.version}, or it no longer takes aiosendspin 11 or later.
+          Check which of the overrides and _sendspin/ patches are still needed; delete them or bump this guard.
         ''
         (python.pkgs.toPythonApplication python.pkgs.sendspin);
     })
