@@ -35,12 +35,13 @@
         runtimeInputs = [pkgs.coreutils pkgs.gnugrep];
         text = ''
           connected() { ${bluetoothctl} info ${speaker} | grep -q "Connected: yes"; }
+          # Also when it seems connected: just after PipeWire restarts, the old connection is about to drop.
           for _ in 1 2 3; do
-            connected && exit 0
             timeout 20 ${bluetoothctl} connect ${speaker} || true
             sleep 2
+            connected && exit 0
           done
-          connected
+          exit 1
         '';
       };
     in {
@@ -66,7 +67,7 @@
                 "--hardware-volume"
                 "false"
                 "--hook-start"
-                "${systemctl} stop speaker-disconnect.timer; ${systemctl} start --no-block speaker-connect.service"
+                "${systemctl} stop speaker-disconnect.timer; ${systemctl} restart --no-block speaker-connect.service"
                 "--hook-stop"
                 "${systemctl} restart speaker-disconnect.timer"
               ];
@@ -77,15 +78,25 @@
           };
 
           speaker-connect = {
-            Unit.Description = "Connect the Bluetooth speaker";
+            Unit = {
+              Description = "Connect the Bluetooth speaker";
+              # Restarting either one drops the speaker.
+              PartOf = ["pipewire.service" "wireplumber.service"];
+              After = ["pipewire.service" "wireplumber.service"];
+            };
             Service = {
               Type = "oneshot";
+              # Active while the speaker is in use, so that it restarts with PipeWire only then.
+              RemainAfterExit = true;
               ExecStart = lib.getExe connect;
             };
           };
 
           speaker-disconnect = {
-            Unit.Description = "Release the Bluetooth speaker for other devices";
+            Unit = {
+              Description = "Release the Bluetooth speaker for other devices";
+              Conflicts = ["speaker-connect.service"];
+            };
             Service = {
               Type = "oneshot";
               ExecStart = "${bluetoothctl} disconnect ${speaker}";
