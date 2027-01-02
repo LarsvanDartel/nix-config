@@ -74,6 +74,8 @@ in {
             url = "http://192.168.2.104:8123/telstar-screen/main?kiosk";
             inherit sleepPort;
           };
+          # Nothing to call on a wall screen, and their tools compile for ARM.
+          noctalia.plugins.enable = false;
           # The Pi's GPU redraws the whole screen for it.
           umbriel.settings.appearance.blur.enabled = lib.mkForce false;
         };

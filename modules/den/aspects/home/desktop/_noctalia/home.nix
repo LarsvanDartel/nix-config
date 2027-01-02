@@ -13,8 +13,15 @@
   opacity = config.stylix.opacity;
   wallpapers = config.cosmos.desktops.wallpapers;
   modes = config.cosmos.desktops.common.styling.modes;
+  plugins = config.cosmos.desktops.noctalia.plugins.enable;
 in {
   imports = [(import ./plugins.nix {inherit inputs;})];
+
+  options.cosmos.desktops.noctalia.plugins.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Whether the shell gets its plugins, their widgets and the tools they call.";
+  };
 
   config = {
     # Colours come from stylix's noctalia target, primary aside; the light palette from home.theme.
@@ -41,14 +48,13 @@ in {
           center = ["clock"];
           # Two halves, so host aspects slot widgets in between at the default order (fleet-dns).
           end = lib.mkMerge [
-            (lib.mkOrder 900 [
-              "volume"
-              "brightness"
-              "network"
-              "bluetooth"
-              "phone"
-              "netbird"
-            ])
+            (lib.mkOrder 900 ([
+                "volume"
+                "brightness"
+                "network"
+                "bluetooth"
+              ]
+              ++ lib.optionals plugins ["phone" "netbird"]))
             (lib.mkOrder 1100 [
               "battery"
               "tray"
@@ -76,19 +82,19 @@ in {
           };
           # The applet keeps running: it is also the pairing agent.
           tray.hidden = ["blueman"];
-          phone.type = "icefish/phone-connect:bar";
-          netbird.type = "lvdar/netbird:status";
+          phone = lib.mkIf plugins {type = "icefish/phone-connect:bar";};
+          netbird = lib.mkIf plugins {type = "lvdar/netbird:status";};
         };
 
         # Six at most. No DND tile: DND stays on the notifications widget's right-click.
-        control_center.shortcuts = map (type: {inherit type;}) [
-          "wifi"
-          "bluetooth"
-          "power_profile"
-          "caffeine"
-          "nightlight"
-          "icefish/phone-connect:tile"
-        ];
+        control_center.shortcuts = map (type: {inherit type;}) ([
+            "wifi"
+            "bluetooth"
+            "power_profile"
+            "caffeine"
+            "nightlight"
+          ]
+          ++ lib.optional plugins "icefish/phone-connect:tile");
 
         shell = {
           font_family = lib.mkForce font.name;

@@ -1,5 +1,10 @@
 # home.noctalia — declarative noctalia plugins as read-only store `path` sources, never auto-updated.
-{inputs}: {pkgs, ...}: let
+{inputs}: {
+  config,
+  lib,
+  pkgs,
+  ...
+}: let
   # Pinned: plugins are trusted Luau loaded straight into the shell.
   community = pkgs.applyPatches {
     name = "noctalia-community-plugins";
@@ -41,69 +46,71 @@
     '';
   };
 in {
-  programs.noctalia.settings = {
-    plugins = {
-      auto_update = "none";
-      # Declaring sources drops the default official/community git sources.
-      source = [
-        {
-          name = "community-pinned";
-          kind = "path";
-          location = "${community}";
-          enabled = true;
-        }
-        {
-          name = "lvdar";
-          kind = "path";
-          location = "${inputs.noctalia-netbird}";
-          enabled = true;
-        }
-        {
-          name = "vinnyduke";
-          kind = "path";
-          location = "${vinnyduke}";
-          enabled = true;
-        }
-      ];
-      enabled = [
-        "damian-ds7/battery-threshold" # needs desktop.power's battery_ctl udev rule
-        "kenn/keybind-cheatsheet" # parses ~/.config/niri/config.kdl (_niri/home.nix)
-        "raycursive/niri-displays"
-        "icefish/phone-connect"
-        "alexander/screen-toolkit"
-        "lvdar/netbird"
-        "vinnyduke/rbw-launcher"
-        "zyrex/run-path" # `/r <command>` runs it detached, output discarded
-      ];
-    };
-    plugin_settings."lvdar/netbird" = {
-      instance_labels = {
-        netbird = "lvdar";
-        netbird-gewis = "gewis";
+  config = lib.mkIf config.cosmos.desktops.noctalia.plugins.enable {
+    programs.noctalia.settings = {
+      plugins = {
+        auto_update = "none";
+        # Declaring sources drops the default official/community git sources.
+        source = [
+          {
+            name = "community-pinned";
+            kind = "path";
+            location = "${community}";
+            enabled = true;
+          }
+          {
+            name = "lvdar";
+            kind = "path";
+            location = "${inputs.noctalia-netbird}";
+            enabled = true;
+          }
+          {
+            name = "vinnyduke";
+            kind = "path";
+            location = "${vinnyduke}";
+            enabled = true;
+          }
+        ];
+        enabled = [
+          "damian-ds7/battery-threshold" # needs desktop.power's battery_ctl udev rule
+          "kenn/keybind-cheatsheet" # parses ~/.config/niri/config.kdl (_niri/home.nix)
+          "raycursive/niri-displays"
+          "icefish/phone-connect"
+          "alexander/screen-toolkit"
+          "lvdar/netbird"
+          "vinnyduke/rbw-launcher"
+          "zyrex/run-path" # `/r <command>` runs it detached, output discarded
+        ];
       };
-      # A palette role, not a hex (docs/src/theming.md#pitfalls); tertiary is base0C, the
-      # theme's aqua, as there is no green role.
-      connected_color = "tertiary";
+      plugin_settings."lvdar/netbird" = {
+        instance_labels = {
+          netbird = "lvdar";
+          netbird-gewis = "gewis";
+        };
+        # A palette role, not a hex (docs/src/theming.md#pitfalls); tertiary is base0C, the
+        # theme's aqua, as there is no green role.
+        connected_color = "tertiary";
+      };
     };
-  };
 
-  # niri comes from the compositor's session PATH.
-  home.packages = with pkgs; [
-    # screen-toolkit
-    slurp
-    hyprpicker
-    (tesseract.override {enableLanguages = ["eng" "nld"];})
-    imagemagick
-    zbar
-    curl
-    jq
-    translate-shell
-    ffmpeg
-    wl-screenrec
-    wl-clipboard
-    # phone-connect
-    kdePackages.kdeconnect-kde
-    sshfs
-    glib
-  ];
+    # niri comes from the compositor's session PATH.
+    home.packages = with pkgs; [
+      # screen-toolkit
+      slurp
+      hyprpicker
+      (tesseract.override {enableLanguages = ["eng" "nld"];})
+      imagemagick
+      zbar
+      curl
+      jq
+      translate-shell
+      ffmpeg
+      wl-screenrec
+      wl-clipboard
+      # phone-connect
+      kdePackages.kdeconnect-kde
+      sshfs
+      glib
+    ];
+  };
 }
