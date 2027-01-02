@@ -3,8 +3,8 @@
 const HOUR = 36e5;
 const DAY = 24 * HOUR;
 const TZ = "Europe/Amsterdam";
-// Each step changes one of the two cycling panels.
-const STEP = 20e3;
+// All cycling panels change together, at :00 and :30 of every minute.
+const STEP = 30e3;
 
 const PLAYER = "media_player.telstar";
 const ALARM = "sensor.gos_pixel_7_next_alarm";
@@ -445,14 +445,12 @@ const screen = (m) => {
       dots: dots(4, m.step, 1519, 773),
     };
   }
-  const agenda = Math.ceil(m.step / 2);
-  const corner = Math.floor(m.step / 2);
   return {
     cells: [
       cell("clock", 1, 1, 3, 4), cell("weather", 4, 1, 4, 4), cell("power", 8, 1, 5, 4),
-      cell("room", 1, 5, 3, 8), cell(AGENDA[agenda % 3], 4, 5, 5, 8), cell("tasks", 9, 5, 4, 4), cell(CORNER[corner % 4], 9, 9, 4, 4),
+      cell("room", 1, 5, 3, 8), cell(AGENDA[m.step % 3], 4, 5, 5, 8), cell("tasks", 9, 5, 4, 4), cell(CORNER[m.step % 4], 9, 9, 4, 4),
     ],
-    dots: dots(3, agenda, 881, 1064) + dots(4, corner, 1586, 1064),
+    dots: dots(3, m.step, 881, 1064) + dots(4, m.step, 1586, 1064),
   };
 };
 
@@ -463,7 +461,6 @@ const STYLE = `
 .card{position:absolute;background:${C.panel};border-radius:16px;overflow:hidden}
 .card>div{position:absolute;inset:0;padding:20px 28px 24px}
 .card canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.22}
-.card.new>div{animation:appear .6s}@keyframes appear{from{opacity:0}}
 svg{display:block;flex:none;overflow:visible}svg text{font-family:inherit}img{object-fit:cover;background:${C.line}}
 .head{display:flex;justify-content:space-between;gap:20px;color:${C.mut};font-size:24px;height:40px;white-space:nowrap}.head .right{color:${C.fg};overflow:hidden;text-overflow:ellipsis}
 .clock{font-weight:300;color:${C.hi};line-height:.95;letter-spacing:-.03em;margin-left:-.03em}
@@ -494,7 +491,8 @@ class TelstarScreen extends HTMLElement {
   #timers = [];
   #stops = [];
   #html = [];
-  #step = 0;
+  #stepping;
+  #song = {};
   #track;
   #playing = false;
   #stopped;
@@ -523,6 +521,7 @@ class TelstarScreen extends HTMLElement {
 
   disconnectedCallback() {
     this.#timers.splice(0).forEach(clearInterval);
+    clearTimeout(this.#stepping);
     this.#stops.splice(0).forEach((stop) => stop.then((f) => f(), () => {}));
     clearTimeout(this.#stopped);
     this.#stopped = undefined;
@@ -546,10 +545,12 @@ class TelstarScreen extends HTMLElement {
     every(6e4, () => this.#loadHistory());
     every(5 * 6e4, () => this.#loadCalendars());
     every(5 * 6e4, () => this.#loadErrors());
-    every(STEP, () => {
-      this.#step = (this.#step + 1) % 24;
+    // By the clock, so that a reload or a slow moment does not shift the rhythm.
+    const step = () => {
       this.#draw();
-    });
+      this.#stepping = setTimeout(step, STEP - (Date.now() % STEP));
+    };
+    step();
     // The clock and the song's position, without drawing anything else.
     every(1000, () => this.#tick());
     this.#followPlayer();
@@ -664,6 +665,7 @@ class TelstarScreen extends HTMLElement {
   #followPlayer() {
     const player = this.#hass.states[PLAYER];
     if (player?.state === "playing") {
+      this.#song = player.attributes;
       clearTimeout(this.#stopped);
       this.#stopped = undefined;
       this.#playing = true;
@@ -703,11 +705,12 @@ class TelstarScreen extends HTMLElement {
       if (s === active && !open) spans.push([t, null]);
       else if (s !== active && open) spans.at(-1)[1] = t;
     }
-    return spans.map(([a, b]) => [a, b ?? now]);
+    return spans.map(([a, b]) => [a, b ?? Math.max(a, now)]);
   }
 
   #model() {
-    const now = Date.now();
+    // Whole minutes: panels that show the time would else change with every reading.
+    const now = Math.floor(Date.now() / 6e4) * 6e4;
     const d = this.#data;
     const states = this.#hass.states;
     const today = midnight(now);
@@ -748,9 +751,10 @@ class TelstarScreen extends HTMLElement {
       night.peak = night.co2 && attributes("sensor.bedroom_night_co2").peak;
     }
 
-    const playing = attributes(PLAYER);
+    // Between two songs the player has no attributes; the last song stays.
+    const playing = this.#song;
     return {
-      now, step: this.#step, alarm, events, tasks, out, night,
+      now, step: Math.floor(Date.now() / STEP), alarm, events, tasks, out, night,
       tasksSince: tasks && !taskFeed.fresh ? taskFeed.at * 1e3 : null,
       servers: serverFeed.fresh ? serverFeed : null,
       notes: this.#notes(now, events, number),
@@ -852,14 +856,11 @@ class TelstarScreen extends HTMLElement {
       const old = this.#html[i];
       if (old?.html === html && old.panel === panel && old.x === x && old.w === w) return;
       const card = root.children[i];
-      if (old?.panel !== panel || old.x !== x) {
-        card.className = "card";
-        card.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
-        // Restarts the animation.
-        void card.offsetWidth;
-        if (old) card.className = "card new";
-      }
+      card.className = "card";
+      card.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
       card.innerHTML = `<div>${html}</div>`;
+      // Only another panel fades in, not new figures in the same one.
+      if (old && old.panel !== panel) card.firstElementChild.animate({ opacity: [0, 1] }, 600);
       if (cover) this.#backdrop(card, cover);
       this.#html[i] = { html, panel, x, w };
     });
@@ -887,7 +888,7 @@ class TelstarScreen extends HTMLElement {
     if (clock && clock.textContent !== hm(Date.now())) this.#draw();
     const bar = this.shadowRoot.querySelector(".progress i");
     if (!bar) return;
-    const a = this.#hass.states[PLAYER]?.attributes ?? {};
+    const a = this.#song;
     const position = (a.media_position ?? 0) + (Date.now() - Date.parse(a.media_position_updated_at)) / 1e3;
     bar.style.width = `${Math.max(0, Math.min(100, (position / a.media_duration) * 100))}%`;
   }

@@ -78,6 +78,8 @@ in {
           noctalia.plugins.enable = false;
           # The Pi's GPU redraws the whole screen for it.
           umbriel.settings.appearance.blur.enabled = lib.mkForce false;
+          # The display engine cannot map Chromium's buffers: old frames come back and the kernel logs "swiotlb buffer is full".
+          umbriel.settings.output.HDMI-A-1.direct_scanout = false;
         };
 
         # No battery, Wi-Fi, mesh or phone here.

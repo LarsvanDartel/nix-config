@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: 3d8a574067914d0ecc67a3fc7f97ba4e89e5412f0cdf74727978877ad06e51b1
+        checksum/config: 9170caf745bf0e7f3a61aa329c24dd242792b6b86e0d863e7419dda7abffadc3
         checksum/tls: c3ceb66ca7c3c529dc75918e3883b812129080bb768ecc21d676308be2024a0c
         k8s.v1.cni.cncf.io/networks: lan@lan0
       labels:
